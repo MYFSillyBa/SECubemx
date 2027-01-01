@@ -1,7 +1,7 @@
 {
-  "tag": "v1.5.0",
-  "size": 43947340,
-  "sha256": "d44da24ede8728c77d014983c5dfb7024a12437af6f23cc8a34992a7f12b45f3",
-  "notes": "SECubemx 1.5.0 正式版（Windows x64）。新增 STM32C5/G5/H7P 共 383 个封装型号、941 个订货号。软件内统一选型、引脚配置、时钟查看及支持包管理；自动识别兼容的已装 STM32Cube、CMSIS 与 Keil 包。55 个订货号的普通 GPIO 工程已由 Arm GCC 编译验证；新系列时钟只读。保留经典 STM32 .ioc 和统一 .stmx 工程，老版本可非强制升级。本安装器未作 Authenticode 签名。源码：db5b6322b5355a39fd5d60f909692a3bfd566720",
+  "tag": "v1.6.0",
+  "size": 44004308,
+  "sha256": "a32f03c7fa67f8574f8778933cd15c85171646ef619730bad58b63fbeba0898a",
+  "notes": "SECubemx 1.6.0 正式版（Windows x64）。ESP 时钟树支持手填与实时下游预览、真实可配源/分频/外设时钟；STM32 修复官方时钟导入、PLL/总线逻辑、字体方框、工程导入/生成与 HAL2 保存冲突。增加应用内下载校验、准备完成后明确重启确认及安全恢复。更新 SHA-256 完整性和 Windows 发布者信任分别展示；安装器未作 Authenticode 签名，仍保留系统安全提示。软件测试672项、更新安全29项、7份官方IOC的169项频率比对、S3/C6/P4实际SDK编链通过；未烧录。源码：ace25c9278c0f12c52df436fdedb349ee17398d3",
   "force_update": false
 }
