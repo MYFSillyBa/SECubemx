@@ -24,12 +24,12 @@ public sealed partial class MainWindow
     private string staticTool="cppcheck",staticExecutable="";
     private static readonly string[] EngineeringPages=["器件手册","BSP 与业务","编译与静态检查","软件仿真","工程迁移","时序与可靠性","AI 业务固件"];
 
-    private Control BuildEngineeringWorkspace()
+    private Control gjgcgzq()
     {
-        foreach(string name in EngineeringPages)
+        foreach(string mingcheng in EngineeringPages)
         {
-            var tab=Tab(name,new ContentControl());
-            AutomationProperties.SetName(tab,name);
+            var tab=Tab(mingcheng,new ContentControl());
+            AutomationProperties.SetName(tab,mingcheng);
             engineeringTabs.Items.Add(tab);
         }
         engineeringTabs.SelectionChanged+=(_,e)=>{if(ReferenceEquals(e.Source,engineeringTabs)&&hasProject)DrawEngineeringPage();};
@@ -40,22 +40,22 @@ public sealed partial class MainWindow
 
     private void DrawEngineeringPage()
     {
-        int index=engineeringTabs.SelectedIndex;
-        if(!hasProject||index<0)return;
-        foreach(var item in engineeringTabs.Items.OfType<TabItem>())
-            if(item.Content is Border)item.Content=new ContentControl();
+        int suoyin=engineeringTabs.SelectedIndex;
+        if(!hasProject||suoyin<0)return;
+        foreach(var xiangmuXiang in engineeringTabs.Items.OfType<TabItem>())
+            if(xiangmuXiang.Content is Border)xiangmuXiang.Content=new ContentControl();
         engineeringContent.Children.Clear(); engineeringContent=new StackPanel{Spacing=12};
-        switch(index)
+        switch(suoyin)
         {
-            case 0:DrawDatasheets();break;
-            case 1:DrawBoardSupport();break;
-            case 2:DrawBuildTools();break;
-            case 3:DrawSoftwareSimulation();break;
-            case 4:DrawMigration();break;
-            case 5:DrawTiming();break;
-            case 6:DrawFirmwareAssistant();break;
+            case 0:hzsjsc();break;
+            case 1:hzbjzc();break;
+            case 2:hzgjgj();break;
+            case 3:hzrjfz();break;
+            case 4:hzqy();break;
+            case 5:hzsx();break;
+            case 6:hzgjzs();break;
         }
-        ((TabItem)engineeringTabs.Items[index]!).Content=PageCard(engineeringContent);
+        ((TabItem)engineeringTabs.Items[suoyin]!).Content=PageCard(engineeringContent);
     }
 
     private void Section(string title,string text)
@@ -65,21 +65,21 @@ public sealed partial class MainWindow
     private static TextBox EngineeringField(string? value="",double width=170)=>new(){Text=value,MinWidth=width};
     private static ComboBox Choice(IEnumerable<string> values,string? value=null)
     {
-        string[] items=values.ToArray();return new(){ItemsSource=items,SelectedItem=items.Contains(value)?value:items.FirstOrDefault(),MinWidth=150};
+        string[] xiangmuXiangJi=values.ToArray();return new(){ItemsSource=xiangmuXiangJi,SelectedItem=xiangmuXiangJi.Contains(value)?value:xiangmuXiangJi.FirstOrDefault(),MinWidth=150};
     }
     private static string Value(ComboBox field)=>field.SelectedItem as string??"";
     private static int Number(TextBox field)=>int.Parse(field.Text??"0",System.Globalization.CultureInfo.InvariantCulture);
     private static double DecimalNumber(TextBox field)=>double.Parse(field.Text??"0",System.Globalization.CultureInfo.InvariantCulture);
     private static WrapPanel Fields(params Control[] controls)
     {
-        var row=new WrapPanel();foreach(var c in controls){c.Margin=new Thickness(0,0,10,8);row.Children.Add(c);}return row;
+        var hang=new WrapPanel();foreach(var c in controls){c.Margin=new Thickness(0,0,10,8);hang.Children.Add(c);}return hang;
     }
     private void Add(Control child)=>engineeringContent.Children.Add(child);
     private void EngineeringChanged(){MarkChanged();RefreshAll();DrawEngineeringPage();}
     private async Task<string?> PickEngineeringFile(string title,params string[] patterns)
     {
-        var files=await StorageProvider.OpenFilePickerAsync(new(){Title=title,AllowMultiple=false,FileTypeFilter=[new(title){Patterns=patterns}]});
-        return files.FirstOrDefault()?.TryGetLocalPath();
+        var wenjianJi=await StorageProvider.OpenFilePickerAsync(new(){Title=title,AllowMultiple=false,FileTypeFilter=[new(title){Patterns=patterns}]});
+        return wenjianJi.FirstOrDefault()?.TryGetLocalPath();
     }
     private async Task<string?> PickEngineeringFolder(string title)
     {
@@ -88,8 +88,8 @@ public sealed partial class MainWindow
     }
     private async Task SaveEngineeringJson(object result,string name,string extension="json")
     {
-        var file=await StorageProvider.SaveFilePickerAsync(new(){Title="导出工程报告",SuggestedFileName=name,DefaultExtension=extension,FileTypeChoices=[new(extension.ToUpperInvariant()){Patterns=["*."+extension]}]});
-        if(file?.TryGetLocalPath() is string path)File.WriteAllText(path,JsonSerializer.Serialize(result,EngineeringJson));
+        var wenjian=await StorageProvider.SaveFilePickerAsync(new(){Title="导出工程报告",SuggestedFileName=name,DefaultExtension=extension,FileTypeChoices=[new(extension.ToUpperInvariant()){Patterns=["*."+extension]}]});
+        if(wenjian?.TryGetLocalPath() is string lujing)File.WriteAllText(lujing,JsonSerializer.Serialize(result,EngineeringJson));
     }
     private void LogEngineering(string line)=>Dispatcher.UIThread.Post(()=>
     {
@@ -104,7 +104,7 @@ public sealed partial class MainWindow
         var completion=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         engineeringCancellation=cancellation;engineeringCompletion=completion;engineeringLog.Text="";
         try{return await operation(cancellation.Token);}
-        catch(Exception error){LogEngineering(error.Message);throw;}
+        catch(Exception cuowu){LogEngineering(cuowu.Message);throw;}
         finally{engineeringCancellation=null;engineeringCompletion=null;completion.TrySetResult();}
     }
     private async Task StopEngineeringAsync()
@@ -118,49 +118,49 @@ public sealed partial class MainWindow
         Add(engineeringLog);
     }
 
-    private void DrawDatasheets()
+    private void hzsjsc()
     {
         Section("器件手册知识库","导入 PDF 或文本，扫描图像使用内置中英文 OCR。检索页码、原文、寄存器和时序参数，AI 使用相关手册片段；OCR 结果可人工核对。");
         var part=EngineeringField();var query=EngineeringField("pin register timing",280);
         Add(Fields(Labeled("器件完整型号",part),Button("导入器件手册",async()=>
         {
-            if(await PickEngineeringFile("选择器件手册","*.pdf","*.txt","*.md","*.csv") is not string path)return;
-            var current=project;string model=part.Text??"";
-            var reference=await Task.Run(()=>DatasheetLibrary.Import(path,model));
+            if(await PickEngineeringFile("选择器件手册","*.pdf","*.txt","*.md","*.csv") is not string lujing)return;
+            var current=project;string moxing=part.Text??"";
+            var reference=await Task.Run(()=>DatasheetLibrary.Import(lujing,moxing));
             if(!ReferenceEquals(current,project))return;
             DatasheetLibrary.Attach(current,reference);EngineeringChanged();
         })));
-        var documents=project.Datasheets.ToArray();
-        var list=new ComboBox{ItemsSource=documents.Select(d=>$"{d.Part} · {d.DocumentName} · {d.PageCount} 页"+(d.OcrPages.Count>0?$" · OCR {d.OcrPages.Count} 页":"")).ToArray(),SelectedIndex=documents.Length>0?0:-1,MinWidth=300};
-        var output=new StackPanel{Spacing=8};
-        DatasheetReference Selected()=>list.SelectedIndex>=0?documents[list.SelectedIndex]:throw new InvalidOperationException("请先导入并选择手册。");
+        var wendangJi=project.Datasheets.ToArray();
+        var liebiao=new ComboBox{ItemsSource=wendangJi.Select(d=>$"{d.Part} · {d.DocumentName} · {d.PageCount} 页"+(d.OcrPages.Count>0?$" · OCR {d.OcrPages.Count} 页":"")).ToArray(),SelectedIndex=wendangJi.Length>0?0:-1,MinWidth=300};
+        var shuchu=new StackPanel{Spacing=8};
+        DatasheetReference Selected()=>liebiao.SelectedIndex>=0?wendangJi[liebiao.SelectedIndex]:throw new InvalidOperationException("请先导入并选择手册。");
         void Results()
         {
-            output.Children.Clear();
-            if(list.SelectedIndex<0)return;
+            shuchu.Children.Clear();
+            if(liebiao.SelectedIndex<0)return;
             var document=Selected();
             foreach(var fact in document.Facts)
             {
                 var verify=new CheckBox{Content=$"{fact.Kind} · {fact.Name} · {fact.Value} · 第 {fact.Page} 页",IsChecked=fact.Verified};
                 verify.Click+=(_,_)=>{int i=document.Facts.FindIndex(f=>f.Kind==fact.Kind&&f.Name==fact.Name&&f.Value==fact.Value&&f.Page==fact.Page&&f.Evidence==fact.Evidence);if(i>=0){document.Facts[i]=document.Facts[i] with{Verified=verify.IsChecked==true};MarkChanged();}};
-                output.Children.Add(Card(new StackPanel{Spacing=4,Children={verify,Sub(fact.Evidence)}}));
+                shuchu.Children.Add(Card(new StackPanel{Spacing=4,Children={verify,Sub(fact.Evidence)}}));
             }
         }
-        Add(Fields(Labeled("已导入资料",list),Labeled("关键词 / 分析目标",query),Button("检索原文",()=>
+        Add(Fields(Labeled("已导入资料",liebiao),Labeled("关键词 / 分析目标",query),Button("检索原文",()=>
         {
-            output.Children.Clear();foreach(var item in DatasheetLibrary.Search(Selected(),query.Text??""))output.Children.Add(Card(Sub($"第 {item.Page} 页\n{item.Text}")));return Task.CompletedTask;
+            shuchu.Children.Clear();foreach(var xiangmuXiang in DatasheetLibrary.Search(Selected(),query.Text??""))shuchu.Children.Add(Card(Sub($"第 {xiangmuXiang.Page} 页\n{xiangmuXiang.Text}")));return Task.CompletedTask;
         }),Button("AI 提取参数",async()=>
         {
-            var document=Selected();var current=project;var settings=AiSettingsStore.Load();settings.Validate();
-            var analysis=await EngineeringOperation(t=>DatasheetLibrary.AnalyzeAsync(document,query.Text??"",settings,t));
+            var document=Selected();var current=project;var shezhi=AiSettingsStore.Load();shezhi.Validate();
+            var analysis=await EngineeringOperation(t=>DatasheetLibrary.AnalyzeAsync(document,query.Text??"",shezhi,t));
             if(!ReferenceEquals(current,project))return;
             document.Facts=document.Facts.Concat(analysis.Facts).DistinctBy(f=>(f.Name,f.Value,f.Page)).ToList();MarkChanged();Results();
             SetStatus($"提取 {analysis.Facts.Count} 条有原文证据的候选参数，拒绝 {analysis.Rejected.Count} 条。");
         }),QuietButton("移除资料",()=>{project.Datasheets.Remove(Selected());EngineeringChanged();return Task.CompletedTask;})));
-        list.SelectionChanged+=(_,_)=>Results();Add(output);Results();
+        liebiao.SelectionChanged+=(_,_)=>Results();Add(shuchu);Results();
     }
 
-    private void DrawBoardSupport()
+    private void hzbjzc()
     {
         Section("板级驱动与业务逻辑","根据原理图识别和外设设置生成板级 API。设备名使用 C 标识符，修改引脚时填写实际 GPIO 编号。");
         Add(Fields(Button("识别板级设备",()=>
@@ -168,32 +168,32 @@ public sealed partial class MainWindow
             var inferred=BoardSupport.Infer(project);project.BoardDevices.RemoveAll(d=>d.AutoDiscovered);
             project.BoardDevices.AddRange(inferred.Where(d=>project.BoardDevices.All(x=>x.Name!=d.Name)));EngineeringChanged();return Task.CompletedTask;
         }),Button("添加板级设备",()=>{project.BoardDevices.Add(new(){Name=ProjectNames.FirstUnused("device",project.BoardDevices.Select(d=>d.Name))});EngineeringChanged();return Task.CompletedTask;})));
-        foreach(var device in project.BoardDevices.ToArray())
+        foreach(var qijian in project.BoardDevices.ToArray())
         {
-            var name=EngineeringField(device.Name);var kind=Choice(BoardSupport.DeviceKinds,device.Kind);var model=EngineeringField(device.Model);var reference=EngineeringField(device.Reference,80);
-            var bus=EngineeringField(device.BusInstance,100);var busDevice=EngineeringField(device.BusDevice);var pins=EngineeringField(string.Join(",",device.Pins.Select(p=>$"{p.Key}={p.Value}")),220);
-            var low=new CheckBox{Content="低电平有效",IsChecked=device.ActiveLow};
-            Add(Card(new StackPanel{Spacing=6,Children={Heading(device.Name+" · "+device.Kind),Sub(device.Evidence),
-                Fields(Labeled("名称",name),Labeled("设备类型",kind),Labeled("型号",model),Labeled("位号",reference),Labeled("总线实例",bus),Labeled("总线设备名",busDevice),Labeled("引脚（如 Signal=4）",pins),low),
+            var name=EngineeringField(qijian.Name);var kind=Choice(BoardSupport.DeviceKinds,qijian.Kind);var moxing=EngineeringField(qijian.Model);var reference=EngineeringField(qijian.Reference,80);
+            var bus=EngineeringField(qijian.BusInstance,100);var busDevice=EngineeringField(qijian.BusDevice);var yinjiaoJi=EngineeringField(string.Join(",",qijian.Pins.Select(p=>$"{p.Key}={p.Value}")),220);
+            var low=new CheckBox{Content="低电平有效",IsChecked=qijian.ActiveLow};
+            Add(Card(new StackPanel{Spacing=6,Children={Heading(qijian.Name+" · "+qijian.Kind),Sub(qijian.Evidence),
+                Fields(Labeled("名称",name),Labeled("设备类型",kind),Labeled("型号",moxing),Labeled("位号",reference),Labeled("总线实例",bus),Labeled("总线设备名",busDevice),Labeled("引脚（如 Signal=4）",yinjiaoJi),low),
                 Fields(Button("应用设备",()=>
                 {
-                    var mapping=(pins.Text??"").Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).Select(p=>p.Split('=',2)).ToDictionary(p=>p[0].Trim(),p=>int.Parse(p[1]));
-                    device.Name=name.Text??"";device.Kind=Value(kind);device.Model=model.Text??"";device.Reference=reference.Text??"";device.BusInstance=bus.Text??"";device.BusDevice=busDevice.Text??"";device.Pins=mapping;device.ActiveLow=low.IsChecked==true;device.AutoDiscovered=false;
+                    var mapping=(yinjiaoJi.Text??"").Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).Select(p=>p.Split('=',2)).ToDictionary(p=>p[0].Trim(),p=>int.Parse(p[1]));
+                    qijian.Name=name.Text??"";qijian.Kind=Value(kind);qijian.Model=moxing.Text??"";qijian.Reference=reference.Text??"";qijian.BusInstance=bus.Text??"";qijian.BusDevice=busDevice.Text??"";qijian.Pins=mapping;qijian.ActiveLow=low.IsChecked==true;qijian.AutoDiscovered=false;
                     EngineeringChanged();return Task.CompletedTask;
-                }),QuietButton("删除",()=>{project.BoardDevices.Remove(device);EngineeringChanged();return Task.CompletedTask;}))}}));
+                }),QuietButton("删除",()=>{project.BoardDevices.Remove(qijian);EngineeringChanged();return Task.CompletedTask;}))}}));
         }
         Section("业务动作","生成定期执行的业务入口，包括 LED 闪烁、按键控制、ADC、模拟开关扫描、I²C 寄存器读取和串口回显。");
         Add(Button("添加业务动作",()=>{project.ApplicationActions.Add(new(){Name=ProjectNames.FirstUnused("action",project.ApplicationActions.Select(a=>a.Name))});EngineeringChanged();return Task.CompletedTask;}));
-        foreach(var action in project.ApplicationActions.ToArray())
+        foreach(var caozuo in project.ApplicationActions.ToArray())
         {
-            var name=EngineeringField(action.Name);var kind=Choice(BoardSupport.ActionKinds,action.Kind);var devices=project.BoardDevices.Select(d=>d.Name).Prepend("").ToArray();
-            var input=Choice(devices,action.Device);var output=Choice(devices,action.OutputDevice);
-            var period=EngineeringField(action.PeriodMs.ToString(),85);var register=EngineeringField(action.Register.ToString(),80);var value=EngineeringField(action.Value.ToString(),80);
-            Add(Card(Fields(Labeled("动作名称",name),Labeled("类型",kind),Labeled("设备",input),Labeled("输出设备",output),Labeled("周期 ms",period),Labeled("寄存器",register),Labeled("值 / 通道",value),
+            var name=EngineeringField(caozuo.Name);var kind=Choice(BoardSupport.ActionKinds,caozuo.Kind);var qijianJi=project.BoardDevices.Select(d=>d.Name).Prepend("").ToArray();
+            var shuru=Choice(qijianJi,caozuo.Device);var shuchu=Choice(qijianJi,caozuo.OutputDevice);
+            var zhouqi=EngineeringField(caozuo.PeriodMs.ToString(),85);var register=EngineeringField(caozuo.Register.ToString(),80);var zhi=EngineeringField(caozuo.Value.ToString(),80);
+            Add(Card(Fields(Labeled("动作名称",name),Labeled("类型",kind),Labeled("设备",shuru),Labeled("输出设备",shuchu),Labeled("周期 ms",zhouqi),Labeled("寄存器",register),Labeled("值 / 通道",zhi),
                 Button("应用动作",()=>
                 {
-                    int p=Number(period),r=Number(register),v=Number(value);action.Name=name.Text??"";action.Kind=Value(kind);action.Device=Value(input);action.OutputDevice=Value(output);action.PeriodMs=p;action.Register=r;action.Value=v;EngineeringChanged();return Task.CompletedTask;
-                }),QuietButton("删除",()=>{project.ApplicationActions.Remove(action);EngineeringChanged();return Task.CompletedTask;}))));
+                    int p=Number(zhouqi),r=Number(register),v=Number(zhi);caozuo.Name=name.Text??"";caozuo.Kind=Value(kind);caozuo.Device=Value(shuru);caozuo.OutputDevice=Value(shuchu);caozuo.PeriodMs=p;caozuo.Register=r;caozuo.Value=v;EngineeringChanged();return Task.CompletedTask;
+                }),QuietButton("删除",()=>{project.ApplicationActions.Remove(caozuo);EngineeringChanged();return Task.CompletedTask;}))));
         }
         foreach(var d in BoardSupport.Validate(project))Add(Sub(d.Severity+" · "+d.Message));
     }
@@ -202,42 +202,42 @@ public sealed partial class MainWindow
     {
         if(ConfigValidator.Validate(project).Any(d=>d.Severity=="错误"))throw new InvalidOperationException("请先解决工程配置错误。");
         await Generate();
-        if(generatedDirectory is not string directory||!File.Exists(Path.Combine(directory,"project.espmx")))return null;
-        var report=await EngineeringOperation(t=>FirmwareVerification.BuildAsync(directory,LogEngineering,t),external);
+        if(generatedDirectory is not string mulu||!File.Exists(Path.Combine(mulu,"project.espmx")))return null;
+        var report=await EngineeringOperation(t=>FirmwareVerification.BuildAsync(mulu,LogEngineering,t),external);
         LogEngineering(report.Succeeded?$"编译成功 · {report.Seconds:0.0} 秒 · {report.Artifact}":"编译失败 · "+report.ExitCode);
         foreach(var d in report.Diagnostics)LogEngineering($"{d.Severity} {d.File}:{d.Line} {d.Message}");
         SetStatus(report.Succeeded?"固件编译成功。":"固件编译失败，查看日志。");return report;
     }
     private async Task<StaticAnalysisReport> StaticEngineeringAsync(CancellationToken external=default)
     {
-        string directory=generatedDirectory??throw new InvalidOperationException("请先生成并编译工程。");
-        var report=await EngineeringOperation(t=>FirmwareVerification.AnalyzeAsync(directory,staticTool,staticExecutable,LogEngineering,t),external);
+        string mulu=generatedDirectory??throw new InvalidOperationException("请先生成并编译工程。");
+        var report=await EngineeringOperation(t=>FirmwareVerification.AnalyzeAsync(mulu,staticTool,staticExecutable,LogEngineering,t),external);
         LogEngineering(report.Message);foreach(var d in report.Diagnostics)LogEngineering($"{d.Severity} {d.File}:{d.Line} {d.Message}");
         return report;
     }
-    private void DrawBuildTools()
+    private void hzgjgj()
     {
         Section("固件构建与静态分析","通过已选 ESP-IDF 执行实际构建，保存构建日志及诊断。Cppcheck / clang-tidy 基于编译数据库检查生成的源码和用户代码。");
         var tool=Choice(["cppcheck","clang-tidy"],staticTool);var executable=EngineeringField(staticExecutable,300);
         tool.SelectionChanged+=(_,_)=>{staticTool=Value(tool);staticExecutable="";executable.Text="";};
         executable.TextChanged+=(_,_)=>staticExecutable=executable.Text??"";
-        Add(Fields(Button("生成并编译固件",async()=>{await BuildEngineeringAsync();}),Labeled("静态分析工具",tool),Labeled("可执行文件（留空自动检测）",executable),Button("选择工具",async()=>{if(await PickEngineeringFile("选择静态检查工具","*.exe") is string path)executable.Text=path;}),Button("开始静态检查",async()=>{await StaticEngineeringAsync();})));
+        Add(Fields(Button("生成并编译固件",async()=>{await BuildEngineeringAsync();}),Labeled("静态分析工具",tool),Labeled("可执行文件（留空自动检测）",executable),Button("选择工具",async()=>{if(await PickEngineeringFile("选择静态检查工具","*.exe") is string lujing)executable.Text=lujing;}),Button("开始静态检查",async()=>{await StaticEngineeringAsync();})));
         AddLog();
     }
 
-    private void DrawMigration()
+    private void hzqy()
     {
         Section("跨芯片工程迁移","预览 GPIO、外设、DMA、中断、时钟、RTOS 和板级设备的迁移结果。目标工程单独保存，原工程保持可恢复。");
-        var target=Choice(ChipCatalog.All.Select(c=>c.Target),project.Target);var package=Choice(PackageCatalog.ForTarget(Value(target)).Select(p=>p.Id),project.PackageId);
-        var sdk=Choice(SdkRunner.DiscoverAll().Select(s=>s.Path),project.SdkPath);var results=new StackPanel{Spacing=5};
+        var mubiao=Choice(ChipCatalog.All.Select(c=>c.Target),project.Target);var fengzhuang=Choice(PackageCatalog.ForTarget(Value(mubiao)).Select(p=>p.Id),project.PackageId);
+        var sdk=Choice(SdkRunner.DiscoverAll().Select(s=>s.Path),project.SdkPath);var jieguoJi=new StackPanel{Spacing=5};
         var sourceFolder=EngineeringField(generatedDirectory??"",300);
         Add(Fields(Labeled("原工程源码目录（可选）",sourceFolder),Button("选择已生成原工程",async()=>{if(await PickEngineeringFolder("选择已有 SECubemx 工程") is string path)sourceFolder.Text=path;})));
-        target.SelectionChanged+=(_,_)=>{package.ItemsSource=PackageCatalog.ForTarget(Value(target)).Select(p=>p.Id).ToArray();package.SelectedIndex=0;};
+        mubiao.SelectionChanged+=(_,_)=>{fengzhuang.ItemsSource=PackageCatalog.ForTarget(Value(mubiao)).Select(p=>p.Id).ToArray();fengzhuang.SelectedIndex=0;};
         EspMigrationResult? esp=null;Stm32MigrationResult? stm=null;string? espSnapshot=null,stmSnapshot=null;
         void Show(IEnumerable<MigrationMapping> mappings,IEnumerable<Diagnostic>? diagnostics=null)
         {
-            results.Children.Clear();foreach(var m in mappings)results.Children.Add(Card(Sub($"{m.State} · {m.Item} · {m.Source} → {m.Destination}\n{m.Detail}")));
-            if(diagnostics is not null)foreach(var d in diagnostics)results.Children.Add(Sub(d.Severity+" · "+d.Message));
+            jieguoJi.Children.Clear();foreach(var m in mappings)jieguoJi.Children.Add(Card(Sub($"{m.State} · {m.Item} · {m.Source} → {m.Destination}\n{m.Detail}")));
+            if(diagnostics is not null)foreach(var d in diagnostics)jieguoJi.Children.Add(Sub(d.Severity+" · "+d.Message));
         }
         void CheckSource()
         {
@@ -246,21 +246,21 @@ public sealed partial class MainWindow
             if(saved.Target!=project.Target||JsonSerializer.Serialize(saved.Pins)!=JsonSerializer.Serialize(project.Pins)||JsonSerializer.Serialize(saved.Peripherals)!=JsonSerializer.Serialize(project.Peripherals))
                 throw new InvalidOperationException("原工程目录的引脚或外设配置与当前工程不同，请先生成当前配置。");
         }
-        Add(Fields(Labeled("目标 ESP 系列",target),Labeled("具体封装",package),Labeled("目标 SDK",sdk),
+        Add(Fields(Labeled("目标 ESP 系列",mubiao),Labeled("具体封装",fengzhuang),Labeled("目标 SDK",sdk),
             Button("预览 ESP 迁移",()=>
             {
-                CheckSource();esp=EspMigration.Plan(project,Value(target),Value(package),Value(sdk));espSnapshot=SerializeProject();Show(esp.Mappings,esp.Diagnostics);
-                if(!string.IsNullOrWhiteSpace(sourceFolder.Text))foreach(var m in FirmwareSourceMigration.Preview(sourceFolder.Text!,esp))results.Children.Add(Card(Sub($"{m.State} · {m.File}\n{m.Detail}")));
+                CheckSource();esp=EspMigration.Plan(project,Value(mubiao),Value(fengzhuang),Value(sdk));espSnapshot=SerializeProject();Show(esp.Mappings,esp.Diagnostics);
+                if(!string.IsNullOrWhiteSpace(sourceFolder.Text))foreach(var m in FirmwareSourceMigration.Preview(sourceFolder.Text!,esp))jieguoJi.Children.Add(Card(Sub($"{m.State} · {m.File}\n{m.Detail}")));
                 return Task.CompletedTask;
             }),
             Button("保存迁移工程",async()=>
             {
-                if(esp is null||espSnapshot!=SerializeProject()||esp.Project.Target!=Value(target)||esp.Project.PackageId!=Value(package))throw new InvalidOperationException("请先预览当前工程的迁移结果。");
-                var file=await StorageProvider.SaveFilePickerAsync(ProjectFileTypes.SaveEsp("保存迁移后的新工程",esp.Project.Name,includeFilter:false));
-                if(file?.TryGetLocalPath() is string path)ProjectStore.Save(esp.Project,path);
+                if(esp is null||espSnapshot!=SerializeProject()||esp.Project.Target!=Value(mubiao)||esp.Project.PackageId!=Value(fengzhuang))throw new InvalidOperationException("请先预览当前工程的迁移结果。");
+                var wenjian=await StorageProvider.SaveFilePickerAsync(ProjectFileTypes.SaveEsp("保存迁移后的新工程",esp.Project.Name,includeFilter:false));
+                if(wenjian?.TryGetLocalPath() is string path)ProjectStore.Save(esp.Project,path);
             }),Button("导出完整 ESP 迁移工程",async()=>
             {
-                if(esp is null||espSnapshot!=SerializeProject()||esp.Project.Target!=Value(target)||esp.Project.PackageId!=Value(package))throw new InvalidOperationException("请先预览迁移。");
+                if(esp is null||espSnapshot!=SerializeProject()||esp.Project.Target!=Value(mubiao)||esp.Project.PackageId!=Value(fengzhuang))throw new InvalidOperationException("请先预览迁移。");
                 if(esp.Diagnostics.Any(d=>d.Severity=="错误"))throw new InvalidOperationException("迁移后的配置有错误，请保存迁移工程并修正后生成。");
                 CheckSource();if(await PickEngineeringFolder("选择空的目标工程目录") is not string path)return;
                 if(string.IsNullOrWhiteSpace(sourceFolder.Text))
@@ -273,7 +273,7 @@ public sealed partial class MainWindow
             })));
         Section("STM32F407VG（LQFP100）","生成 STM32CubeF4 HAL / CMSIS 工程、DMA Stream/NVIC、标准 FreeRTOS 任务和可移植业务接口。未能适配的功能在报告内逐项列出。");
         var hal=EngineeringField("",300);var kernel=EngineeringField("",300);
-        Add(Fields(Button("预览 STM32 迁移",()=>{CheckSource();stm=Stm32Migration.Plan(project);stmSnapshot=SerializeProject();Show(stm.Mappings);if(!string.IsNullOrWhiteSpace(sourceFolder.Text))foreach(var m in FirmwareSourceMigration.Preview(sourceFolder.Text!))results.Children.Add(Card(Sub($"{m.State} · {m.File}\n{m.Detail}")));return Task.CompletedTask;}),
+        Add(Fields(Button("预览 STM32 迁移",()=>{CheckSource();stm=Stm32Migration.Plan(project);stmSnapshot=SerializeProject();Show(stm.Mappings);if(!string.IsNullOrWhiteSpace(sourceFolder.Text))foreach(var m in FirmwareSourceMigration.Preview(sourceFolder.Text!))jieguoJi.Children.Add(Card(Sub($"{m.State} · {m.File}\n{m.Detail}")));return Task.CompletedTask;}),
             Button("导出 STM32 工程",async()=>
             {
                 if(stm is null||stmSnapshot!=SerializeProject())throw new InvalidOperationException("请先预览当前工程的 STM32 迁移结果。");
@@ -282,11 +282,11 @@ public sealed partial class MainWindow
             Labeled("FreeRTOS-Kernel 路径（有任务时）",kernel),Button("选择内核",async()=>{if(await PickEngineeringFolder("选择 FreeRTOS-Kernel") is string path)kernel.Text=path;}),
             Button("编译 STM32 工程",async()=>
             {
-                string dir=stm32Directory??throw new InvalidOperationException("请先导出 STM32 工程。");string sdkPath=hal.Text??"";
-                if(!Directory.Exists(sdkPath))throw new InvalidOperationException("请选择 STM32CubeF4 SDK。");
+                string dir=stm32Directory??throw new InvalidOperationException("请先导出 STM32 工程。");string kaifabaoLujing=hal.Text??"";
+                if(!Directory.Exists(kaifabaoLujing))throw new InvalidOperationException("请选择 STM32CubeF4 SDK。");
                 await EngineeringOperation(async t=>
                 {
-                    List<string> arguments=["-S",dir,"-B",Path.Combine(dir,"build"),"-G","Ninja","-DCMAKE_TOOLCHAIN_FILE="+Path.Combine(dir,"arm-gcc.cmake"),"-DSTM32_CUBE_F4_PATH="+sdkPath];
+                    List<string> arguments=["-S",dir,"-B",Path.Combine(dir,"build"),"-G","Ninja","-DCMAKE_TOOLCHAIN_FILE="+Path.Combine(dir,"arm-gcc.cmake"),"-DSTM32_CUBE_F4_PATH="+kaifabaoLujing];
                     if(File.Exists(Path.Combine(dir,"FreeRTOSConfig.h")))
                     {
                         if(!File.Exists(Path.Combine(kernel.Text??"","include","FreeRTOS.h")))throw new InvalidOperationException("请选择 FreeRTOS-Kernel 源码目录。");
@@ -297,32 +297,32 @@ public sealed partial class MainWindow
                     var build=await FirmwareVerification.RunProcessAsync("cmake",["--build",Path.Combine(dir,"build")],dir,LogEngineering,t);LogEngineering("STM32 构建退出码 "+build.ExitCode);return build.ExitCode;
                 });
             })));
-        Add(results);DrawPeripheralReplacement();AddLog();
+        Add(jieguoJi);hzwsth();AddLog();
     }
 
-    private void DrawTiming()
+    private void hzsx()
     {
         Section("FreeRTOS 实时性分析","配置周期、截止时间、最坏执行时间、阻塞和释放抖动。对固定优先级、绑定核心的周期任务计算响应时间，结果基于用户提供的执行预算。");
         var irq=EngineeringField(project.Verification.InterruptBudgetUs.ToString(),110);
         Add(Fields(Labeled("中断干扰预算 μs",irq),Button("应用预算",()=>{project.Verification.InterruptBudgetUs=Number(irq);EngineeringChanged();return Task.CompletedTask;})));
-        foreach(var task in project.Tasks.ToArray())
+        foreach(var renwu in project.Tasks.ToArray())
         {
-            var period=EngineeringField(task.PeriodMs.ToString(),100);var deadline=EngineeringField(task.DeadlineMs.ToString(),100);var wcet=EngineeringField(task.WorstExecutionUs.ToString(),100);var blocking=EngineeringField(task.BlockingUs.ToString(),100);var jitter=EngineeringField(task.ReleaseJitterUs.ToString(),100);
-            Add(Card(new StackPanel{Spacing=5,Children={Heading($"{task.Name} · 核心 {task.Core} · 优先级 {task.Priority}"),Fields(Labeled("周期 ms",period),Labeled("截止 ms",deadline),Labeled("WCET μs",wcet),Labeled("阻塞 μs",blocking),Labeled("释放抖动 μs",jitter),
-                Button("应用时序",()=>{int p=Number(period),d=Number(deadline),w=Number(wcet),b=Number(blocking),j=Number(jitter);task.PeriodMs=p;task.DeadlineMs=d;task.WorstExecutionUs=w;task.BlockingUs=b;task.ReleaseJitterUs=j;EngineeringChanged();return Task.CompletedTask;}))}}));
+            var zhouqi=EngineeringField(renwu.PeriodMs.ToString(),100);var deadline=EngineeringField(renwu.DeadlineMs.ToString(),100);var wcet=EngineeringField(renwu.WorstExecutionUs.ToString(),100);var blocking=EngineeringField(renwu.BlockingUs.ToString(),100);var jitter=EngineeringField(renwu.ReleaseJitterUs.ToString(),100);
+            Add(Card(new StackPanel{Spacing=5,Children={Heading($"{renwu.Name} · 核心 {renwu.Core} · 优先级 {renwu.Priority}"),Fields(Labeled("周期 ms",zhouqi),Labeled("截止 ms",deadline),Labeled("WCET μs",wcet),Labeled("阻塞 μs",blocking),Labeled("释放抖动 μs",jitter),
+                Button("应用时序",()=>{int p=Number(zhouqi),d=Number(deadline),w=Number(wcet),b=Number(blocking),j=Number(jitter);renwu.PeriodMs=p;renwu.DeadlineMs=d;renwu.WorstExecutionUs=w;renwu.BlockingUs=b;renwu.ReleaseJitterUs=j;EngineeringChanged();return Task.CompletedTask;}))}}));
         }
         var analysis=RtosTiming.Analyze(project);
-        foreach(var item in analysis)Add(Card(Sub($"{item.State} · {item.Name} · 响应 {item.ResponseUs?.ToString()??"待测"} μs / 截止 {item.DeadlineUs} μs · 利用率 {item.Utilization:P1}\n{item.Detail}")));
+        foreach(var xiangmuXiang in analysis)Add(Card(Sub($"{xiangmuXiang.State} · {xiangmuXiang.Name} · 响应 {xiangmuXiang.ResponseUs?.ToString()??"待测"} μs / 截止 {xiangmuXiang.DeadlineUs} μs · 利用率 {xiangmuXiang.Utilization:P1}\n{xiangmuXiang.Detail}")));
         Add(Button("导出时序分析",()=>SaveEngineeringJson(analysis,"rtos-timing.json")));
         Section("实测时序与故障恢复","支持导入 RTOS 测量 CSV、示波器/逻辑分析仪边沿 CSV 和故障恢复 CSV，按给定阈值检查频率、抖动和恢复时间。");
         Add(Sub("边沿 CSV：TimestampUs,Level；故障 CSV：Fault,InjectedUs,RecoveredUs,Success；任务 CSV：Task,Count,MaxExecutionUs,MaxResponseUs,MaxJitterUs,DeadlineMisses,StackWatermark。"));
         var hz=EngineeringField("1000",90);var tolerance=EngineeringField("5",90);var maxJitter=EngineeringField("10",90);var maxRecovery=EngineeringField("1000",90);
-        var report=new TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=140,MaxHeight=400};object? result=null;
-        void Display(object value){result=value;report.Text=JsonSerializer.Serialize(value,EngineeringJson);}
+        var report=new TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=140,MaxHeight=400};object? jieguo=null;
+        void Display(object value){jieguo=value;report.Text=JsonSerializer.Serialize(value,EngineeringJson);}
         Add(Fields(Button("导入 RTOS 采样",async()=>{if(await PickEngineeringFile("选择任务时序 CSV","*.csv") is string path)Display(RtosTiming.ReadTrace(path));}),
             Labeled("期望 Hz",hz),Labeled("频率容差 %",tolerance),Labeled("最大抖动 μs",maxJitter),Button("分析脉冲采样",async()=>{if(await PickEngineeringFile("选择边沿 CSV","*.csv") is string path)Display(ReliabilityAnalysis.AnalyzePulseCsv(path,DecimalNumber(hz),DecimalNumber(tolerance),DecimalNumber(maxJitter)));}),
             Labeled("恢复上限 ms",maxRecovery),Button("分析故障恢复",async()=>{if(await PickEngineeringFile("选择故障 CSV","*.csv") is string path)Display(ReliabilityAnalysis.AnalyzeFaultCsv(path,DecimalNumber(maxRecovery)));}),
-            Button("导出实测分析",async()=>{if(result is not null)await SaveEngineeringJson(result,"reliability-report.json");})));
+            Button("导出实测分析",async()=>{if(jieguo is not null)await SaveEngineeringJson(jieguo,"reliability-report.json");})));
         Add(report);
     }
 }

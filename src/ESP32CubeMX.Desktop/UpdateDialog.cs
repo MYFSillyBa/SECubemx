@@ -89,7 +89,7 @@ internal sealed class UpdateDialog : Window
 
     private Control BuildPrompt()
     {
-        var panel = new StackPanel { Spacing = 10 };
+        var mianban = new StackPanel { Spacing = 10 };
         var heading = new StackPanel { Spacing = 6 };
         heading.Children.Add(new Border
         {
@@ -99,17 +99,17 @@ internal sealed class UpdateDialog : Window
         });
         heading.Children.Add(new TextBlock { Text = $"SECubemx {release.Version.ToString(3)}", FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = Ink });
         heading.Children.Add(new TextBlock { Text = $"当前版本 {current.ToString(3)}   →   最新版本 {release.Version.ToString(3)}", FontSize = 12, Foreground = Muted });
-        panel.Children.Add(heading);
+        mianban.Children.Add(heading);
 
-        panel.Children.Add(UpdateReleaseSummary.SummaryCard(release.Notes,release.Tag));
-        if(error is not null)panel.Children.Add(new TextBlock{Text=error,TextWrapping=TextWrapping.Wrap,Foreground=Brush.Parse("#B4402F"),FontSize=12});
+        mianban.Children.Add(UpdateReleaseSummary.SummaryCard(release.Notes,release.Tag));
+        if(error is not null)mianban.Children.Add(new TextBlock{Text=error,TextWrapping=TextWrapping.Wrap,Foreground=Brush.Parse("#B4402F"),FontSize=12});
         var startup = new CheckBox { Content = "自动检测更新", IsChecked = updater.StartupCheckEnabled, FontSize = 12.5, Foreground = Ink };
         AutomationProperties.SetAutomationId(startup,"UpdateAutomaticCheck");
         startup.IsCheckedChanged += (_, _) => updater.StartupCheckEnabled = startup.IsChecked == true;
-        panel.Children.Add(startup);
+        mianban.Children.Add(startup);
 
         if (!release.HasInstaller)
-            panel.Children.Add(new TextBlock { Text = "该版本暂未提供可用安装包。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
+            mianban.Children.Add(new TextBlock { Text = "该版本暂未提供可用安装包。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
         var cancel = Ui.SecondaryButton("取消");
         cancel.IsCancel = true;
         cancel.Click += (_, _) => Finish(new UpdateDialogResult(UpdateChoice.Cancel));
@@ -121,34 +121,34 @@ internal sealed class UpdateDialog : Window
         now.IsEnabled = release.HasInstaller;
         now.Click += (_, _) => StartDownload();
         var safety=new TextBlock{Text="下载校验后需确认重启；不会自动安装。首次升级仍可能显示 Windows 安全提示。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12};
-        return UpdateWindowLayout.Compose(panel,UpdateWindowLayout.Actions(cancel,later,now),safety);
+        return UpdateWindowLayout.Compose(mianban,UpdateWindowLayout.Actions(cancel,later,now),safety);
     }
 
     private Control BuildProgress(bool recovering=false)
     {
-        var panel = new StackPanel { Spacing = 10 };
-        panel.Children.Add(new TextBlock { Text = recovering?"检查已准备的更新":"正在下载更新", FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Ink });
-        panel.Children.Add(new TextBlock { Text = $"SECubemx {release.Version.ToString(3)}   ·   当前版本 {current.ToString(3)}", FontSize = 12, Foreground = Muted });
+        var mianban = new StackPanel { Spacing = 10 };
+        mianban.Children.Add(new TextBlock { Text = recovering?"检查已准备的更新":"正在下载更新", FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Ink });
+        mianban.Children.Add(new TextBlock { Text = $"SECubemx {release.Version.ToString(3)}   ·   当前版本 {current.ToString(3)}", FontSize = 12, Foreground = Muted });
         progressDetail = new TextBlock { Text = recovering?"正在检查本地缓存…":"正在连接更新服务器…", FontSize = 13, Foreground = Ink };
         progressCounter = new TextBlock { Text = $"0% · 0.0 / {release.Size / 1048576.0:F1} MB", FontSize = 12, Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Right };
         var labels = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
         labels.Children.Add(progressDetail);
         Grid.SetColumn(progressCounter, 1);
         labels.Children.Add(progressCounter);
-        panel.Children.Add(labels);
+        mianban.Children.Add(labels);
         progressBar = new ProgressBar { Minimum = 0, Maximum = 100, Value = 0, Height = 8, MinHeight = 8, Foreground = Accent, Background = Brush.Parse("#E4EEF1") };
-        panel.Children.Add(progressBar);
+        mianban.Children.Add(progressBar);
         progressHint = new TextBlock
         {
             Text = recovering?"只检查本地文件，不会自动下载或安装。":"下载完成后检查完整性和数字签名，等待你的安装确认。",
             FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap
         };
-        panel.Children.Add(progressHint);
+        mianban.Children.Add(progressHint);
         errorText = new TextBlock { Text = "", FontSize = 12, Foreground = Brush.Parse("#B4402F"), TextWrapping = TextWrapping.Wrap, IsVisible = false };
-        panel.Children.Add(errorText);
+        mianban.Children.Add(errorText);
         progressButton = Ui.SecondaryButton(recovering?"取消":"取消下载");
         progressButton.Click += (_, _) => OnProgressButtonClick();
-        return UpdateWindowLayout.Compose(panel,UpdateWindowLayout.Actions(progressButton));
+        return UpdateWindowLayout.Compose(mianban,UpdateWindowLayout.Actions(progressButton));
     }
 
     // "Later" never triggers a download. Even a scheduled startup recovery checks
@@ -168,26 +168,26 @@ internal sealed class UpdateDialog : Window
     {
         try
         {
-            var token=downloadCts!.Token;
-            string? path;
+            var lingpai=downloadCts!.Token;
+            string? lujing;
             if(recovering)
             {
-                path=await Task.Run(()=>updater.CachedInstaller(release),token);
-                token.ThrowIfCancellationRequested();
-                if(path is null)
+                lujing=await Task.Run(()=>updater.CachedInstaller(release),lingpai);
+                lingpai.ThrowIfCancellationRequested();
+                if(lujing is null)
                 {
                     downloading=false;
                     error="之前准备的更新文件不存在或校验失败。若仍需更新，请手动重新下载。";
                     Content=BuildPrompt();return;
                 }
             }
-            else path=await updater.DownloadAsync(release,new Progress<long>(UpdateProgress),token);
+            else lujing=await updater.DownloadAsync(release,new Progress<long>(UpdateProgress),lingpai);
             if(progressDetail!=null)progressDetail.Text="已下载 · 正在验证完整性与签名…";
             if(progressBar!=null){progressBar.Value=100;progressBar.IsIndeterminate=true;}
-            var inspection=await Task.Run(()=>UpdateManager.InspectInstaller(release,path),token);
-            token.ThrowIfCancellationRequested();downloading=false;
+            var inspection=await Task.Run(()=>UpdateManager.InspectInstaller(release,lujing),lingpai);
+            lingpai.ThrowIfCancellationRequested();downloading=false;
             if(!inspection.IntegrityVerified){ShowFailure("更新包完整性校验未通过，不能安装。");return;}
-            Title="软件更新";Content=BuildReady(path,inspection);
+            Title="软件更新";Content=BuildReady(lujing,inspection);
         }
         catch(OperationCanceledException){Finish(new UpdateDialogResult(UpdateChoice.Cancel,null,null,downloadStarted));}
         catch(Exception ex){ShowFailure(ex.Message);}
@@ -196,28 +196,28 @@ internal sealed class UpdateDialog : Window
     private Control BuildReady(string path,InstallerInspection inspection)
     {
         bool eligible=inspection.IntegrityVerified&&inspection.Signature is (InstallerSignatureStatus.Trusted or InstallerSignatureStatus.Unsigned);
-        var panel=new StackPanel{Spacing=10};
+        var mianban=new StackPanel{Spacing=10};
         var heading=new TextBlock{Text=eligible?"更新包校验完成":"更新包无法安装",FontSize=21,FontWeight=FontWeight.SemiBold,Foreground=Ink};
         AutomationProperties.SetAutomationId(heading,"UpdateReady");
-        panel.Children.Add(heading);
-        if(resumePrepared&&updater.RecoveredInterruptedInstall)panel.Children.Add(new TextBlock{Text=$"上次安装未完成，当前仍运行 {current.ToString(3)}。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
-        panel.Children.Add(new TextBlock{Text=$"当前版本 {current.ToString(3)}  →  最新版本 {release.Version.ToString(3)}",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12.5});
+        mianban.Children.Add(heading);
+        if(resumePrepared&&updater.RecoveredInterruptedInstall)mianban.Children.Add(new TextBlock{Text=$"上次安装未完成，当前仍运行 {current.ToString(3)}。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
+        mianban.Children.Add(new TextBlock{Text=$"当前版本 {current.ToString(3)}  →  最新版本 {release.Version.ToString(3)}",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12.5});
         if(eligible)
         {
-            panel.Children.Add(new TextBlock{Text="更新包已下载并通过文件校验。选择稍后可以继续使用软件。",TextWrapping=TextWrapping.Wrap,Foreground=Ink,FontSize=13});
+            mianban.Children.Add(new TextBlock{Text="更新包已下载并通过文件校验。选择稍后可以继续使用软件。",TextWrapping=TextWrapping.Wrap,Foreground=Ink,FontSize=13});
         }
         else
         {
             // The normal prepared page need not display a duplicate trust card.
             // A bad or unverified signature is an actual blocker and must remain
             // specific, visible, and impossible to acknowledge into an install.
-            string reason=!inspection.IntegrityVerified?"更新包完整性校验失败 · 已阻止安装":
+            string yuanyin=!inspection.IntegrityVerified?"更新包完整性校验失败 · 已阻止安装":
                 inspection.Signature==InstallerSignatureStatus.Invalid?"数字签名无效 · 已阻止安装":
                 "数字签名无法验证 · 已阻止安装";
-            var sig=new TextBlock{Text=reason,TextWrapping=TextWrapping.Wrap,Foreground=Brush.Parse("#A43B2F"),FontWeight=FontWeight.SemiBold};
-            AutomationProperties.SetAutomationId(sig,"UpdateSignature");panel.Children.Add(sig);
+            var sig=new TextBlock{Text=yuanyin,TextWrapping=TextWrapping.Wrap,Foreground=Brush.Parse("#A43B2F"),FontWeight=FontWeight.SemiBold};
+            AutomationProperties.SetAutomationId(sig,"UpdateSignature");mianban.Children.Add(sig);
             if(!string.IsNullOrWhiteSpace(inspection.Detail))
-                panel.Children.Add(new TextBlock{Text=inspection.Detail,TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
+                mianban.Children.Add(new TextBlock{Text=inspection.Detail,TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
         }
         var safety=new TextBlock{Text=eligible?"重启前将确认保存工程，随后由 Windows 安装程序处理；系统可能显示安装确认。":"无法继续安装。请获取新的有效安装包。",
             TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12};
@@ -239,7 +239,7 @@ internal sealed class UpdateDialog : Window
             // Closing, Later, and recovering a cached file never pass authorization.
             Finish(new UpdateDialogResult(UpdateChoice.InstallNow,path,null,downloadStarted,InstallAuthorized:true));
         };
-        return UpdateWindowLayout.Compose(panel,UpdateWindowLayout.Actions(cancel,later,install),safety);
+        return UpdateWindowLayout.Compose(mianban,UpdateWindowLayout.Actions(cancel,later,install),safety);
     }
 
     private void UpdateProgress(long bytes)
@@ -300,26 +300,26 @@ internal sealed class UpdateDialog : Window
             target.Children.Add(new TextBlock { Text = "该版本暂无详细说明。", FontSize = 13, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
             return;
         }
-        var lines = notes.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).ToList();
-        if (lines.Count > 0 && lines[0].StartsWith("#")) lines.RemoveAt(0);
-        foreach (var line in lines)
+        var duohangWenben = notes.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).ToList();
+        if (duohangWenben.Count > 0 && duohangWenben[0].StartsWith("#")) duohangWenben.RemoveAt(0);
+        foreach (var hangWenben in duohangWenben)
         {
-            if (line.StartsWith("#"))
+            if (hangWenben.StartsWith("#"))
             {
-                target.Children.Add(new TextBlock { Text = line.TrimStart('#').Trim(), FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = Ink, Margin = new Thickness(0, 4, 0, 0) });
+                target.Children.Add(new TextBlock { Text = hangWenben.TrimStart('#').Trim(), FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = Ink, Margin = new Thickness(0, 4, 0, 0) });
             }
-            else if (line.StartsWith("- ") || line.StartsWith("* "))
+            else if (hangWenben.StartsWith("- ") || hangWenben.StartsWith("* "))
             {
-                var row = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 8 };
-                row.Children.Add(new TextBlock { Text = "•", FontSize = 14, Foreground = Accent, VerticalAlignment = VerticalAlignment.Top });
-                var text = new TextBlock { Text = line[2..].Trim(), FontSize = 13, Foreground = Ink, TextWrapping = TextWrapping.Wrap };
-                Grid.SetColumn(text, 1);
-                row.Children.Add(text);
-                target.Children.Add(row);
+                var hang = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 8 };
+                hang.Children.Add(new TextBlock { Text = "•", FontSize = 14, Foreground = Accent, VerticalAlignment = VerticalAlignment.Top });
+                var wenben = new TextBlock { Text = hangWenben[2..].Trim(), FontSize = 13, Foreground = Ink, TextWrapping = TextWrapping.Wrap };
+                Grid.SetColumn(wenben, 1);
+                hang.Children.Add(wenben);
+                target.Children.Add(hang);
             }
             else
             {
-                target.Children.Add(new TextBlock { Text = line, FontSize = 13, Foreground = Ink, TextWrapping = TextWrapping.Wrap });
+                target.Children.Add(new TextBlock { Text = hangWenben, FontSize = 13, Foreground = Ink, TextWrapping = TextWrapping.Wrap });
             }
         }
         if (target.Children.Count == 0)

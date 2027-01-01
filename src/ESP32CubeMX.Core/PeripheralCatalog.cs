@@ -80,9 +80,9 @@ public static class PeripheralCatalog
 
     public static string[] Names(string target,string kind)
     {
-        int count = Instances(target).GetValueOrDefault(kind);
-        int start = kind is "ADC" or "DAC" ? 1 : kind == "SPI" ? 2 : 0;
-        return Enumerable.Range(start,count).Select(i=>kind+i).ToArray();
+        int shuliang = Instances(target).GetValueOrDefault(kind);
+        int qidian = kind is "ADC" or "DAC" ? 1 : kind == "SPI" ? 2 : 0;
+        return Enumerable.Range(qidian,shuliang).Select(i=>kind+i).ToArray();
     }
 
     public static bool IsAvailable(string target, string kind, string instance) => Names(target,kind).Contains(instance);
@@ -98,25 +98,25 @@ public static class PeripheralCatalog
     public static IReadOnlyList<string> RequiredSignals(PeripheralConfig config)
     {
         if(!Definitions.TryGetValue(config.Kind,out var definition))return [];
-        var signals=definition.Signals.Where(s=>s.Required).Select(s=>s.Name).ToList();
+        var xinhaoJi=definition.Signals.Where(s=>s.Required).Select(s=>s.Name).ToList();
         int N(string key,int fallback)=>ConfigValidator.Number(config,key,fallback);
-        if(config.Kind=="AnalogComparator"&&N("ExternalReference",0)==1)signals.Add("REF");
-        if(config.Kind=="MCPWM"&&N("Complementary",0)==1)signals.Add("PWM_B");
-        if(config.Kind=="UART"&&N("Rs485",0)==1)signals.Add("RTS");
+        if(config.Kind=="AnalogComparator"&&N("ExternalReference",0)==1)xinhaoJi.Add("REF");
+        if(config.Kind=="MCPWM"&&N("Complementary",0)==1)xinhaoJi.Add("PWM_B");
+        if(config.Kind=="UART"&&N("Rs485",0)==1)xinhaoJi.Add("RTS");
         if(config.Kind=="UART"&&N("DmaMode",0)>0)
         {
-            signals.Remove("TX");signals.Remove("RX");
-            if((N("DmaMode",0)&1)!=0)signals.Add("TX");
-            if((N("DmaMode",0)&2)!=0)signals.Add("RX");
+            xinhaoJi.Remove("TX");xinhaoJi.Remove("RX");
+            if((N("DmaMode",0)&1)!=0)xinhaoJi.Add("TX");
+            if((N("DmaMode",0)&2)!=0)xinhaoJi.Add("RX");
         }
-        if(config.Kind=="PCNT"&&N("Quadrature",0)==1)signals.Add("LEVEL");
+        if(config.Kind=="PCNT"&&N("Quadrature",0)==1)xinhaoJi.Add("LEVEL");
         if(config.Kind=="I2S")
         {
-            if(N("Direction",0)==1)signals.Remove("DOUT");
-            if(N("Direction",0)!=0)signals.Add("DIN");
+            if(N("Direction",0)==1)xinhaoJi.Remove("DOUT");
+            if(N("Direction",0)!=0)xinhaoJi.Add("DIN");
         }
-        if(config.Kind is "SDMMC" or "PARLIO")signals.AddRange(Enumerable.Range(0,Math.Clamp(N("Width",1),1,16)).Select(n=>"D"+n));
-        return signals.Distinct().Select(s=>config.Instance+"_"+s).ToArray();
+        if(config.Kind is "SDMMC" or "PARLIO")xinhaoJi.AddRange(Enumerable.Range(0,Math.Clamp(N("Width",1),1,16)).Select(n=>"D"+n));
+        return xinhaoJi.Distinct().Select(s=>config.Instance+"_"+s).ToArray();
     }
 
     public static bool CanGenerate(string target, string kind, IdfVersionProfile profile)

@@ -13,9 +13,9 @@ public static class Stm32ClockReadback
 
     public static string? Raw(IReadOnlyDictionary<string,string> values,string field)
     {
-        var key="RCC."+field;
-        if(values.TryGetValue(key,out var direct)&&!string.IsNullOrWhiteSpace(direct))return direct;
-        return values.TryGetValue(key+".Ext",out var ext)&&!string.IsNullOrWhiteSpace(ext)?ext:null;
+        var jian="RCC."+field;
+        if(values.TryGetValue(jian,out var direct)&&!string.IsNullOrWhiteSpace(direct))return direct;
+        return values.TryGetValue(jian+".Ext",out var ext)&&!string.IsNullOrWhiteSpace(ext)?ext:null;
     }
 
     private static IEnumerable<string> LockKeys(Stm32OfficialClockNode node) =>
@@ -29,12 +29,12 @@ public static class Stm32ClockReadback
     // flag allows these annotated nodes to take the regular official transaction path.
     private static bool SecurityAccessConfirmed(Stm32OfficialClockNode node,IReadOnlyDictionary<string,string> values,bool confirmed)
     {
-        var keys=SecureKeys(node).ToArray();
-        if(!node.IsTrustZoneResource&&keys.Length==0)return true;
+        var jianJi=SecureKeys(node).ToArray();
+        if(!node.IsTrustZoneResource&&jianJi.Length==0)return true;
         if(!confirmed||!ExplicitNonTrustZone(values))return false;
-        foreach(var key in keys)
-        foreach(var suffix in new[]{"",".Ext"})
-            if(values.TryGetValue("RCC."+key+suffix,out var state)&&!FalseValue(state))return false;
+        foreach(var jian in jianJi)
+        foreach(var houzhui in new[]{"",".Ext"})
+            if(values.TryGetValue("RCC."+jian+houzhui,out var zhuangtai)&&!FalseValue(zhuangtai))return false;
         return true;
     }
 
@@ -42,8 +42,8 @@ public static class Stm32ClockReadback
         value?.Trim().Equals("false",StringComparison.OrdinalIgnoreCase)==true||value?.Trim()=="0";
     private static bool ExplicitNonTrustZone(IReadOnlyDictionary<string,string> values)
     {
-        var keys=new[]{"Mcu.ContextProject","Mcu.ContextProject.Ext"};
-        var found=keys.Where(values.ContainsKey).Select(k=>values[k]).ToArray();
+        var jianJi=new[]{"Mcu.ContextProject","Mcu.ContextProject.Ext"};
+        var found=jianJi.Where(values.ContainsKey).Select(k=>values[k]).ToArray();
         return found.Length>0&&found.All(v=>v.Trim()==Stm32OfficialTrustZone.DisabledContext);
     }
     private static bool RawLockFalse(string key,IReadOnlyDictionary<string,string> values,
@@ -63,9 +63,9 @@ public static class Stm32ClockReadback
     public static bool IsEditLocked(Stm32OfficialClockNode node,IReadOnlyDictionary<string,string> values,
         IEnumerable<Stm32OfficialParameter> definitions,bool confirmed,out string reason)
     {
-        foreach(var key in LockKeys(node))
-            if(!RawLockFalse(key,values,definitions,confirmed))
-            {reason="原厂安全锁启用或当前状态未经确认："+key+"；此项只读。";return true;}
+        foreach(var jian in LockKeys(node))
+            if(!RawLockFalse(jian,values,definitions,confirmed))
+            {reason="原厂安全锁启用或当前状态未经确认："+jian+"；此项只读。";return true;}
         if(!SecurityAccessConfirmed(node,values,confirmed))
         {
             reason="该节点带有原厂安全资源标记，当前访问权限未经确认；此项只读。";
@@ -85,12 +85,12 @@ public static class Stm32ClockReadback
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         while(queue.Count>0)
         {
-            var node=queue.Dequeue();if(!seen.Add(node.Id))continue;
-            if(IsEditLocked(node,values,definitions,confirmed,out reason))return true;
+            var jiedian=queue.Dequeue();if(!seen.Add(jiedian.Id))continue;
+            if(IsEditLocked(jiedian,values,definitions,confirmed,out reason))return true;
             // A solver may choose any upstream path. If a lock on that path cannot be
             // confirmed open, do not advertise a writable frequency target.
-            foreach(var input in node.Inputs)
-                if(byId.TryGetValue(input.From,out var predecessor))queue.Enqueue(predecessor);
+            foreach(var shuru in jiedian.Inputs)
+                if(byId.TryGetValue(shuru.From,out var predecessor))queue.Enqueue(predecessor);
         }
         reason="";return false;
     }
@@ -119,12 +119,12 @@ public static class Stm32ClockReadback
         if(action.Kind==Stm32OfficialActionKind.ClockResolve&&locked.Length>0)
             return "工程存在已锁或未经确认的原厂安全时钟，不能自动重解整棵树。";
         var targets=graph.Nodes.Where(n=>n.Id.Equals(action.Target,StringComparison.OrdinalIgnoreCase)||
-            (TryExpected(action,out var name,out _)&&ParameterKeys(n).Contains(name,StringComparer.OrdinalIgnoreCase))).ToArray();
+            (TryExpected(action,out var mingcheng,out _)&&ParameterKeys(n).Contains(mingcheng,StringComparer.OrdinalIgnoreCase))).ToArray();
         foreach(var n in targets)
-            if(IsEditLocked(n,values,definitions,true,out var reason)||
+            if(IsEditLocked(n,values,definitions,true,out var yuanyin)||
                (action.Kind==Stm32OfficialActionKind.Clock && (action.Target.Equals("hclk",StringComparison.OrdinalIgnoreCase)||n.Kind.Equals("activeoutput",StringComparison.OrdinalIgnoreCase))&&
-                IsTargetLocked(graph,n,values,definitions,true,out reason)))
-                return reason;
+                IsTargetLocked(graph,n,values,definitions,true,out yuanyin)))
+                return yuanyin;
         if(action.Kind==Stm32OfficialActionKind.Clock&&action.Target.Equals("hclk",StringComparison.OrdinalIgnoreCase)&&targets.Length==0&&locked.Length>0)
             return "不能确认该目标频率的安全锁上游范围。";
         return null;
@@ -190,12 +190,12 @@ public static class Stm32ClockReadback
         foreach(var osc in new[]{"HSE","LSE"})
         {
             if(!field.Equals(osc+"_VALUE",StringComparison.OrdinalIgnoreCase))continue;
-            string? state=Raw(values,osc+"State");
-            string? active=state?.Equals("RCC_"+osc+"_ON",StringComparison.OrdinalIgnoreCase)==true?osc+"Oscillator":
-                state?.Equals("RCC_"+osc+"_BYPASS",StringComparison.OrdinalIgnoreCase)==true?osc+"Bypass":null;
-            if(active is null)break;
+            string? zhuangtai=Raw(values,osc+"State");
+            string? huodongXiang=zhuangtai?.Equals("RCC_"+osc+"_ON",StringComparison.OrdinalIgnoreCase)==true?osc+"Oscillator":
+                zhuangtai?.Equals("RCC_"+osc+"_BYPASS",StringComparison.OrdinalIgnoreCase)==true?osc+"Bypass":null;
+            if(huodongXiang is null)break;
             var exact=definitions.Where(p=>p.Conditions.Count==1&&p.Conditions[0].Trim().Trim('(',')')
-                .Equals(active,StringComparison.OrdinalIgnoreCase)).ToArray();
+                .Equals(huodongXiang,StringComparison.OrdinalIgnoreCase)).ToArray();
             if(exact.Length>0)return exact;
         }
         return definitions;
@@ -214,11 +214,11 @@ public static class Stm32ClockReadback
                 if(p.Choices.Any(c=>Equal(c.Value,expected)))return true;
                 continue;
             }
-            bool numeric=p.Type.Contains("int",StringComparison.OrdinalIgnoreCase) ||
+            bool shuziXingshi=p.Type.Contains("int",StringComparison.OrdinalIgnoreCase) ||
                 p.Type.Equals("float",StringComparison.OrdinalIgnoreCase) ||p.Type.Equals("double",StringComparison.OrdinalIgnoreCase)||
                 decimal.TryParse(p.Minimum,NumberStyles.Float,CultureInfo.InvariantCulture,out _)||
                 decimal.TryParse(p.Maximum,NumberStyles.Float,CultureInfo.InvariantCulture,out _);
-            if(!numeric)return true;
+            if(!shuziXingshi)return true;
             if(!decimal.TryParse(expected,NumberStyles.Float,CultureInfo.InvariantCulture,out var n))continue;
             if(p.Type.Contains("int",StringComparison.OrdinalIgnoreCase)&&n!=decimal.Truncate(n))continue;
             if(decimal.TryParse(p.Minimum,NumberStyles.Float,CultureInfo.InvariantCulture,out var lo)&&n<lo)continue;
@@ -234,41 +234,41 @@ public static class Stm32ClockReadback
     internal static bool CanQueryOmittedRtcDefault(Stm32OfficialAction action,
         IEnumerable<Stm32OfficialParameter> parameters)
     {
-        if(!TryExpected(action,out var field,out var expected)||!field.Equals("RTCClockSelection",StringComparison.OrdinalIgnoreCase))
+        if(!TryExpected(action,out var field,out var yuqiZhi)||!field.Equals("RTCClockSelection",StringComparison.OrdinalIgnoreCase))
             return false;
         var definitions=parameters.Where(p=>p.Name.Equals(field,StringComparison.OrdinalIgnoreCase)).ToArray();
         return definitions.Length==1&&definitions[0].Conditions.Count==0&&
-            Equal(definitions[0].DefaultValue,expected)&&definitions[0].Choices.Any(c=>Equal(c.Value,expected));
+            Equal(definitions[0].DefaultValue,yuqiZhi)&&definitions[0].Choices.Any(c=>Equal(c.Value,yuqiZhi));
     }
 
     internal static bool ExactIpParameterResponse(IReadOnlyList<string>? lines,string field,string expected)
     {
         if(lines is null)return false;
         string command="get ip parameters RCC "+field;
-        var normalized=lines.Select(l=>l.Trim()).Where(l=>l.Length>0).ToArray();
-        var indexes=normalized.Select((line,index)=>(line,index)).Where(x=>x.line.Equals(command,StringComparison.OrdinalIgnoreCase))
+        var guifanhuaJieguo=lines.Select(l=>l.Trim()).Where(l=>l.Length>0).ToArray();
+        var indexes=guifanhuaJieguo.Select((line,index)=>(line,index)).Where(x=>x.line.Equals(command,StringComparison.OrdinalIgnoreCase))
             .Select(x=>x.index).ToArray();
-        if(indexes.Length!=1||indexes[0]+2>=normalized.Length)return false;
+        if(indexes.Length!=1||indexes[0]+2>=guifanhuaJieguo.Length)return false;
         int i=indexes[0];
-        return normalized[i+1].Equals("RCC: "+field+"=\""+expected+"\"",StringComparison.OrdinalIgnoreCase)&&
-            normalized[i+2].Equals("OK",StringComparison.OrdinalIgnoreCase);
+        return guifanhuaJieguo[i+1].Equals("RCC: "+field+"=\""+expected+"\"",StringComparison.OrdinalIgnoreCase)&&
+            guifanhuaJieguo[i+2].Equals("OK",StringComparison.OrdinalIgnoreCase);
     }
 
     internal static bool RtcClockEnabled(IReadOnlyDictionary<string,string> values) =>
-        Raw(values,"RTCEnable") is string enabled && (enabled.Equals("true",StringComparison.OrdinalIgnoreCase)||enabled=="1");
+        Raw(values,"RTCEnable") is string yiQiyong && (yiQiyong.Equals("true",StringComparison.OrdinalIgnoreCase)||yiQiyong=="1");
 
     internal static bool AcceptOmittedRtcDefault(Stm32OfficialAction action,IEnumerable<Stm32OfficialParameter> parameters,
         IReadOnlyDictionary<string,string> values,IReadOnlyList<string>? queryLines)
     {
-        return CanQueryOmittedRtcDefault(action,parameters)&&TryExpected(action,out var field,out var expected)&&
+        return CanQueryOmittedRtcDefault(action,parameters)&&TryExpected(action,out var field,out var yuqiZhi)&&
             !values.ContainsKey("RCC."+field)&&!values.ContainsKey("RCC."+field+".Ext")&&RtcClockEnabled(values)&&
-            ExactIpParameterResponse(queryLines,field,expected);
+            ExactIpParameterResponse(queryLines,field,yuqiZhi);
     }
 
     internal static string? Verify(Stm32OfficialAction action,IReadOnlyDictionary<string,string> values)
     {
-        if(!TryExpected(action,out var field,out var expected))return null;
-        var actual=Raw(values,field);
-        return Equal(actual,expected)?null:$"RCC.{field} was not confirmed by CubeMX (requested {expected}, returned {actual??"not present"}).";
+        if(!TryExpected(action,out var field,out var yuqiZhi))return null;
+        var shijiZhi=Raw(values,field);
+        return Equal(shijiZhi,yuqiZhi)?null:$"RCC.{field} was not confirmed by CubeMX (requested {yuqiZhi}, returned {shijiZhi??"not present"}).";
     }
 }

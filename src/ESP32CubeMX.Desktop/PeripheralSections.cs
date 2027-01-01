@@ -20,8 +20,8 @@ public sealed partial class MainWindow
 
     private static Control ResourceSection(string title,string value,string detail)
     {
-        var content=new StackPanel{Spacing=4,Children={Sub(title),new TextBlock{Text=value,FontSize=15,FontWeight=FontWeight.SemiBold,Foreground=Brush.Parse("#325B91"),TextWrapping=TextWrapping.Wrap}}};
-        if(!string.IsNullOrWhiteSpace(detail))content.Children.Add(Sub(detail));
-        return new Border{Background=Brush.Parse("#EAF1FA"),Padding=new Thickness(10),CornerRadius=new CornerRadius(6),Child=content};
+        var neirong=new StackPanel{Spacing=4,Children={Sub(title),new TextBlock{Text=value,FontSize=15,FontWeight=FontWeight.SemiBold,Foreground=Brush.Parse("#325B91"),TextWrapping=TextWrapping.Wrap}}};
+        if(!string.IsNullOrWhiteSpace(detail))neirong.Children.Add(Sub(detail));
+        return new Border{Background=Brush.Parse("#EAF1FA"),Padding=new Thickness(10),CornerRadius=new CornerRadius(6),Child=neirong};
     }
 }

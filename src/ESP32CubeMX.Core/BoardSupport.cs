@@ -13,7 +13,7 @@ public static class BoardSupport
 
     public static IReadOnlyList<BoardDeviceConfig> Infer(ProjectConfig project,SchematicSnapshot? schematic=null)
     {
-        var result=new List<BoardDeviceConfig>();
+        var jieguo=new List<BoardDeviceConfig>();
         var baseline=project.SchematicSync?.Baseline??[];
         string Evidence(PinAssignment pin)=>baseline.FirstOrDefault(p=>p.IsPin&&p.Pin==pin.Pin)?.Evidence??pin.Label;
         string Detail(PinAssignment pin)=>baseline.FirstOrDefault(p=>p.IsPin&&p.Pin==pin.Pin)?.Detail??"";
@@ -22,97 +22,97 @@ public static class BoardSupport
             name=Regex.Replace(name,"[^A-Za-z0-9_]","_").Trim('_');
             if(name.Length==0||!char.IsAsciiLetter(name[0]))name="gpio"+gpio;
             name=name[..Math.Min(24,name.Length)];
-            if(result.All(d=>d.Name!=name))return name;
+            if(jieguo.All(d=>d.Name!=name))return name;
             // Preserve the original GPIO suffix if available; add a counter for repeated
             // truncation/sanitization collisions or labels that already use this suffix.
             string gpioSuffix="_"+gpio.ToString(CultureInfo.InvariantCulture);
             for(int ordinal=0;;ordinal++)
             {
-                string suffix=ordinal==0?gpioSuffix:gpioSuffix+"_"+ordinal.ToString(CultureInfo.InvariantCulture);
-                string candidate=name[..Math.Min(name.Length,31-suffix.Length)]+suffix;
-                if(result.All(d=>d.Name!=candidate))return candidate;
+                string houzhui=ordinal==0?gpioSuffix:gpioSuffix+"_"+ordinal.ToString(CultureInfo.InvariantCulture);
+                string houxuanXiang=name[..Math.Min(name.Length,31-houzhui.Length)]+houzhui;
+                if(jieguo.All(d=>d.Name!=houxuanXiang))return houxuanXiang;
             }
         }
-        foreach(var pin in project.Pins.OrderBy(p=>p.Pin))
+        foreach(var yinjiao in project.Pins.OrderBy(p=>p.Pin))
         {
-            string evidence=Evidence(pin);string label=pin.Label;
-            if(IsGpioOutput(pin.Function)&&Regex.IsMatch(label+" "+evidence,@"\bLED\d*\b|指示灯",RegexOptions.IgnoreCase))
+            string evidence=Evidence(yinjiao);string biaoqian=yinjiao.Label;
+            if(IsGpioOutput(yinjiao.Function)&&Regex.IsMatch(biaoqian+" "+evidence,@"\bLED\d*\b|指示灯",RegexOptions.IgnoreCase))
             {
-                string name=Regex.Match(evidence,@"\bLED\d+\b",RegexOptions.IgnoreCase).Value;
-                result.Add(new(){Kind="LED",Name=Unique(name.Length>0?name:label,pin.Pin),Pins=new(){["Signal"]=pin.Pin},ActiveLow=pin.InitialHigh,Model="LED",Evidence=evidence});
+                string mingcheng=Regex.Match(evidence,@"\bLED\d+\b",RegexOptions.IgnoreCase).Value;
+                jieguo.Add(new(){Kind="LED",Name=Unique(mingcheng.Length>0?mingcheng:biaoqian,yinjiao.Pin),Pins=new(){["Signal"]=yinjiao.Pin},ActiveLow=yinjiao.InitialHigh,Model="LED",Evidence=evidence});
             }
-            else if(IsGpioInput(pin.Function)&&Regex.IsMatch(label,@"(?:KEY|BTN|BUTTON)\d*|^BOOT$",RegexOptions.IgnoreCase))
+            else if(IsGpioInput(yinjiao.Function)&&Regex.IsMatch(biaoqian,@"(?:KEY|BTN|BUTTON)\d*|^BOOT$",RegexOptions.IgnoreCase))
             {
-                result.Add(new(){Kind="Button",Name=Unique(label,pin.Pin),Pins=new(){["Signal"]=pin.Pin},ActiveLow=pin.PullUp||!pin.PullDown,Model="Button",Evidence=evidence});
+                jieguo.Add(new(){Kind="Button",Name=Unique(biaoqian,yinjiao.Pin),Pins=new(){["Signal"]=yinjiao.Pin},ActiveLow=yinjiao.PullUp||!yinjiao.PullDown,Model="Button",Evidence=evidence});
             }
-            else if(Regex.IsMatch(pin.Function,@"^ADC\d+_CH\d+$")&&!ConfigValidator.EffectivePeripherals(project).Any(p=>p.Instance==pin.Function.Split('_')[0]&&ConfigValidator.Number(p,"Continuous",0)==1))
-                result.Add(new(){Kind="Analog",Name=Unique(label.Length>0?label:"adc"+pin.Pin,pin.Pin),Pins=new(){["Signal"]=pin.Pin},Evidence=evidence,BusInstance=pin.Function.Split('_')[0]});
+            else if(Regex.IsMatch(yinjiao.Function,@"^ADC\d+_CH\d+$")&&!ConfigValidator.EffectivePeripherals(project).Any(p=>p.Instance==yinjiao.Function.Split('_')[0]&&ConfigValidator.Number(p,"Continuous",0)==1))
+                jieguo.Add(new(){Kind="Analog",Name=Unique(biaoqian.Length>0?biaoqian:"adc"+yinjiao.Pin,yinjiao.Pin),Pins=new(){["Signal"]=yinjiao.Pin},Evidence=evidence,BusInstance=yinjiao.Function.Split('_')[0]});
         }
         var muxSignals=project.Pins.Select(p=>(Pin:p,Evidence:Evidence(p),Detail:Detail(p))).Where(p=>p.Evidence.Contains("4051",StringComparison.OrdinalIgnoreCase)||p.Detail.Contains("多路开关")).ToArray();
         var muxGroups=muxSignals.GroupBy(x=>Regex.Matches(x.Evidence,@"\b([A-Za-z]+\d+)\.(?:S[012]|E|Z|COM)\b",RegexOptions.IgnoreCase).Select(m=>m.Groups[1].Value).LastOrDefault()??"");
         foreach(var mux in muxGroups.Where(g=>g.Key.Length>0))
         {
             var roles=new Dictionary<string,int>();
-            foreach(var item in mux)
+            foreach(var xiangmuXiang in mux)
             {
-                var match=Regex.Match(item.Evidence,$@"\b{Regex.Escape(mux.Key)}\.(S[012]|E|Z|COM)\b",RegexOptions.IgnoreCase);
-                if(match.Success)roles[match.Groups[1].Value.ToUpperInvariant() switch{"E"=>"Enable","Z" or "COM"=>"Common",var s=>s}]=item.Pin.Pin;
+                var pipeiJieguo=Regex.Match(xiangmuXiang.Evidence,$@"\b{Regex.Escape(mux.Key)}\.(S[012]|E|Z|COM)\b",RegexOptions.IgnoreCase);
+                if(pipeiJieguo.Success)roles[pipeiJieguo.Groups[1].Value.ToUpperInvariant() switch{"E"=>"Enable","Z" or "COM"=>"Common",var s=>s}]=xiangmuXiang.Pin.Pin;
             }
             if(new[]{"S0","S1","S2"}.All(roles.ContainsKey))
-                result.Add(new(){Name=Unique("mux_"+mux.Key,roles["S0"]),Kind="Mux4051",Reference=mux.Key,Model="74HC4051",Pins=roles,Evidence=string.Join("；",mux.Select(m=>m.Evidence))});
+                jieguo.Add(new(){Name=Unique("mux_"+mux.Key,roles["S0"]),Kind="Mux4051",Reference=mux.Key,Model="74HC4051",Pins=roles,Evidence=string.Join("；",mux.Select(m=>m.Evidence))});
         }
-        foreach(var peripheral in ConfigValidator.EffectivePeripherals(project))
+        foreach(var waishe in ConfigValidator.EffectivePeripherals(project))
         {
-            string kind=peripheral.Kind switch{"I2C" when ConfigValidator.Number(peripheral,"Role",0)==0=>"I2CRegister","SPI" when ConfigValidator.Number(peripheral,"Role",0)==0=>"SPI","UART" when ConfigValidator.Number(peripheral,"DmaMode",0)==0=>"UART",_=>""};
-            if(kind.Length==0)continue;
-            var devices=new[]{""}.Concat(peripheral.Devices.Select(d=>d.Name));
-            foreach(string device in devices)
-                result.Add(new(){Kind=kind,Name=Unique(peripheral.Instance.ToLowerInvariant()+(device.Length>0?"_"+device:""),0),BusInstance=peripheral.Instance,BusDevice=device,Evidence="工程已配置 "+peripheral.Instance+(device.Length>0?" / "+device:"")});
+            string leibie=waishe.Kind switch{"I2C" when ConfigValidator.Number(waishe,"Role",0)==0=>"I2CRegister","SPI" when ConfigValidator.Number(waishe,"Role",0)==0=>"SPI","UART" when ConfigValidator.Number(waishe,"DmaMode",0)==0=>"UART",_=>""};
+            if(leibie.Length==0)continue;
+            var qijianJi=new[]{""}.Concat(waishe.Devices.Select(d=>d.Name));
+            foreach(string device in qijianJi)
+                jieguo.Add(new(){Kind=leibie,Name=Unique(waishe.Instance.ToLowerInvariant()+(device.Length>0?"_"+device:""),0),BusInstance=waishe.Instance,BusDevice=device,Evidence="工程已配置 "+waishe.Instance+(device.Length>0?" / "+device:"")});
         }
-        foreach(var device in result)device.AutoDiscovered=true;
-        return result;
+        foreach(var device in jieguo)device.AutoDiscovered=true;
+        return jieguo;
     }
 
     public static IEnumerable<Diagnostic> Validate(ProjectConfig project)
     {
-        var peripherals=ConfigValidator.EffectivePeripherals(project);
-        var names=new HashSet<string>(StringComparer.Ordinal);
+        var waisheJi=ConfigValidator.EffectivePeripherals(project);
+        var mingchengJi=new HashSet<string>(StringComparer.Ordinal);
         foreach(var device in project.BoardDevices)
         {
             Diagnostic Error(string reason)=>new("错误",$"板级器件 {device.Name}：{reason}","BSP / 驱动");
-            if(!ProjectNames.IsShortIdentifier(device.Name)||!names.Add(device.Name)){yield return Error("名称无效或重复。");continue;}
+            if(!ProjectNames.IsShortIdentifier(device.Name)||!mingchengJi.Add(device.Name)){yield return Error("名称无效或重复。");continue;}
             if(!DeviceKinds.Contains(device.Kind)){yield return Error("未知板级驱动类型。");continue;}
             if(device.Pins.Values.Any(n=>project.Pins.All(p=>p.Pin!=n))){yield return Error("引用了没有配置的 GPIO。");continue;}
-            string Function(string role)=>device.Pins.TryGetValue(role,out int gpio)?project.Pins.FirstOrDefault(p=>p.Pin==gpio)?.Function??"":"";
+            string Function(string role)=>device.Pins.TryGetValue(role,out int tongyongYinjiao)?project.Pins.FirstOrDefault(p=>p.Pin==tongyongYinjiao)?.Function??"":"";
             if(device.Kind=="LED"&&!IsGpioOutput(Function("Signal")))yield return Error("LED 需要输出 GPIO。");
             if(device.Kind=="Button"&&!IsGpioInput(Function("Signal")))yield return Error("按键需要输入 GPIO。");
-            if(device.Kind=="Analog"&&(!Regex.IsMatch(Function("Signal"),@"^ADC\d+_CH\d+$")||peripherals.Any(p=>p.Instance==Function("Signal").Split('_')[0]&&ConfigValidator.Number(p,"Continuous",0)==1)))yield return Error("模拟量驱动需要单次采样 ADC 通道。");
+            if(device.Kind=="Analog"&&(!Regex.IsMatch(Function("Signal"),@"^ADC\d+_CH\d+$")||waisheJi.Any(p=>p.Instance==Function("Signal").Split('_')[0]&&ConfigValidator.Number(p,"Continuous",0)==1)))yield return Error("模拟量驱动需要单次采样 ADC 通道。");
             if(device.Kind=="Mux4051")
             {
                 if(new[]{"S0","S1","S2"}.Any(role=>!IsGpioOutput(Function(role)))||device.Pins.ContainsKey("Enable")&&!IsGpioOutput(Function("Enable")))
                     yield return Error("多路选择器需配置 S0、S1、S2 和可选 Enable 输出。");
-                if(device.Pins.ContainsKey("Common")&&!IsGpioInput(Function("Common"))&&(!Regex.IsMatch(Function("Common"),@"^ADC\d+_CH\d+$")||peripherals.Any(p=>p.Instance==Function("Common").Split('_')[0]&&ConfigValidator.Number(p,"Continuous",0)==1)))
+                if(device.Pins.ContainsKey("Common")&&!IsGpioInput(Function("Common"))&&(!Regex.IsMatch(Function("Common"),@"^ADC\d+_CH\d+$")||waisheJi.Any(p=>p.Instance==Function("Common").Split('_')[0]&&ConfigValidator.Number(p,"Continuous",0)==1)))
                     yield return Error("公共端须使用输入 GPIO 或单次 ADC。");
             }
             if(device.Kind is "I2CRegister" or "SPI" or "UART")
             {
-                string kind=device.Kind=="I2CRegister"?"I2C":device.Kind;
-                var bus=peripherals.FirstOrDefault(p=>p.Instance==device.BusInstance&&p.Kind==kind);
-                if(bus is null||(kind=="UART"?ConfigValidator.Number(bus,"DmaMode",0)!=0:ConfigValidator.Number(bus,"Role",0)!=0))yield return Error("总线实例未启用或驱动模式不匹配。");
+                string leibie=device.Kind=="I2CRegister"?"I2C":device.Kind;
+                var bus=waisheJi.FirstOrDefault(p=>p.Instance==device.BusInstance&&p.Kind==leibie);
+                if(bus is null||(leibie=="UART"?ConfigValidator.Number(bus,"DmaMode",0)!=0:ConfigValidator.Number(bus,"Role",0)!=0))yield return Error("总线实例未启用或驱动模式不匹配。");
                 else if(device.BusDevice.Length>0&&!bus.Devices.Any(d=>d.Name==device.BusDevice))yield return Error("总线设备不存在。");
             }
         }
-        var actions=new HashSet<string>(StringComparer.Ordinal);
-        foreach(var action in project.ApplicationActions)
+        var caozuoJi=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var caozuo in project.ApplicationActions)
         {
-            Diagnostic Error(string reason)=>new("错误",$"业务动作 {action.Name}：{reason}","业务固件");
-            if(!ProjectNames.IsShortIdentifier(action.Name)||!actions.Add(action.Name)||!ActionKinds.Contains(action.Kind)||action.PeriodMs is <1 or >3600000){yield return Error("名称、类型或执行周期无效。");continue;}
-            var device=project.BoardDevices.FirstOrDefault(d=>d.Name==action.Device);
-            string expected=action.Kind switch{"Blink"=>"LED","ButtonToLed"=>"Button","ReadAnalog"=>"Analog","MuxScan"=>"Mux4051","I2CRead"=>"I2CRegister","UartEcho"=>"UART",_=>""};
-            if(device?.Kind!=expected)yield return Error($"需要已配置的 {expected} 驱动。");
-            if(action.Kind=="ButtonToLed"&&!project.BoardDevices.Any(d=>d.Name==action.OutputDevice&&d.Kind=="LED"))yield return Error("需要 LED 输出设备。");
-            if(action.Kind=="MuxScan"&&action.Value is <1 or >8)yield return Error("扫描通道数量应为 1–8。");
-            if(action.Kind=="I2CRead"&&action.Register is <0 or >255)yield return Error("寄存器地址应为 0–255。");
+            Diagnostic Error(string reason)=>new("错误",$"业务动作 {caozuo.Name}：{reason}","业务固件");
+            if(!ProjectNames.IsShortIdentifier(caozuo.Name)||!caozuoJi.Add(caozuo.Name)||!ActionKinds.Contains(caozuo.Kind)||caozuo.PeriodMs is <1 or >3600000){yield return Error("名称、类型或执行周期无效。");continue;}
+            var device=project.BoardDevices.FirstOrDefault(d=>d.Name==caozuo.Device);
+            string yuqiZhi=caozuo.Kind switch{"Blink"=>"LED","ButtonToLed"=>"Button","ReadAnalog"=>"Analog","MuxScan"=>"Mux4051","I2CRead"=>"I2CRegister","UartEcho"=>"UART",_=>""};
+            if(device?.Kind!=yuqiZhi)yield return Error($"需要已配置的 {yuqiZhi} 驱动。");
+            if(caozuo.Kind=="ButtonToLed"&&!project.BoardDevices.Any(d=>d.Name==caozuo.OutputDevice&&d.Kind=="LED"))yield return Error("需要 LED 输出设备。");
+            if(caozuo.Kind=="MuxScan"&&caozuo.Value is <1 or >8)yield return Error("扫描通道数量应为 1–8。");
+            if(caozuo.Kind=="I2CRead"&&caozuo.Register is <0 or >255)yield return Error("寄存器地址应为 0–255。");
         }
     }
 
@@ -123,45 +123,45 @@ public static class BoardSupport
         void Function(string signature,string body){header.AppendLine(signature+";");code.AppendLine(signature+"\n{\n"+body+"\n}\n");}
         PinAssignment Pin(BoardDeviceConfig d,string role)=>project.Pins.Single(p=>p.Pin==d.Pins[role]);
         string Handle(BoardDeviceConfig d)=>"mx_"+d.BusInstance.ToLowerInvariant()+(d.BusDevice.Length>0?"_dev_"+d.BusDevice:d.Kind=="I2CRegister"?"_device":"");
-        foreach(var device in project.BoardDevices)
+        foreach(var qijian in project.BoardDevices)
         {
-            string name="board_"+device.Name;
-            switch(device.Kind)
+            string mingcheng="board_"+qijian.Name;
+            switch(qijian.Kind)
             {
                 case "LED":
-                    Function($"esp_err_t {name}_set(bool on)",$"    return gpio_set_level({Pin(device,"Signal").Pin}, {(device.ActiveLow?"!on":"on")});");
+                    Function($"esp_err_t {mingcheng}_set(bool on)",$"    return gpio_set_level({Pin(qijian,"Signal").Pin}, {(qijian.ActiveLow?"!on":"on")});");
                     break;
                 case "Button":
-                    Function($"bool {name}_pressed(void)",$"    return gpio_get_level({Pin(device,"Signal").Pin}) == {(device.ActiveLow?0:1)};");
+                    Function($"bool {mingcheng}_pressed(void)",$"    return gpio_get_level({Pin(qijian,"Signal").Pin}) == {(qijian.ActiveLow?0:1)};");
                     break;
                 case "Analog":
-                    var adc=Pin(device,"Signal").Function.Split("_CH");
-                    Function($"esp_err_t {name}_read(int *raw)",$"    if (raw == NULL) return ESP_ERR_INVALID_ARG;\n    return adc_oneshot_read(mx_{adc[0].ToLowerInvariant()}, ADC_CHANNEL_{adc[1]}, raw);");
+                    var adc=Pin(qijian,"Signal").Function.Split("_CH");
+                    Function($"esp_err_t {mingcheng}_read(int *raw)",$"    if (raw == NULL) return ESP_ERR_INVALID_ARG;\n    return adc_oneshot_read(mx_{adc[0].ToLowerInvariant()}, ADC_CHANNEL_{adc[1]}, raw);");
                     break;
                 case "Mux4051":
-                    string enable=device.Pins.TryGetValue("Enable",out int en)?$"    ESP_RETURN_ON_ERROR(gpio_set_level({en}, 1), \"board\", \"mux disable\");\n":"";
-                    string on=device.Pins.TryGetValue("Enable",out en)?$"    ESP_RETURN_ON_ERROR(gpio_set_level({en}, 0), \"board\", \"mux enable\");\n":"";
+                    string enable=qijian.Pins.TryGetValue("Enable",out int en)?$"    ESP_RETURN_ON_ERROR(gpio_set_level({en}, 1), \"board\", \"mux disable\");\n":"";
+                    string on=qijian.Pins.TryGetValue("Enable",out en)?$"    ESP_RETURN_ON_ERROR(gpio_set_level({en}, 0), \"board\", \"mux enable\");\n":"";
                     string select=$"    if (channel > 7) return ESP_ERR_INVALID_ARG;\n{enable}";
-                    for(int bit=0;bit<3;bit++)select+=$"    ESP_RETURN_ON_ERROR(gpio_set_level({device.Pins["S"+bit]}, (channel >> {bit}) & 1), \"board\", \"select channel\");\n";
-                    Function($"esp_err_t {name}_select(uint8_t channel)",select+on+"    return ESP_OK;");
-                    if(device.Pins.TryGetValue("Common",out int common))
+                    for(int bit=0;bit<3;bit++)select+=$"    ESP_RETURN_ON_ERROR(gpio_set_level({qijian.Pins["S"+bit]}, (channel >> {bit}) & 1), \"board\", \"select channel\");\n";
+                    Function($"esp_err_t {mingcheng}_select(uint8_t channel)",select+on+"    return ESP_OK;");
+                    if(qijian.Pins.TryGetValue("Common",out int common))
                     {
                         var assignment=project.Pins.Single(p=>p.Pin==common);
                         string read=assignment.Function.StartsWith("ADC")?$"return adc_oneshot_read(mx_{assignment.Function.Split('_')[0].ToLowerInvariant()}, ADC_CHANNEL_{assignment.Function.Split("CH")[1]}, value);":$"*value = gpio_get_level({common}); return ESP_OK;";
-                        Function($"esp_err_t {name}_read(int *value)","    if (value == NULL) return ESP_ERR_INVALID_ARG;\n    "+read);
+                        Function($"esp_err_t {mingcheng}_read(int *value)","    if (value == NULL) return ESP_ERR_INVALID_ARG;\n    "+read);
                     }
                     break;
                 case "I2CRegister":
-                    Function($"esp_err_t {name}_read(uint8_t reg, uint8_t *data, size_t length)",$"    if (data == NULL || length == 0) return ESP_ERR_INVALID_ARG;\n    return i2c_master_transmit_receive({Handle(device)}, &reg, 1, data, length, 1000);");
-                    Function($"esp_err_t {name}_write(uint8_t reg, uint8_t value)",$"    uint8_t data[] = {{reg, value}};\n    return i2c_master_transmit({Handle(device)}, data, sizeof(data), 1000);");
+                    Function($"esp_err_t {mingcheng}_read(uint8_t reg, uint8_t *data, size_t length)",$"    if (data == NULL || length == 0) return ESP_ERR_INVALID_ARG;\n    return i2c_master_transmit_receive({Handle(qijian)}, &reg, 1, data, length, 1000);");
+                    Function($"esp_err_t {mingcheng}_write(uint8_t reg, uint8_t value)",$"    uint8_t data[] = {{reg, value}};\n    return i2c_master_transmit({Handle(qijian)}, data, sizeof(data), 1000);");
                     break;
                 case "SPI":
-                    Function($"esp_err_t {name}_transfer(const uint8_t *tx, uint8_t *rx, size_t length)",$"    if (length == 0 || (tx == NULL && rx == NULL)) return ESP_ERR_INVALID_ARG;\n    spi_transaction_t t = {{.length = length * 8, .tx_buffer = tx, .rx_buffer = rx}};\n    return spi_device_transmit({Handle(device)}, &t);");
+                    Function($"esp_err_t {mingcheng}_transfer(const uint8_t *tx, uint8_t *rx, size_t length)",$"    if (length == 0 || (tx == NULL && rx == NULL)) return ESP_ERR_INVALID_ARG;\n    spi_transaction_t t = {{.length = length * 8, .tx_buffer = tx, .rx_buffer = rx}};\n    return spi_device_transmit({Handle(qijian)}, &t);");
                     break;
                 case "UART":
-                    int port=int.Parse(device.BusInstance[4..]);
-                    Function($"int {name}_read(uint8_t *data, size_t length, uint32_t timeout_ms)",$"    return uart_read_bytes(UART_NUM_{port}, data, length, pdMS_TO_TICKS(timeout_ms));");
-                    Function($"int {name}_write(const uint8_t *data, size_t length)",$"    return uart_write_bytes(UART_NUM_{port}, data, length);");
+                    int duankou=int.Parse(qijian.BusInstance[4..]);
+                    Function($"int {mingcheng}_read(uint8_t *data, size_t length, uint32_t timeout_ms)",$"    return uart_read_bytes(UART_NUM_{duankou}, data, length, pdMS_TO_TICKS(timeout_ms));");
+                    Function($"int {mingcheng}_write(const uint8_t *data, size_t length)",$"    return uart_write_bytes(UART_NUM_{duankou}, data, length);");
                     break;
             }
         }

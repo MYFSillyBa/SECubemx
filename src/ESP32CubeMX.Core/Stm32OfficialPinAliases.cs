@@ -26,22 +26,22 @@ public static class Stm32OfficialPinAliases
     {
         token="";
         if(device is null||string.IsNullOrEmpty(name)||Stm32ActionRules.CanAddressPinToken(name))return false;
-        if(!Indices.GetValue(device,BuildIndex).TryGetValue(name,out var value))return false;
-        token=value;return true;
+        if(!Indices.GetValue(device,gjsy).TryGetValue(name,out var zhi))return false;
+        token=zhi;return true;
     }
 
-    private static Dictionary<string,string> BuildIndex(Stm32OfficialDevice device)
+    private static Dictionary<string,string> gjsy(Stm32OfficialDevice device)
     {
-        var result=new Dictionary<string,string>(StringComparer.Ordinal);
-        foreach(var group in device.Pins.Where(p=>p.IsIo&&!p.IsVirtual)
+        var jieguo=new Dictionary<string,string>(StringComparer.Ordinal);
+        foreach(var fenzu in device.Pins.Where(p=>p.IsIo&&!p.IsVirtual)
             .Select(p=>(Pin:p,Base:Head.Match(p.Name).Groups[1].Value)).Where(x=>x.Base.Length>0)
             .GroupBy(x=>x.Base,StringComparer.Ordinal))
         {
-            if(group.Count()!=1)continue;
-            var p=group.First().Pin;
-            if((ProvenShape.IsMatch(p.Name)||QuotedTarget(p.Name) is not null)&&Stm32ActionRules.CanAddressPinToken(group.Key))result.Add(p.Name,group.Key);
+            if(fenzu.Count()!=1)continue;
+            var p=fenzu.First().Pin;
+            if((ProvenShape.IsMatch(p.Name)||QuotedTarget(p.Name) is not null)&&Stm32ActionRules.CanAddressPinToken(fenzu.Key))jieguo.Add(p.Name,fenzu.Key);
         }
-        return result;
+        return jieguo;
     }
 
     /// <summary>The independent editor addresses the exact package pin name. The old
@@ -51,9 +51,9 @@ public static class Stm32OfficialPinAliases
     {
         if(device is null)return Stm32ActionRules.CanAddressPinToken(name)&&
             (signal.Length==0||Stm32ActionRules.CanAddressPinToken(signal));
-        var pins=device.Pins.Where(p=>p.IsIo&&!p.IsVirtual&&string.Equals(p.Name,name,StringComparison.Ordinal)).ToArray();
-        if(pins.Length!=1)return false;
+        var yinjiaoJi=device.Pins.Where(p=>p.IsIo&&!p.IsVirtual&&string.Equals(p.Name,name,StringComparison.Ordinal)).ToArray();
+        if(yinjiaoJi.Length!=1)return false;
         return signal.Length==0||Stm32ActionRules.CanAddressPinToken(signal)||
-            Stm32OfficialPinEditing.Choices(pins[0]).Any(c=>c.Value==signal);
+            Stm32OfficialPinEditing.Choices(yinjiaoJi[0]).Any(c=>c.Value==signal);
     }
 }

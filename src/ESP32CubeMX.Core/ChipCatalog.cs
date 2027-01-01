@@ -33,44 +33,44 @@ public static class ChipCatalog
     private static ChipDefinition Enrich(ChipDefinition seed)
     {
         var hardware = HardwareDatabase.Get(seed.Target);
-        var instances = PeripheralCatalog.Instances(seed.Target);
-        var peripherals = new List<string> { "GPIO", "FreeRTOS" };
-        foreach (var kind in instances.Keys) peripherals.AddRange(PeripheralCatalog.Names(seed.Target,kind));
-        var pins = new List<PinDefinition>();
+        var shiliJi = PeripheralCatalog.Instances(seed.Target);
+        var waisheJi = new List<string> { "GPIO", "FreeRTOS" };
+        foreach (var kind in shiliJi.Keys) waisheJi.AddRange(PeripheralCatalog.Names(seed.Target,kind));
+        var yinjiaoJi = new List<PinDefinition>();
         foreach (int number in hardware.Pins)
         {
             var original = seed.Pins.FirstOrDefault(p=>p.Number==number);
-            bool output = !hardware.InputOnly.Contains(number);
+            bool shuchu = !hardware.InputOnly.Contains(number);
             bool pull = original?.HasPull ?? true;
             bool reserved = original?.Reserved == true;
             if(seed.Target=="esp32" && number is 16 or 17) reserved=false;
             var functions = new List<string>{"GPIO_Input","GPIO_Interrupt"};
-            if(output)functions.AddRange(["GPIO_Output","GPIO_OpenDrain","GPIO_InputOutput"]);
+            if(shuchu)functions.AddRange(["GPIO_Output","GPIO_OpenDrain","GPIO_InputOutput"]);
             if(hardware.Supports("RTCIO_INPUT_OUTPUT")&&hardware.RtcPins.Contains(number))
             {
                 functions.Add("GPIO_RTC_Input");
-                if(output)functions.AddRange(["GPIO_RTC_Output","GPIO_RTC_InputOutput","GPIO_RTC_OpenDrain"]);
+                if(shuchu)functions.AddRange(["GPIO_RTC_Output","GPIO_RTC_InputOutput","GPIO_RTC_OpenDrain"]);
             }
-            foreach(var kind in instances.Keys)
+            foreach(var kind in shiliJi.Keys)
             {
                 var definition=PeripheralCatalog.Definitions[kind];
                 if(!definition.CanGenerate || kind is "ADC" or "DAC" or "Touch")continue;
                 if(kind=="LCD"&&!hardware.Supports("LCD_RGB"))continue;
                 if(kind=="SDMMC"&&seed.Target!="esp32"&&hardware.Count("SDMMC_USE_GPIO_MATRIX")==0)continue;
-                foreach(var instance in PeripheralCatalog.Names(seed.Target,kind))
-                    foreach(var signal in definition.Signals.Where(s=>!s.Output||output))
+                foreach(var shili in PeripheralCatalog.Names(seed.Target,kind))
+                    foreach(var xinhao in definition.Signals.Where(s=>!s.Output||shuchu))
                     {
-                        string function=instance+"_"+signal.Name;
+                        string function=shili+"_"+xinhao.Name;
                         if(hardware.FixedSignals.TryGetValue(function,out var fixedPins)&&!fixedPins.Contains(number))continue;
                         if(kind is "AnalogComparator" or "SDIO" && !hardware.FixedSignals.ContainsKey(function))continue;
-                        if(kind=="Ethernet"&&signal.Name is not ("MDC" or "MDIO" or "RESET")&&!hardware.FixedSignals.ContainsKey(function))continue;
-                        if(kind is "LP_UART" or "LP_I2C" && PeripheralCatalog.FixedLpPin(seed.Target,kind,signal.Name)!=number)continue;
-                        if(kind=="SDMMC"&&seed.Target=="esp32"&&signal.Name is not ("CD" or "WP"))
+                        if(kind=="Ethernet"&&xinhao.Name is not ("MDC" or "MDIO" or "RESET")&&!hardware.FixedSignals.ContainsKey(function))continue;
+                        if(kind is "LP_UART" or "LP_I2C" && PeripheralCatalog.FixedLpPin(seed.Target,kind,xinhao.Name)!=number)continue;
+                        if(kind=="SDMMC"&&seed.Target=="esp32"&&xinhao.Name is not ("CD" or "WP"))
                         {
-                            int fixedGpio=signal.Name switch {"CLK"=>14,"CMD"=>15,"D0"=>2,"D1"=>4,"D2"=>12,"D3"=>13,_=>-1};
+                            int fixedGpio=xinhao.Name switch {"CLK"=>14,"CMD"=>15,"D0"=>2,"D1"=>4,"D2"=>12,"D3"=>13,_=>-1};
                             if(number!=fixedGpio)continue;
                         }
-                        if(kind=="PARLIO"&&signal.Name.StartsWith("D")&&int.TryParse(signal.Name[1..],out int busIndex)&&busIndex>=hardware.Count("PARLIO_TX_UNIT_MAX_DATA_WIDTH"))continue;
+                        if(kind=="PARLIO"&&xinhao.Name.StartsWith("D")&&int.TryParse(xinhao.Name[1..],out int busIndex)&&busIndex>=hardware.Count("PARLIO_TX_UNIT_MAX_DATA_WIDTH"))continue;
                         functions.Add(function);
                     }
             }
@@ -82,12 +82,12 @@ public static class ChipCatalog
             // Driver availability is separate from physical pin routing.
             if(seed.Target=="esp32s31" && number is 4 or 5)functions.Add($"DAC{number-3}_OUT");
             functions.AddRange(DedicatedPinFunctions.ForPin(seed.Target,number));
-            string note=original?.Note??"";
-            if(seed.Target=="esp32" && number is 16 or 17)note="部分 PSRAM 型号占用";
-            if(hardware.RtcPins.Contains(number))note=string.Join(" · ",new[]{note,"RTC IO"}.Where(s=>s.Length>0));
-            pins.Add(new(number,$"GPIO{number}",true,output,pull,reserved,note,reserved?[]:functions.Distinct().ToArray()));
+            string shuoming=original?.Note??"";
+            if(seed.Target=="esp32" && number is 16 or 17)shuoming="部分 PSRAM 型号占用";
+            if(hardware.RtcPins.Contains(number))shuoming=string.Join(" · ",new[]{shuoming,"RTC IO"}.Where(s=>s.Length>0));
+            yinjiaoJi.Add(new(number,$"GPIO{number}",true,shuchu,pull,reserved,shuoming,reserved?[]:functions.Distinct().ToArray()));
         }
-        return seed with {Pins=pins,Peripherals=peripherals,CoreCount=Math.Max(1,hardware.Count("CPU_CORES_NUM")),
+        return seed with {Pins=yinjiaoJi,Peripherals=waisheJi,CoreCount=Math.Max(1,hardware.Count("CPU_CORES_NUM")),
             Documentation=$"https://docs.espressif.com/projects/esp-idf/en/{(hardware.Source=="v6.1.1"?"v6.1.1":"v5.5.4")}/{seed.Target}/api-reference/peripherals/index.html"};
     }
 
@@ -100,36 +100,36 @@ public static class ChipCatalog
         int[] inputOnly, int[] reserved, int[] straps, int[] usb, int[] adc1, int[] adc2,
         int uart, int i2c, int spi, int pwm, int[] clocks, int cores, bool wifi, bool bluetooth)
     {
-        var peripherals = new List<string> { "GPIO", "GPTimer", "LEDC", "ADC", "FreeRTOS" };
-        for (int i = 0; i < uart; i++) peripherals.Add($"UART{i}");
-        for (int i = 0; i < i2c; i++) peripherals.Add($"I2C{i}");
-        for (int i = 2; i < spi + 2; i++) peripherals.Add($"SPI{i}");
-        var pins = new List<PinDefinition>();
+        var waisheJi = new List<string> { "GPIO", "GPTimer", "LEDC", "ADC", "FreeRTOS" };
+        for (int i = 0; i < uart; i++) waisheJi.Add($"UART{i}");
+        for (int i = 0; i < i2c; i++) waisheJi.Add($"I2C{i}");
+        for (int i = 2; i < spi + 2; i++) waisheJi.Add($"SPI{i}");
+        var yinjiaoJi = new List<PinDefinition>();
         for (int i = 0; i < count; i++)
         {
             if (unavailable.Contains(i)) continue;
-            bool output = !inputOnly.Contains(i);
+            bool shuchu = !inputOnly.Contains(i);
             bool pull = target != "esp32" || i < 34;
             var functions = new List<string> { "GPIO_Input", "GPIO_Interrupt" };
-            if (output) functions.AddRange(["GPIO_Output", "GPIO_OpenDrain", "GPIO_InputOutput"]);
+            if (shuchu) functions.AddRange(["GPIO_Output", "GPIO_OpenDrain", "GPIO_InputOutput"]);
             for (int port = 0; port < uart; port++)
             {
-                if (output) functions.AddRange([$"UART{port}_TX", $"UART{port}_RTS"]);
+                if (shuchu) functions.AddRange([$"UART{port}_TX", $"UART{port}_RTS"]);
                 functions.AddRange([$"UART{port}_RX", $"UART{port}_CTS"]);
             }
-            if (output) for (int port = 0; port < i2c; port++) functions.AddRange([$"I2C{port}_SDA", $"I2C{port}_SCL"]);
+            if (shuchu) for (int port = 0; port < i2c; port++) functions.AddRange([$"I2C{port}_SDA", $"I2C{port}_SCL"]);
             for (int port = 2; port < spi + 2; port++)
             {
-                if (output) functions.AddRange([$"SPI{port}_MOSI", $"SPI{port}_SCLK", $"SPI{port}_CS"]);
+                if (shuchu) functions.AddRange([$"SPI{port}_MOSI", $"SPI{port}_SCLK", $"SPI{port}_CS"]);
                 functions.Add($"SPI{port}_MISO");
             }
-            if (output) for (int ch = 0; ch < pwm; ch++) functions.Add($"LEDC{ch}_PWM");
+            if (shuchu) for (int ch = 0; ch < pwm; ch++) functions.Add($"LEDC{ch}_PWM");
             if (Array.IndexOf(adc1, i) is int a1 && a1 >= 0) functions.Add($"ADC1_CH{a1}");
             if (Array.IndexOf(adc2, i) is int a2 && a2 >= 0) functions.Add($"ADC2_CH{a2}");
-            string note = string.Join(" · ", new[] { reserved.Contains(i) ? "Flash/PSRAM 保留" : "", straps.Contains(i) ? "启动采样引脚" : "", usb.Contains(i) ? "USB 接口复用" : "", !output ? "仅输入" : "", !pull ? "无内部上下拉" : "" }.Where(s => s.Length > 0));
-            pins.Add(new(i, $"GPIO{i}", true, output, pull, reserved.Contains(i), note, reserved.Contains(i) ? [] : functions));
+            string shuoming = string.Join(" · ", new[] { reserved.Contains(i) ? "Flash/PSRAM 保留" : "", straps.Contains(i) ? "启动采样引脚" : "", usb.Contains(i) ? "USB 接口复用" : "", !shuchu ? "仅输入" : "", !pull ? "无内部上下拉" : "" }.Where(s => s.Length > 0));
+            yinjiaoJi.Add(new(i, $"GPIO{i}", true, shuchu, pull, reserved.Contains(i), shuoming, reserved.Contains(i) ? [] : functions));
         }
-        return new(target, name, description, pins, peripherals, clocks, cores, wifi, bluetooth,
+        return new(target, name, description, yinjiaoJi, waisheJi, clocks, cores, wifi, bluetooth,
             $"https://docs.espressif.com/projects/esp-idf/en/release-v5.5/{target}/api-reference/peripherals/gpio.html");
     }
 }

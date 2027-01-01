@@ -13,10 +13,10 @@ internal static class EspIdfPaths
         // A selected root may itself be the SDK, or a historical EIM installation root.
         yield return root;
         foreach(string container in new[]{Path.Combine(root,"frameworks"),root})
-        foreach(string directory in SafeDirectories(container))
+        foreach(string mulu in SafeDirectories(container))
         {
-            yield return directory;
-            yield return Path.Combine(directory,"esp-idf");
+            yield return mulu;
+            yield return Path.Combine(mulu,"esp-idf");
         }
         yield return Path.Combine(root,"esp-idf");
     }

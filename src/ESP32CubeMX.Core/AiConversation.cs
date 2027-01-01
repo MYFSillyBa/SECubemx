@@ -53,16 +53,16 @@ public sealed class AiConversation : IDisposable
                     token.ThrowIfCancellationRequested();
                     if(++executed>48)throw new InvalidOperationException("本轮工具操作数达到上限，可继续发送下一步需求。");
                     Activity?.Invoke(new("tool",ToolTitle(call.Name)));
-                    AiProjectResult result;
+                    AiProjectResult jieguo;
                     try
                     {
-                        if(call.Name is not ("get_catalog" or "get_project" or "inspect_hardware" or "search_datasheet" or "analyze_timing" or "design_firmware" or "simulate_firmware" or "preview_migration" or "create_project" or "apply_configuration" or "workspace_action"))result=new(false,"该操作未开放给配置助手。");
-                        else result=await execute(call,token);
+                        if(call.Name is not ("get_catalog" or "get_project" or "inspect_hardware" or "search_datasheet" or "analyze_timing" or "design_firmware" or "simulate_firmware" or "preview_migration" or "create_project" or "apply_configuration" or "workspace_action"))jieguo=new(false,"该操作未开放给配置助手。");
+                        else jieguo=await execute(call,token);
                     }
                     catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
-                    catch(Exception ex){result=new(false,$"操作失败：{ex.Message}");}
-                    Activity?.Invoke(new("result",result.Message,result.Ok));
-                    pending.Add(new JsonObject{{"role","tool"},{"tool_call_id",call.Id},{"content",result.ToToolOutput()}});
+                    catch(Exception ex){jieguo=new(false,$"操作失败：{ex.Message}");}
+                    Activity?.Invoke(new("result",jieguo.Message,jieguo.Ok));
+                    pending.Add(new JsonObject{{"role","tool"},{"tool_call_id",call.Id},{"content",jieguo.ToToolOutput()}});
                 }
             }
             throw new InvalidOperationException("本轮 AI 已达到操作轮数上限，可继续提出剩余配置需求。");

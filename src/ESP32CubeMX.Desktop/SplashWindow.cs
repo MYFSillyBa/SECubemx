@@ -29,11 +29,11 @@ internal sealed class SplashWindow : Window
         brand.Children.Add(new TextBlock{Text="SECubemx",FontSize=38,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink,TextAlignment=TextAlignment.Center});
         brand.Children.Add(new TextBlock{Text="STM32 / ESP32 硬件配置与工程生成",FontSize=15,Foreground=Ui.Accent,TextAlignment=TextAlignment.Center});
 
-        var layout=new Grid{RowDefinitions=new("5,*,Auto")};
-        layout.Children.Add(new Border{Background=Ui.Accent});
-        Grid.SetRow(brand,1);layout.Children.Add(brand);
-        var footer=new TextBlock{Text=$"v{version.ToString(3)}",FontSize=12,Foreground=Ui.Accent,Margin=new Thickness(26,0,26,22),HorizontalAlignment=HorizontalAlignment.Right};
-        Grid.SetRow(footer,2);layout.Children.Add(footer);
-        Content=new Border{BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),Child=layout};
+        var buju=new Grid{RowDefinitions=new("5,*,Auto")};
+        buju.Children.Add(new Border{Background=Ui.Accent});
+        Grid.SetRow(brand,1);buju.Children.Add(brand);
+        var dibu=new TextBlock{Text=$"v{version.ToString(3)}",FontSize=12,Foreground=Ui.Accent,Margin=new Thickness(26,0,26,22),HorizontalAlignment=HorizontalAlignment.Right};
+        Grid.SetRow(dibu,2);buju.Children.Add(dibu);
+        Content=new Border{BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),Child=buju};
     }
 }

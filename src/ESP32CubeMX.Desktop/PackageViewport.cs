@@ -47,19 +47,19 @@ internal sealed class Stm32PackageCamera
 internal sealed class PackagePointerGesture
 {
     internal const double Threshold = 5; // device-independent pixels
-    private Point _start, _last;
+    private Point _qidian, _last;
     public MouseButton Button { get; private set; } = MouseButton.None;
     public bool Dragging { get; private set; }
     public bool Begin(Point point, MouseButton button)
     {
         if (Button != MouseButton.None || button is not (MouseButton.Left or MouseButton.Right)) return false;
-        _start = _last = point; Button = button; Dragging = false;
+        _qidian = _last = point; Button = button; Dragging = false;
         return true;
     }
     public Vector Move(Point point)
     {
         if (Button == MouseButton.None) return default;
-        double dx = point.X - _start.X, dy = point.Y - _start.Y;
+        double dx = point.X - _qidian.X, dy = point.Y - _qidian.Y;
         if (!Dragging && dx * dx + dy * dy < Threshold * Threshold) return default;
         Dragging = true;
         var delta = point - _last; _last = point;

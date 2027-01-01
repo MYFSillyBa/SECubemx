@@ -38,8 +38,8 @@ internal sealed partial class Stm32OfficialWindow
 
     private static (int Order,string Label) ResourceCategory(Stm32OfficialIp ip)
     {
-        string name=ip.Name.ToUpperInvariant();
-        bool Starts(params string[] values)=>values.Any(v=>name.StartsWith(v,StringComparison.Ordinal));
+        string mingcheng=ip.Name.ToUpperInvariant();
+        bool Starts(params string[] values)=>values.Any(v=>mingcheng.StartsWith(v,StringComparison.Ordinal));
         if(Starts("FREERTOS","THREADX","AZURE","USB_DEVICE","USB_HOST","USBX","FATFS","FILEX","LWIP","NETX","TOUCHGFX","MBEDTLS","OPENAMP","PDM2PCM","X-CUBE"))
             return (5,"中间件");
         if(Starts("DMA2D","MDIOS"))return (4,"多媒体 / 存储");
@@ -67,37 +67,37 @@ internal sealed partial class Stm32OfficialWindow
         {
             _inspectorDeviceId=device.Entry.Id; _globalGpioQuery=""; _resourceQuery=""; _padQuery=""; _selectedPosition=null; _inspectorIndex=0;_collapsedPeripheralCategories.Clear();_parameterSearch.Clear();_configTabs.Clear();_dmaRequestSelection.Clear();_nvicQuery.Clear();_nvicPage.Clear();
         }
-        ResetModeViewCache();
+        czmssthc();
         var map=PinAssignments;
         bool verifiedView=IsVerified;
         var physicalNames=device.Pins.Where(p=>p.IsIo&&!p.IsVirtual).Select(p=>p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var physicalSignals=map.Where(k=>physicalNames.Contains(k.Key)).Select(k=>k.Value).ToArray();
-        var pins=device.Pins;
+        var yinjiaoJi=device.Pins;
         string? drawnPin=selectedPin,drawnPosition=_selectedPosition,lastResourceState=null;
         IReadOnlyDictionary<string,string>? drawnMap=null;
         IReadOnlyDictionary<string,string> DrawingMap()=>map.Values.Any(x=>x.StartsWith("ADCx_IN",StringComparison.Ordinal))?map.ToDictionary(k=>k.Key,k=>ViewSignal(k.Value),StringComparer.OrdinalIgnoreCase):map;
-        Stm32OfficialPin? FindSelected()=> pins.FirstOrDefault(p=>p.Name==selectedPin&&p.Position==_selectedPosition)
-            ?? pins.FirstOrDefault(p=>p.Name==selectedPin);
+        Stm32OfficialPin? FindSelected()=> yinjiaoJi.FirstOrDefault(p=>p.Name==selectedPin&&p.Position==_selectedPosition)
+            ?? yinjiaoJi.FirstOrDefault(p=>p.Name==selectedPin);
         if(FindSelected() is null)
         {
-            var first=pins.FirstOrDefault(p=>p.IsIo&&map.ContainsKey(p.Name))??pins.FirstOrDefault(p=>p.IsIo);
+            var first=yinjiaoJi.FirstOrDefault(p=>p.IsIo&&map.ContainsKey(p.Name))??yinjiaoJi.FirstOrDefault(p=>p.IsIo);
             selectedPin=first?.Name; _selectedPosition=first?.Position;
         }
-        var root=new Grid{ColumnDefinitions=new("0.85*,5,1.65*,5,2.5*"),Margin=new Thickness(0,3,0,0)};
+        var gen=new Grid{ColumnDefinitions=new("0.85*,5,1.65*,5,2.5*"),Margin=new Thickness(0,3,0,0)};
         var resourceViews=new Dictionary<string,(Button Button,IBrush Base)>(StringComparer.OrdinalIgnoreCase);
         var left=new Grid{RowDefinitions=new("Auto,*,Auto"),RowSpacing=9};
         var resourceSearch=PinId(new TextBox{Watermark="搜索外设资源或实例",Text=_resourceQuery},"Stm32ResourceSearch");
-        var stats=PinId(Text($"{physicalSignals.Length} 已分配 / {pins.Count(p=>p.IsIo&&!p.IsVirtual)} 引出 GPIO"),"Stm32ResourceStats");
+        var stats=PinId(Text($"{physicalSignals.Length} 已分配 / {yinjiaoJi.Count(p=>p.IsIo&&!p.IsVirtual)} 引出 GPIO"),"Stm32ResourceStats");
         var batchHost=new ContentControl{Content=BuildBatchModePanel()};
         left.Children.Add(Stack(Text("目标设备"),Text(device.Entry.ReferenceName,true),
             Text($"{device.Entry.Family} · {device.Entry.Package}"),resourceSearch,batchHost));
         var resources=new StackPanel{Spacing=2}; var resourceScroll=PinId(Scroll(resources),"Stm32ResourceScroll"); Grid.SetRow(resourceScroll,1);left.Children.Add(resourceScroll);
         var statusBox=new Border{Background=Ui.Subtle,Padding=new Thickness(8),Child=stats}; Grid.SetRow(statusBox,2);left.Children.Add(statusBox);
-        root.Children.Add(Card(left));
+        gen.Children.Add(Card(left));
         void Split(int col)
         {
             var splitter=new GridSplitter{ResizeDirection=GridResizeDirection.Columns, Background=Ui.Page,HorizontalAlignment=HorizontalAlignment.Stretch};
-            Grid.SetColumn(splitter,col);root.Children.Add(splitter);
+            Grid.SetColumn(splitter,col);gen.Children.Add(splitter);
         }
         Split(1);Split(3);
 
@@ -110,7 +110,7 @@ internal sealed partial class Stm32OfficialWindow
         // Middleware follows the same left resource -> central panel route; do not build an unrelated FreeRTOS editor on every load.
         inspector.SelectedIndex=Math.Clamp(_inspectorIndex,0,inspector.Items.Count-1);
         inspector.SelectionChanged+=(_,_)=>{if(inspector.SelectedIndex>=0)_inspectorIndex=inspector.SelectedIndex;};
-        var inspectorCard=Card(inspector);Grid.SetColumn(inspectorCard,2);root.Children.Add(inspectorCard);
+        var inspectorCard=Card(inspector);Grid.SetColumn(inspectorCard,2);gen.Children.Add(inspectorCard);
 
         var preview=new Grid{RowDefinitions=new("Auto,Auto,*,Auto"),RowSpacing=4};
         var head=new Grid{ColumnDefinitions=new("*,195"),ColumnSpacing=8};
@@ -119,18 +119,18 @@ internal sealed partial class Stm32OfficialWindow
         Grid.SetColumn(search,1);head.Children.Add(search);preview.Children.Add(head);
         var hits=PinId(new ListBox{MaxHeight=125,IsVisible=false},"Stm32PinSearchResults");
         Grid.SetRow(hits,1);preview.Children.Add(hits);
-        Stm32OfficialPackageView? package=null;
+        Stm32OfficialPackageView? fengzhuang=null;
         bool SameMap(IReadOnlyDictionary<string,string>? a,IReadOnlyDictionary<string,string> b)=>a is not null&&a.Count==b.Count&&a.All(k=>b.TryGetValue(k.Key,out var v)&&k.Value==v);
         void RefreshDrawing()
         {
             var visual=DrawingMap();if(drawnPin==selectedPin&&drawnPosition==_selectedPosition&&SameMap(drawnMap,visual))return;
-            package?.UpdatePins(visual,selectedPin,_selectedPosition);drawnMap=visual;drawnPin=selectedPin;drawnPosition=_selectedPosition;
+            fengzhuang?.UpdatePins(visual,selectedPin,_selectedPosition);drawnMap=visual;drawnPin=selectedPin;drawnPosition=_selectedPosition;
         }
-        package=new Stm32OfficialPackageView(device,DrawingMap(),selectedPin,SelectPhysical,camera:_packageCamera,context:OpenQuickMenu,selectedPosition:_selectedPosition);
-        Grid.SetRow(package,2);preview.Children.Add(package);drawnMap=DrawingMap();drawnPin=selectedPin;drawnPosition=_selectedPosition;
+        fengzhuang=new Stm32OfficialPackageView(device,DrawingMap(),selectedPin,SelectPhysical,camera:_packageCamera,context:OpenQuickMenu,selectedPosition:_selectedPosition);
+        Grid.SetRow(fengzhuang,2);preview.Children.Add(fengzhuang);drawnMap=DrawingMap();drawnPin=selectedPin;drawnPosition=_selectedPosition;
         var help=Text("单击焊盘选中 · 右击选择功能 · 按住左键或右键拖动 · 滚轮缩放");
         Grid.SetRow(help,3);preview.Children.Add(help);
-        var packageCard=Card(preview); packageCard.ClipToBounds=true;Grid.SetColumn(packageCard,4);root.Children.Add(packageCard);
+        var packageCard=Card(preview); packageCard.ClipToBounds=true;Grid.SetColumn(packageCard,4);gen.Children.Add(packageCard);
 
         void SelectPhysical(Stm32OfficialPin pin)=>InspectPin(pin,true);
         // The table already identifies the peripheral: do not rebuild it just to inspect a pad.
@@ -140,13 +140,13 @@ internal sealed partial class Stm32OfficialWindow
             if(busy)return; // hover and package camera remain available until confirmation
             selectedPin=pin.Name; _selectedPosition=pin.Position; inspector.SelectedIndex=0;
             pinHost.Content=BuildPinEditor(pin);
-            if(followOwner&&map.TryGetValue(pin.Name,out var signal))
+            if(followOwner&&map.TryGetValue(pin.Name,out var xinhao))
             {
-                var related=device.Peripherals.FirstOrDefault(ip=>IsPeripheralSignal(ip.Instance,signal))
-                    ?? (signal.StartsWith("GPXTI",StringComparison.OrdinalIgnoreCase)||signal=="EVENTOUT"?device.Peripherals.FirstOrDefault(ip=>ip.Name=="GPIO"):null);
+                var related=device.Peripherals.FirstOrDefault(ip=>IsPeripheralSignal(ip.Instance,xinhao))
+                    ?? (xinhao.StartsWith("GPXTI",StringComparison.OrdinalIgnoreCase)||xinhao=="EVENTOUT"?device.Peripherals.FirstOrDefault(ip=>ip.Name=="GPIO"):null);
                 if(related is not null)
                 {
-                    if(selectedIp!=related.Instance){selectedIp=related.Instance;ipHost.Content=BuildIpEditor(related.Instance);FillResources();}
+                    if(selectedIp!=related.Instance){selectedIp=related.Instance;ipHost.Content=gjwsbjq(related.Instance);FillResources();}
                 }
             }
 
@@ -161,21 +161,21 @@ internal sealed partial class Stm32OfficialWindow
             if ((!pin.IsIo && pin.Signals.Count==0)||!Stm32OfficialPinAliases.Addressable(device,pin.Name))
             {RefreshDrawing();SetStatus("此焊盘只读；可在引脚属性中查看官方名称和说明。");return;}
             if(Stm32OfficialPinEditing.Locked(project,pin.Name)){SetStatus("该引脚已锁定，请在引脚属性中取消锁定。");return;}
-            var current=map.GetValueOrDefault(pin.Name)??"";
-            var choices=Stm32OfficialPinEditing.Choices(pin,current);
+            var dangqianZhi=map.GetValueOrDefault(pin.Name)??"";
+            var choices=Stm32OfficialPinEditing.Choices(pin,dangqianZhi);
             var menu=new ContextMenu();
             void Append(ItemsControl owner,Stm32PinChoice choice)
             {
-                var entry=new MenuItem{Header=choice.Value.Length==0?"取消分配":Stm32ChineseUi.Pin(choice),IsEnabled=Stm32OfficialPinAliases.Addressable(device,pin.Name,choice.Value)&&Stm32OfficialPinEditing.OwnerOf(map,pin.Name,choice) is null};
-                entry.Click+=(_,_)=>{if(!Stm32OfficialPinEditing.Same(current,choice.Value))
+                var tiaomu=new MenuItem{Header=choice.Value.Length==0?"取消分配":Stm32ChineseUi.Pin(choice),IsEnabled=Stm32OfficialPinAliases.Addressable(device,pin.Name,choice.Value)&&Stm32OfficialPinEditing.OwnerOf(map,pin.Name,choice) is null};
+                tiaomu.Click+=(_,_)=>{if(!Stm32OfficialPinEditing.Same(dangqianZhi,choice.Value))
                     CommitPin(pin,choice,Stm32OfficialPinEditing.Parameter(project,pin.Name,"GPIO_Label"),false,[]);
                     else RefreshDrawing();};
-                owner.Items.Add(entry);
+                owner.Items.Add(tiaomu);
             }
             Append(menu,choices[0]);
-            foreach(var family in choices.Skip(1).GroupBy(c=>c.Family))
+            foreach(var xilie in choices.Skip(1).GroupBy(c=>c.Family))
             {
-                var branch=new MenuItem{Header=family.Key};foreach(var item in family)Append(branch,item);menu.Items.Add(branch);
+                var branch=new MenuItem{Header=xilie.Key};foreach(var xiangmuXiang in xilie)Append(branch,xiangmuXiang);menu.Items.Add(branch);
             }
             menu.Closed+=(_,_)=>{map=PinAssignments;RefreshDrawing();};
             menu.Open(anchor);
@@ -183,11 +183,11 @@ internal sealed partial class Stm32OfficialWindow
 
         void ShowPeripheral(Stm32OfficialIp ip)
         {
-            if(selectedIp is {} previous && resourceViews.TryGetValue(previous,out var oldRow))oldRow.Button.Background=oldRow.Base;
+            if(selectedIp is {} shangyiZhi && resourceViews.TryGetValue(shangyiZhi,out var oldRow))oldRow.Button.Background=oldRow.Base;
             selectedIp=ip.Instance;
             if(resourceViews.TryGetValue(selectedIp,out var selectedRow))selectedRow.Button.Background=Brush.Parse("#DDEEF3");
             // Keep the peripheral tab bound to the highlighted resource even when another tab opens.
-            ipHost.Content=BuildIpEditor(ip.Instance);
+            ipHost.Content=gjwsbjq(ip.Instance);
             inspector.SelectedIndex=1;
             ipScroll.Offset=default;lastResourceState=ResourceState();
         }
@@ -199,40 +199,40 @@ internal sealed partial class Stm32OfficialWindow
             resourceViews.Clear();resources.Children.Clear();resources.Children.Add(Text("外设资源",true));
             Button? selectedResource=null;
             // Categories are navigation aids based on official IP names, not routing rules.
-            var groups=device.Peripherals.Where(i=>i.Name.Contains(_resourceQuery,StringComparison.OrdinalIgnoreCase)||i.Instance.Contains(_resourceQuery,StringComparison.OrdinalIgnoreCase))
+            var fenzuJi=device.Peripherals.Where(i=>i.Name.Contains(_resourceQuery,StringComparison.OrdinalIgnoreCase)||i.Instance.Contains(_resourceQuery,StringComparison.OrdinalIgnoreCase))
                 .GroupBy(ResourceCategory).OrderBy(g=>g.Key.Order);
-            foreach(var group in groups)
+            foreach(var fenzu in fenzuJi)
             {
-                bool collapsed=_collapsedPeripheralCategories.Contains(group.Key.Order)&&string.IsNullOrWhiteSpace(_resourceQuery);
+                bool collapsed=_collapsedPeripheralCategories.Contains(fenzu.Key.Order)&&string.IsNullOrWhiteSpace(_resourceQuery);
                 var category=new StackPanel{Orientation=Orientation.Horizontal,Spacing=5};
                 category.Children.Add(new TextBlock{Text=collapsed?"▸":"▾",FontSize=12,Foreground=Ui.Muted});
-                category.Children.Add(new TextBlock{Text=group.Key.Label,FontSize=12,FontWeight=FontWeight.SemiBold,Foreground=Ui.Muted});
+                category.Children.Add(new TextBlock{Text=fenzu.Key.Label,FontSize=12,FontWeight=FontWeight.SemiBold,Foreground=Ui.Muted});
                 var toggle=PinId(new Button{Content=category,HorizontalAlignment=HorizontalAlignment.Stretch,
                     HorizontalContentAlignment=HorizontalAlignment.Left,Padding=new Thickness(4,3),MinHeight=25,
-                    Margin=new Thickness(0,4,0,0),Background=Ui.Subtle,BorderThickness=new Thickness(0)},"Stm32Category-"+group.Key.Order);
+                    Margin=new Thickness(0,4,0,0),Background=Ui.Subtle,BorderThickness=new Thickness(0)},"Stm32Category-"+fenzu.Key.Order);
                 toggle.Click+=(_,_)=>{if(!string.IsNullOrWhiteSpace(_resourceQuery))return;
-                    if(!_collapsedPeripheralCategories.Add(group.Key.Order))_collapsedPeripheralCategories.Remove(group.Key.Order);FillResources();};
+                    if(!_collapsedPeripheralCategories.Add(fenzu.Key.Order))_collapsedPeripheralCategories.Remove(fenzu.Key.Order);FillResources();};
                 resources.Children.Add(toggle);
                 if(collapsed)continue;
-                foreach(var ip in group.OrderBy(i=>i.Name=="GPIO"?0:1).ThenBy(i=>System.Text.RegularExpressions.Regex.Replace(i.Instance,@"\d+",m=>m.Value.PadLeft(5,'0')),StringComparer.OrdinalIgnoreCase))
+                foreach(var ip in fenzu.OrderBy(i=>i.Name=="GPIO"?0:1).ThenBy(i=>System.Text.RegularExpressions.Regex.Replace(i.Instance,@"\d+",m=>m.Value.PadLeft(5,'0')),StringComparer.OrdinalIgnoreCase))
                 {
-                var active=ConfirmedModes(ip.Instance);
+                var huodongXiang=ConfirmedModes(ip.Instance);
                 bool assigned=physicalSignals.Any(sig=>IsPeripheralSignal(ip.Instance,sig));
-                bool enabled=active.Count>0;
+                bool enabled=huodongXiang.Count>0;
                 bool selected=Stm32OfficialPinEditing.Same(ip.Instance,selectedIp);
                 var pending=PendingMode(ip.Instance);
-                var row=new Grid{ColumnDefinitions=new("*,Auto")};
-                row.Children.Add(new TextBlock{Text=ip.Name==ip.Instance?ip.Instance:$"{ip.Instance} · {ip.Name}",TextTrimming=TextTrimming.CharacterEllipsis});
+                var hang=new Grid{ColumnDefinitions=new("*,Auto")};
+                hang.Children.Add(new TextBlock{Text=ip.Name==ip.Instance?ip.Instance:$"{ip.Instance} · {ip.Name}",TextTrimming=TextTrimming.CharacterEllipsis});
                 var mark=Text(pending is not null?"待":enabled?"●":assigned?"◐":"○");
-                var existing=enabled?(verifiedView?"本地已确认 ":"当前 IOC 记录（待校验） ")+string.Join(" / ",active):assigned?"有已分配引脚，模式待确认":"未启用";
+                var existing=enabled?(verifiedView?"本地已确认 ":"当前 IOC 记录（待校验） ")+string.Join(" / ",huodongXiang):assigned?"有已分配引脚，模式待确认":"未启用";
                 if(pending is not null)
                 {
                     PinId(mark,"Stm32ResourcePending-"+ip.Instance);mark.Foreground=Brush.Parse("#8A6416");
                     ToolTip.SetTip(mark,"待处理："+pending+"（未生效）；现状："+existing);
                 }
                 else ToolTip.SetTip(mark,existing);
-                Grid.SetColumn(mark,1);row.Children.Add(mark);
-                var b=new Button{Content=row,HorizontalAlignment=HorizontalAlignment.Stretch, HorizontalContentAlignment=HorizontalAlignment.Stretch,
+                Grid.SetColumn(mark,1);hang.Children.Add(mark);
+                var b=new Button{Content=hang,HorizontalAlignment=HorizontalAlignment.Stretch, HorizontalContentAlignment=HorizontalAlignment.Stretch,
                     Background=pending is not null?Brush.Parse("#FFF2D5"):selected?Brush.Parse("#DDEEF3"):enabled?Brush.Parse("#E9F5F0"):Brushes.Transparent,
                     BorderThickness=new Thickness(0),Padding=new Thickness(7,3),MinHeight=25};
                 PinId(b,"Stm32Resource-"+ip.Instance);
@@ -254,7 +254,7 @@ internal sealed partial class Stm32OfficialWindow
             var byPin=PinAssignments;
             // Parse the IOC once per search, not once per pad on large BGA packages.
             var labels=Stm32OfficialPinEditing.Labels(project);
-            padHits.AddRange(pins.Where(p=>p.Name.Contains(q,StringComparison.OrdinalIgnoreCase)||p.Position.Equals(q,StringComparison.OrdinalIgnoreCase)||
+            padHits.AddRange(yinjiaoJi.Where(p=>p.Name.Contains(q,StringComparison.OrdinalIgnoreCase)||p.Position.Equals(q,StringComparison.OrdinalIgnoreCase)||
                 p.Signals.Any(sig=>sig.Name.Contains(q,StringComparison.OrdinalIgnoreCase))||
                 Stm32ChineseUi.Signal(byPin.GetValueOrDefault(p.Name)??"").Contains(q,StringComparison.OrdinalIgnoreCase)&&byPin.ContainsKey(p.Name)||
                 (byPin.GetValueOrDefault(p.Name)??"").Contains(q,StringComparison.OrdinalIgnoreCase)||
@@ -268,7 +268,7 @@ internal sealed partial class Stm32OfficialWindow
         hits.SelectionChanged+=(_,_)=>{if(hits.SelectedIndex>=0&&hits.SelectedIndex<padHits.Count){SelectPhysical(padHits[hits.SelectedIndex]);hits.IsVisible=false;}};
         resourceSearch.TextChanged+=(_,_)=>{_resourceQuery=resourceSearch.Text??"";FillResources();};
         FillResources();
-        if(!string.IsNullOrWhiteSpace(selectedIp))ipHost.Content=BuildIpEditor(selectedIp);
+        if(!string.IsNullOrWhiteSpace(selectedIp))ipHost.Content=gjwsbjq(selectedIp);
         else ipHost.Content=Text("在左侧选择外设实例及工作模式；本地校验后立即显示分配引脚，或在这里配置参数、DMA 和 NVIC。");
         pinHost.Content=FindSelected() is {} selected?BuildPinEditor(selected):Text("点击封装图上的焊盘查看属性。");
         // Queuing changes only the resource editor and queue; keep the physical package control
@@ -283,7 +283,7 @@ internal sealed partial class Stm32OfficialWindow
         void RefreshEditors()
         {
             batchHost.Content=BuildBatchModePanel();
-            if(!string.IsNullOrWhiteSpace(selectedIp))ipHost.Content=BuildIpEditor(selectedIp);
+            if(!string.IsNullOrWhiteSpace(selectedIp))ipHost.Content=gjwsbjq(selectedIp);
             else ipHost.Content=Text("在左侧选择外设实例及工作模式；本地校验后立即显示分配引脚，或在这里配置参数、DMA 和 NVIC。");
             pinHost.Content=FindSelected() is {} selected?BuildPinEditor(selected):Text("点击封装图上的焊盘查看属性。");
             inspector.SelectedIndex=Math.Clamp(_inspectorIndex,0,inspector.Items.Count-1);
@@ -293,21 +293,21 @@ internal sealed partial class Stm32OfficialWindow
         {
             batchHost.Content=BuildBatchModePanel();
             if(ResourceState()!=lastResourceState)FillResources();
-            if(!string.IsNullOrWhiteSpace(selectedIp))ipHost.Content=BuildIpEditor(selectedIp);
+            if(!string.IsNullOrWhiteSpace(selectedIp))ipHost.Content=gjwsbjq(selectedIp);
         }
         _refreshBatchQueueView=RefreshQueue;
-        _pinWorkspaceRoot=root;_pinWorkspaceDevice=device;_pinWorkspaceContext=PinViewContext();
+        _pinWorkspaceRoot=gen;_pinWorkspaceDevice=device;_pinWorkspaceContext=PinViewContext();
         _refreshPinWorkspace=() =>
         {
-            ResetModeViewCache();map=PinAssignments;verifiedView=IsVerified;
+            czmssthc();map=PinAssignments;verifiedView=IsVerified;
             physicalSignals=map.Where(k=>physicalNames.Contains(k.Key)).Select(k=>k.Value).ToArray();
-            stats.Text=$"{physicalSignals.Length} 已分配 / {pins.Count(p=>p.IsIo&&!p.IsVirtual)} 引出 GPIO";
+            stats.Text=$"{physicalSignals.Length} 已分配 / {yinjiaoJi.Count(p=>p.IsIo&&!p.IsVirtual)} 引出 GPIO";
             _refreshBatchQueueView=RefreshQueue;
             if(ResourceState()!=lastResourceState)FillResources();
             RefreshDrawing();RefreshEditors();
             if(_padQuery.Length>0)MatchPads();
         };
         RestoreScroll();
-        return root;
+        return gen;
     }
 }

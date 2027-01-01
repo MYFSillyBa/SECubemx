@@ -31,8 +31,8 @@ public sealed record Stm32Hal2Exti(string SchemaVersion,string Version,IReadOnly
     // package alias. This does NOT implement EXTI triggering or security.
     public IReadOnlyList<string> LinesForPad(Stm32Hal2DiePad pad)
     {
-        if(!pad.IsGpio||pad.Port.Length==0||pad.Index is not int index)return [];
-        string canonical="P"+pad.Port+index.ToString(CultureInfo.InvariantCulture);
+        if(!pad.IsGpio||pad.Port.Length==0||pad.Index is not int suoyin)return [];
+        string canonical="P"+pad.Port+suoyin.ToString(CultureInfo.InvariantCulture);
         return Lines.Where(l=>l.Sources.Any(s=>s.Type=="gpio"&&s.Pin==canonical)).Select(l=>l.LineId).ToArray();
     }
 }
@@ -72,17 +72,17 @@ public static partial class Stm32Hal2Metadata
     {using var s=File.OpenRead(path);using var d=JsonDocument.Parse(s);return ReadConfigurationMapping(d.RootElement);}
     public static Stm32Hal2Dma ReadDma(JsonElement root)
     {
-        string schema=Schema(root);
-        var instances=Items(root,"instances",true).Select(x=>new Stm32Hal2DmaInstance(Text(x,"name"),Text(x,"peripheralType"),
+        string jiegouMoshi=Schema(root);
+        var shiliJi=Items(root,"instances",true).Select(x=>new Stm32Hal2DmaInstance(Text(x,"name"),Text(x,"peripheralType"),
             Str(x,"entityType"),Str(x,"digitalName"),Items(x,"channels",true).Select(c=>new Stm32Hal2DmaChannel(Text(c,"name"),
                 Str(c,"entityType"),Keep(c,"features"))).ToArray(),Keep(x,"features"),Keep(x,"master_ports"))).ToArray();
-        Distinct(instances.Select(i=>i.Name),"DMA controller");
-        Distinct(instances.SelectMany(i=>i.Channels).Select(c=>c.Name),"DMA channel");
+        Distinct(shiliJi.Select(i=>i.Name),"DMA controller");
+        Distinct(shiliJi.SelectMany(i=>i.Channels).Select(c=>c.Name),"DMA channel");
         var links=Items(root,"interconnect",true).Select(c=>new Stm32Hal2DmaLink(Text(c,"dmaInstance"),Text(c,"event"),Text(c,"instance"),
             Str(c,"signal_id"),Text(c,"type"))).ToArray();
-        var names=instances.Select(i=>i.Name).ToHashSet(StringComparer.Ordinal);
-        foreach(var l in links)if(!names.Contains(l.DmaInstance))throw new InvalidDataException("Unknown DMA controller "+l.DmaInstance);
-        return new(schema,Str(root,"version"),instances,links);
+        var mingchengJi=shiliJi.Select(i=>i.Name).ToHashSet(StringComparer.Ordinal);
+        foreach(var l in links)if(!mingchengJi.Contains(l.DmaInstance))throw new InvalidDataException("Unknown DMA controller "+l.DmaInstance);
+        return new(jiegouMoshi,Str(root,"version"),shiliJi,links);
     }
     private static int? IrqComment(string comment)
     {
@@ -91,8 +91,8 @@ public static partial class Stm32Hal2Metadata
     }
     public static Stm32Hal2Nvic ReadNvic(JsonElement root)
     {
-        string schema=Schema(root);
-        var instances=Items(root,"instances",true).Select(x=>new Stm32Hal2NvicInstance(Text(x,"instance"),Text(x,"cpu_instance"),Text(x,"core_type"),
+        string jiegouMoshi=Schema(root);
+        var shiliJi=Items(root,"instances",true).Select(x=>new Stm32Hal2NvicInstance(Text(x,"instance"),Text(x,"cpu_instance"),Text(x,"core_type"),
             Number(x,"priority_bits"),Bool(x,"priority_grouping"),Items(x,"interrupts",true).Select(r=>{
                 var access=Optional(r,"access");string comment=Str(r,"$comment");
                 // Identical exception names in secure and non-secure contexts are meaningful.
@@ -101,29 +101,29 @@ public static partial class Stm32Hal2Metadata
                     Items(r,"instances").Select(RefItem).ToArray(),Number(r,"priority"),Bool(r,"settable"),Bool(r,"used_at_reset"),
                     Bool(access,"secure"),Bool(access,"non_secure"),comment,IrqComment(comment));
             }).ToArray())).ToArray();
-        Distinct(instances.Select(i=>i.Instance),"NVIC instance");
-        return new(schema,Str(root,"version"),instances);
+        Distinct(shiliJi.Select(i=>i.Instance),"NVIC instance");
+        return new(jiegouMoshi,Str(root,"version"),shiliJi);
     }
     public static Stm32Hal2Exti ReadExti(JsonElement root)
     {
-        string schema=Schema(root);
-        var lines=Items(root,"lines",true).Select(l=>new Stm32Hal2ExtiLine(Text(l,"line_id"),Bool(l,"configurable"),Str(l,"connected_nvic"),
+        string jiegouMoshi=Schema(root);
+        var duohangWenben=Items(root,"lines",true).Select(l=>new Stm32Hal2ExtiLine(Text(l,"line_id"),Bool(l,"configurable"),Str(l,"connected_nvic"),
             Items(l,"interconnect",true).Select(s=>new Stm32Hal2ExtiSource(Text(s,"instance"),Text(s,"type"),Str(s,"pin"),Str(s,"source"))).ToArray())).ToArray();
-        Distinct(lines.Select(l=>l.LineId),"EXTI line");
-        return new(schema,Str(root,"version"),lines);
+        Distinct(duohangWenben.Select(l=>l.LineId),"EXTI line");
+        return new(jiegouMoshi,Str(root,"version"),duohangWenben);
     }
     public static Stm32Hal2Limitations ReadLimitations(JsonElement root)
     {
-        string schema=Schema(root);
+        string jiegouMoshi=Schema(root);
         var rows=Require(root,"limitations",JsonValueKind.Object).EnumerateObject().ToArray();
         Distinct(rows.Select(r=>r.Name),"order code");
-        return new(schema,Str(root,"version"),rows.ToDictionary(r=>r.Name,r=>new Stm32Hal2DeviceRestrictions(r.Name,
+        return new(jiegouMoshi,Str(root,"version"),rows.ToDictionary(r=>r.Name,r=>new Stm32Hal2DeviceRestrictions(r.Name,
             Strings(r.Value,"removed_peripherals",true),Strings(r.Value,"removed_middlewares",true),Strings(r.Value,"removed_utilities",true)),StringComparer.Ordinal));
     }
     public static Stm32Hal2ConfigurationMapping ReadConfigurationMapping(JsonElement root)
     {
-        string schema=Schema(root);
-        return new(schema,Str(root,"version"),Text(root,"series"),Items(root,"configurable_elements",true).Select(e=>
+        string jiegouMoshi=Schema(root);
+        return new(jiegouMoshi,Str(root,"version"),Text(root,"series"),Items(root,"configurable_elements",true).Select(e=>
             new Stm32Hal2ConfigurationElement(Text(e,"name"),Str(e,"description"),Str(e,"category"),Str(e,"configurationType"),
                 Bool(e,"configurable"),Items(e,"associatedPeripherals").Select(RefItem).ToArray(),Keep(e,"docLink"),
                 Keep(e,"functions"),Keep(e,"configurableElements"),Keep(e,"deniedElements"),e.Clone())).ToArray());

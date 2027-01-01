@@ -12,32 +12,32 @@ public sealed partial class Stm32SupportPackageManager
         try
         {
             if(!File.Exists(file)||new FileInfo(file).Length>1024*1024)return null;
-            foreach(string line in File.ReadLines(file))
+            foreach(string hangWenben in File.ReadLines(file))
             {
-                int split=line.IndexOf('=');
-                if(split>0&&string.Equals(line[..split].Trim(),key,StringComparison.OrdinalIgnoreCase))
+                int split=hangWenben.IndexOf('=');
+                if(split>0&&string.Equals(hangWenben[..split].Trim(),key,StringComparison.OrdinalIgnoreCase))
                 {
-                    string value=line[(split+1)..].Trim().Trim('"');
-                    if(value.Length>0)return Environment.ExpandEnvironmentVariables(value);
+                    string zhi=hangWenben[(split+1)..].Trim().Trim('"');
+                    if(zhi.Length>0)return Environment.ExpandEnvironmentVariables(zhi);
                 }
             }
         }
         catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){}
         return null;
     }
-    private static string[] ExistingRoots(IEnumerable<string?> candidates)
+    private static string[] sxyczgml(IEnumerable<string?> candidates)
     {
-        var result=new HashSet<string>(Eq);
+        var jieguo=new HashSet<string>(Eq);
         foreach(var p in candidates)
         {
             try
             {
                 if(string.IsNullOrWhiteSpace(p)||!Path.IsPathFullyQualified(p)||!Directory.Exists(p))continue;
-                string full=Path.GetFullPath(p);CheckLinks(full);result.Add(full);
+                string full=Path.GetFullPath(p);jclj(full);jieguo.Add(full);
             }
             catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){}
         }
-        return result.ToArray();
+        return jieguo.ToArray();
     }
     private static string[] Immediate(string folder,string search="*")
     {
@@ -48,11 +48,11 @@ public sealed partial class Stm32SupportPackageManager
         }
         catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){return [];}
     }
-    private static string[] ExternalRepositories()
+    private static string[] wbckjh()
     {
         string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var candidates=new List<string?>
+        var houxuanJi=new List<string?>
         {
             Path.Combine(home,"STM32Cube","Repository"),Path.Combine(home,"STM32CubeMX2","Repository"),
             Path.Combine(home,".stm32cubemx2","repository"),Path.Combine(local,"STMicroelectronics","STM32CubeMX2","Repository"),
@@ -65,38 +65,38 @@ public sealed partial class Stm32SupportPackageManager
         // Read ONLY the repository path key from the official user's updater settings.
         foreach(var dir in new[]{".stm32cubemx",".stm32cubemx2"})
         {
-            candidates.Add(IniValue(Path.Combine(home,dir,"plugins","updater","updater.ini"),"RepositoryPath"));
-            candidates.Add(IniValue(Path.Combine(home,dir,"updater.ini"),"RepositoryPath"));
+            houxuanJi.Add(IniValue(Path.Combine(home,dir,"plugins","updater","updater.ini"),"RepositoryPath"));
+            houxuanJi.Add(IniValue(Path.Combine(home,dir,"updater.ini"),"RepositoryPath"));
         }
-        foreach(string family in new[]{"C0","F0","F1","F2","F3","F4","F7","G0","G4","H5","H7","H7RS","L0","L1","L4","L5","N6","U0","U3","U5","WB","WB0","WBA","WL","WL3"})
+        foreach(string xilie in new[]{"C0","F0","F1","F2","F3","F4","F7","G0","G4","H5","H7","H7RS","L0","L1","L4","L5","N6","U0","U3","U5","WB","WB0","WBA","WL","WL3"})
         {
-            candidates.Add(Environment.GetEnvironmentVariable("STM32_CUBE_"+family+"_PATH"));
-            candidates.Add(Environment.GetEnvironmentVariable("STM32CUBE"+family+"_PATH"));
+            houxuanJi.Add(Environment.GetEnvironmentVariable("STM32_CUBE_"+xilie+"_PATH"));
+            houxuanJi.Add(Environment.GetEnvironmentVariable("STM32CUBE"+xilie+"_PATH"));
         }
-        return ExistingRoots(candidates);
+        return sxyczgml(houxuanJi);
     }
     private sealed record ExternalPack(Stm32SupportPackageVersion Value,bool NativeUsable);
-    private static IEnumerable<ExternalPack> ExternalFirmware(string? family=null)
+    private static IEnumerable<ExternalPack> wbgjjh(string? family=null)
     {
         var visited=new HashSet<string>(Eq);
-        foreach(string basePath in ExternalRepositories())
-        foreach(string dir in new[]{basePath}.Concat(Immediate(basePath,family==null?"STM32Cube_FW_*":"STM32Cube_FW_"+FamilyName(family)[5..]+"_*")))
+        foreach(string jichuLujing in wbckjh())
+        foreach(string dir in new[]{jichuLujing}.Concat(Immediate(jichuLujing,family==null?"STM32Cube_FW_*":"STM32Cube_FW_"+FamilyName(family)[5..]+"_*")))
         {
             if(!visited.Add(dir))continue;
-            Stm32SupportPackageVersion? row=null;
+            Stm32SupportPackageVersion? hang=null;
             try
             {
                 if(!File.Exists(Path.Combine(dir,"package.xml")))continue;
                 var z=FirmwareInfo(dir);
                 if(family!=null&&z.Family!=FamilyName(family))continue;
-                row=Row(z.Family,z.Id,z.Version,"Firmware",true,true,false,dir,null,
+                hang=Row(z.Family,z.Id,z.Version,"Firmware",true,true,false,dir,null,
                     "电脑上已有的完整 SDK，自动识别并供匹配的原生生成器只读使用；软件不会卸载或修改。","外部已安装");
             }
             catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or InvalidDataException or XmlException or InvalidOperationException or ArgumentException){}
-            if(row!=null)yield return new(row,true);
+            if(hang!=null)yield return new(hang,true);
         }
     }
-    private static IEnumerable<string> KeilRegistrations()
+    private static IEnumerable<string> kdjjl()
     {
         if(!OperatingSystem.IsWindows())yield break;
         var paths=new List<string>();
@@ -108,8 +108,8 @@ public sealed partial class Stm32SupportPackageManager
                 using var k=RegistryKey.OpenBaseKey(hive,view);
                 using var m=k.OpenSubKey(@"SOFTWARE\Keil\Products\MDK",false);
                 if(m!=null)
-                foreach(var key in new[]{"Path","RTEPath","PackRoot","PackPath"})
-                    if(m.GetValue(key) is string s&&!string.IsNullOrWhiteSpace(s))paths.Add(s.Trim('"'));
+                foreach(var jian in new[]{"Path","RTEPath","PackRoot","PackPath"})
+                    if(m.GetValue(jian) is string s&&!string.IsNullOrWhiteSpace(s))paths.Add(s.Trim('"'));
             }
             catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException){}
         }
@@ -120,7 +120,7 @@ public sealed partial class Stm32SupportPackageManager
         string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             common=Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-        var candidates=new List<string?>
+        var houxuanJi=new List<string?>
         {
             Environment.GetEnvironmentVariable("CMSIS_PACK_ROOT"),Environment.GetEnvironmentVariable("CMSIS_PACK_PATH"),
             Environment.GetEnvironmentVariable("SECUBEMX_HAL2_DFP_PATH"),
@@ -128,23 +128,23 @@ public sealed partial class Stm32SupportPackageManager
             Path.Combine(home,".cmsis","packs"),Path.Combine(home,".cmsis","pack"),
             Path.Combine(home,"STM32CubeMX2","Packs"),Path.Combine(home,".stm32cubemx2","packs")
         };
-        foreach(var p in ExternalRepositories())
+        foreach(var p in wbckjh())
         {
-            candidates.Add(Path.Combine(p,"Packs"));
-            candidates.Add(Path.Combine(p,"DFP"));
+            houxuanJi.Add(Path.Combine(p,"Packs"));
+            houxuanJi.Add(Path.Combine(p,"DFP"));
             // A configured repository may itself be a pack root.
-            candidates.Add(p);
+            houxuanJi.Add(p);
         }
         var keil=new[]{Environment.GetEnvironmentVariable("KEIL_PATH"),Environment.GetEnvironmentVariable("KEIL_MDK_PATH"),
-            @"C:\Keil_v5",@"D:\Keil_v5"}.Concat(KeilRegistrations()).Where(s=>!string.IsNullOrWhiteSpace(s));
-        foreach(var path in ExistingRoots(keil))
+            @"C:\Keil_v5",@"D:\Keil_v5"}.Concat(kdjjl()).Where(s=>!string.IsNullOrWhiteSpace(s));
+        foreach(var lujing in sxyczgml(keil))
         {
-            string parent=Path.GetDirectoryName(path.TrimEnd(Path.DirectorySeparatorChar))??path;
-            candidates.Add(path);candidates.Add(Path.Combine(path,"PACK"));candidates.Add(Path.Combine(path,"ARM","PACK"));
-            candidates.Add(IniValue(Path.Combine(path,"TOOLS.INI"),"RTEPATH"));
-            candidates.Add(IniValue(Path.Combine(parent,"TOOLS.INI"),"RTEPATH"));
+            string fuji=Path.GetDirectoryName(lujing.TrimEnd(Path.DirectorySeparatorChar))??lujing;
+            houxuanJi.Add(lujing);houxuanJi.Add(Path.Combine(lujing,"PACK"));houxuanJi.Add(Path.Combine(lujing,"ARM","PACK"));
+            houxuanJi.Add(IniValue(Path.Combine(lujing,"TOOLS.INI"),"RTEPATH"));
+            houxuanJi.Add(IniValue(Path.Combine(fuji,"TOOLS.INI"),"RTEPATH"));
         }
-        return ExistingRoots(candidates);
+        return sxyczgml(houxuanJi);
     }
     private static bool IsPackPayload(string path)
     {
@@ -164,55 +164,55 @@ public sealed partial class Stm32SupportPackageManager
         if(m.Success)return FamilyName(m.Groups[1].Value);
         return "STM32 扩展包";
     }
-    private static IEnumerable<ExternalPack> ExternalCmsis(bool nativeOnly=false,string? family=null)
+    private static IEnumerable<ExternalPack> wbcmsisb(bool nativeOnly=false,string? family=null)
     {
         var visited=new HashSet<string>(Eq);
         var specs=Specs().ToArray();
         var bundled=DfpRoots().SelectMany(r=>specs.Select(s=>Path.Combine(r,s.Id))).ToHashSet(Eq);
-        foreach(var root in CmsisRepositories())
+        foreach(var gen in CmsisRepositories())
         {
             // The only traversal is vendor/package/version, plus explicitly
             // configured flat DFP directories. Never enumerate an entire disk.
-            var candidates=new List<string>();
-            candidates.Add(root);
+            var houxuanJi=new List<string>();
+            houxuanJi.Add(gen);
             foreach(string vendor in nativeOnly?new[]{"STMicroelectronics"}:new[]{"STMicroelectronics","Keil","ARM"})
             {
-                string vr=Path.Combine(root,vendor);if(!Directory.Exists(vr))continue;
+                string vr=Path.Combine(gen,vendor);if(!Directory.Exists(vr))continue;
                 foreach(var name in Immediate(vr))
                 {
                     var n=Path.GetFileName(name);
                     if(nativeOnly&&!specs.Any(s=>Eq.Equals(s.Id,n)||Eq.Equals(s.Id.Replace('-','_'),n)))continue;
                     if(!n.StartsWith("STM32",StringComparison.OrdinalIgnoreCase)&&!n.StartsWith("X-CUBE-",StringComparison.OrdinalIgnoreCase)&&
                         !(vendor=="ARM"&&n.StartsWith("CMSIS",StringComparison.OrdinalIgnoreCase)))continue;
-                    candidates.Add(name);candidates.AddRange(Immediate(name));
+                    houxuanJi.Add(name);houxuanJi.AddRange(Immediate(name));
                 }
             }
             foreach(var spec in specs.Where(s=>family==null||s.Family==FamilyName(family)))
             {
-                candidates.Add(Path.Combine(root,spec.Id));
-                candidates.Add(Path.Combine(root,spec.Id.Replace('-','_')));
+                houxuanJi.Add(Path.Combine(gen,spec.Id));
+                houxuanJi.Add(Path.Combine(gen,spec.Id.Replace('-','_')));
             }
-            foreach(var dir in ExistingRoots(candidates))
+            foreach(var dir in sxyczgml(houxuanJi))
             {
                 if(bundled.Contains(dir)||!visited.Add(dir))continue;
                 ExternalPack? pack=null;
                 try
                 {
-                    var files=Directory.EnumerateFiles(dir,"*.pdsc",SearchOption.TopDirectoryOnly).Take(2).ToArray();
-                    if(files.Length!=1||Reparse(files[0])||!IsPackPayload(dir))continue;
-                    var x=Xml(files[0]);string vendor=(string?)x.Root?.Element("vendor")??"",name=(string?)x.Root?.Element("name")??"";
-                    string version=(string?)x.Root?.Element("releases")?.Element("release")?.Attribute("version")??"";
-                    if(!Segment.IsMatch(vendor)||!Segment.IsMatch(name)||!Version.TryParse(version,out _))continue;
+                    var wenjianJi=Directory.EnumerateFiles(dir,"*.pdsc",SearchOption.TopDirectoryOnly).Take(2).ToArray();
+                    if(wenjianJi.Length!=1||Reparse(wenjianJi[0])||!IsPackPayload(dir))continue;
+                    var x=Xml(wenjianJi[0]);string vendor=(string?)x.Root?.Element("vendor")??"",name=(string?)x.Root?.Element("name")??"";
+                    string banben=(string?)x.Root?.Element("releases")?.Element("release")?.Attribute("version")??"";
+                    if(!Segment.IsMatch(vendor)||!Segment.IsMatch(name)||!Version.TryParse(banben,out _))continue;
                     string leaf=Path.GetFileName(dir);
-                    if(Version.TryParse(leaf,out var versionInPath)&&versionInPath!=Version.Parse(version))continue;
+                    if(Version.TryParse(leaf,out var versionInPath)&&versionInPath!=Version.Parse(banben))continue;
                     bool dfp=name.EndsWith("_DFP",StringComparison.OrdinalIgnoreCase);
-                    var spec=specs.FirstOrDefault(s=>Eq.Equals(s.Id.Replace('-','_'),name)&&s.Version==version&&(family==null||s.Family==FamilyName(family)));
+                    var spec=specs.FirstOrDefault(s=>Eq.Equals(s.Id.Replace('-','_'),name)&&s.Version==banben&&(family==null||s.Family==FamilyName(family)));
                     if(spec!=null)
                     {
                         try
                         {
                             var verified=VerifyDfp(dir);
-                            pack=new(Row(verified.Family,verified.Id,version,"DFP",true,true,false,dir,null,
+                            pack=new(Row(verified.Family,verified.Id,banben,"DFP",true,true,false,dir,null,
                                 "已安装的官方器件描述包；版本和数据 SHA256 与软件的已验证原生目录完全匹配，外部目录只读。","外部已安装"),true);
                         }
                         catch(Exception ex)when(ex is IOException or InvalidDataException or JsonException or InvalidOperationException or UnauthorizedAccessException or XmlException){}
@@ -224,7 +224,7 @@ public sealed partial class Stm32SupportPackageManager
                             (vendor.Equals("Keil",StringComparison.OrdinalIgnoreCase)||vendor.Equals("STMicroelectronics",StringComparison.OrdinalIgnoreCase))&&
                             (name.StartsWith("STM32",StringComparison.OrdinalIgnoreCase)||name.StartsWith("X-CUBE-",StringComparison.OrdinalIgnoreCase));
                         if(!related)continue;
-                        pack=new(Row(PackFamily(vendor,name),vendor+"."+name,version,dfp?"CMSIS DFP":"CMSIS / 扩展包",true,true,false,dir,null,
+                        pack=new(Row(PackFamily(vendor,name),vendor+"."+name,banben,dfp?"CMSIS DFP":"CMSIS / 扩展包",true,true,false,dir,null,
                             "已识别安装目录和 PDSC 版本及实际数据；外部只读。该包未验证可直接用于 SECubemx 的配置或工程生成。","已识别（只读）"),false);
                     }
                 }
@@ -237,8 +237,8 @@ public sealed partial class Stm32SupportPackageManager
     /// generic installed CMSIS/MDK packs appear in the inventory but not here.</summary>
     public static IReadOnlyList<string> GetExternalRoots(string kind,string? family=null)
     {
-        var source=kind=="Firmware"?ExternalFirmware(family):kind=="DFP"?ExternalCmsis(true,family):Array.Empty<ExternalPack>();
-        return source.Where(x=>x.NativeUsable&&x.Value.Kind==kind&&(family==null||x.Value.Family==FamilyName(family)))
+        var laiyuan=kind=="Firmware"?wbgjjh(family):kind=="DFP"?wbcmsisb(true,family):Array.Empty<ExternalPack>();
+        return laiyuan.Where(x=>x.NativeUsable&&x.Value.Kind==kind&&(family==null||x.Value.Family==FamilyName(family)))
             .OrderByDescending(x=>Version.Parse(x.Value.Version)).Select(x=>x.Value.Source).Distinct(Eq).ToArray();
     }
 }

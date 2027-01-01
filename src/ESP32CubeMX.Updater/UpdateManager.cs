@@ -39,7 +39,7 @@ public sealed partial class UpdateManager : IDisposable
         installed = new(installedVersion.Major,installedVersion.Minor,Math.Max(0,installedVersion.Build));
         home = dataDirectory ?? DefaultDataDirectory;
         clock=timeProvider??TimeProvider.System;
-        checkState=LoadCheckState();
+        checkState=jzjczt();
         client = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect=false }) { Timeout=Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize=1024*1024 };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("ESP32CubeMX/"+installed);
         try { settings=File.Exists(SettingsPath)?JsonSerializer.Deserialize<Settings>(File.ReadAllText(SettingsPath))??new():new(); }
@@ -83,11 +83,11 @@ public sealed partial class UpdateManager : IDisposable
         finally{if(File.Exists(temp))File.Delete(temp);}
     }
 
-    private static bool IsValid(ReleaseUpdate release)=>release.HasInstaller&&release.Size<=1024L*1024*1024&&Regex.IsMatch(release.Tag,@"\A[vV]?[0-9]+\.[0-9]+\.[0-9]+\z")&&Version.TryParse(release.Tag.TrimStart('v','V'),out var version)&&version==release.Version;
+    private static bool IsValid(ReleaseUpdate release)=>release.HasInstaller&&release.Size<=1024L*1024*1024&&Regex.IsMatch(release.Tag,@"\A[vV]?[0-9]+\.[0-9]+\.[0-9]+\z")&&Version.TryParse(release.Tag.TrimStart('v','V'),out var banben)&&banben==release.Version;
     public static bool Verify(ReleaseUpdate release,string path)
     {
         if(!IsValid(release)||!File.Exists(path))return false;
-        try{using var stream=File.OpenRead(path);return stream.Length==release.Size&&Convert.ToHexString(SHA256.HashData(stream)).Equals(release.Sha256,StringComparison.OrdinalIgnoreCase);}
+        try{using var shujuliu=File.OpenRead(path);return shujuliu.Length==release.Size&&Convert.ToHexString(SHA256.HashData(shujuliu)).Equals(release.Sha256,StringComparison.OrdinalIgnoreCase);}
         catch(IOException){return false;}
         catch(UnauthorizedAccessException){return false;}
     }
@@ -95,8 +95,8 @@ public sealed partial class UpdateManager : IDisposable
     public string? CachedInstaller(ReleaseUpdate release)
     {
         if(!IsValid(release)||release.Version<=installed)return null;
-        var path=Path.Combine(home,release.Version.ToString(3),InstallerAsset);
-        return Verify(release,path)?path:null;
+        var lujing=Path.Combine(home,release.Version.ToString(3),InstallerAsset);
+        return Verify(release,lujing)?lujing:null;
     }
     public static InstallerInspection InspectInstaller(ReleaseUpdate release,string path)
     {
@@ -107,7 +107,7 @@ public sealed partial class UpdateManager : IDisposable
 
     // The downloaded file must retain its Internet zone. If a previous cache
     // entry lacks the mark, repair it; do not overwrite a stronger zone.
-    private static void EnsureInternetMark(string path)
+    private static void qbhlwbj(string path)
     {
         if(!OperatingSystem.IsWindows())return;
         string mark=path+":Zone.Identifier";
@@ -121,34 +121,34 @@ public sealed partial class UpdateManager : IDisposable
     public async Task<string> DownloadAsync(ReleaseUpdate release,IProgress<long>? progress=null,CancellationToken token=default)
     {
         if(!IsValid(release)||release.Version<=installed)throw new ArgumentException("更新安装包信息不完整。");
-        string folder=Path.Combine(home,release.Version.ToString(3));Directory.CreateDirectory(folder);
-        string path=Path.Combine(folder,InstallerAsset);
-        if(Verify(release,path)){EnsureInternetMark(path);progress?.Report(release.Size);return path;}
+        string wenjianjia=Path.Combine(home,release.Version.ToString(3));Directory.CreateDirectory(wenjianjia);
+        string lujing=Path.Combine(wenjianjia,InstallerAsset);
+        if(Verify(release,lujing)){qbhlwbj(lujing);progress?.Report(release.Size);return lujing;}
         var sites=release.PreferMirror?new[]{Gitee,GitHub}:new[]{GitHub,Gitee};
         Exception? last=null;
         foreach(var site in sites)
         {
-            string temporary=path+"."+Guid.NewGuid().ToString("N")+".part";
+            string temporary=lujing+"."+Guid.NewGuid().ToString("N")+".part";
             try
             {
-                using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromMinutes(10));
-                using var response=await Get(new Uri(site+"/releases/download/"+Uri.EscapeDataString(release.Tag)+"/"+InstallerAsset),HttpCompletionOption.ResponseHeadersRead,timeout.Token);
-                response.EnsureSuccessStatusCode();
-                await using(var stream=await response.Content.ReadAsStreamAsync(timeout.Token))
-                await using(var target=new FileStream(temporary,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536,true))
+                using var chaoshiShijian=CancellationTokenSource.CreateLinkedTokenSource(token);chaoshiShijian.CancelAfter(TimeSpan.FromMinutes(10));
+                using var xiangying=await Get(new Uri(site+"/releases/download/"+Uri.EscapeDataString(release.Tag)+"/"+InstallerAsset),HttpCompletionOption.ResponseHeadersRead,chaoshiShijian.Token);
+                xiangying.EnsureSuccessStatusCode();
+                await using(var shujuliu=await xiangying.Content.ReadAsStreamAsync(chaoshiShijian.Token))
+                await using(var mubiao=new FileStream(temporary,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536,true))
                 {
-                    byte[] buffer=new byte[65536];long bytes=0;
+                    byte[] huanchongqu=new byte[65536];long zijie=0;
                     while(true)
                     {
-                        int n=await stream.ReadAsync(buffer,timeout.Token);if(n==0)break;
-                        bytes+=n;if(bytes>release.Size)throw new IOException("下载包大小与发布记录不符。");
-                        await target.WriteAsync(buffer.AsMemory(0,n),timeout.Token);progress?.Report(bytes);
+                        int n=await shujuliu.ReadAsync(huanchongqu,chaoshiShijian.Token);if(n==0)break;
+                        zijie+=n;if(zijie>release.Size)throw new IOException("下载包大小与发布记录不符。");
+                        await mubiao.WriteAsync(huanchongqu.AsMemory(0,n),chaoshiShijian.Token);progress?.Report(zijie);
                     }
                 }
                 if(!Verify(release,temporary))throw new IOException("更新 SHA-256 或大小校验失败。");
-                File.Move(temporary,path,true);
-                EnsureInternetMark(path);
-                return path;
+                File.Move(temporary,lujing,true);
+                qbhlwbj(lujing);
+                return lujing;
             }
             catch(Exception ex) when(ex is HttpRequestException or OperationCanceledException or IOException){token.ThrowIfCancellationRequested();last=ex;progress?.Report(0);}
             finally{if(File.Exists(temporary))File.Delete(temporary);}
@@ -169,13 +169,13 @@ public sealed partial class UpdateManager : IDisposable
         if(!inspection.IntegrityVerified)throw new IOException("安装前校验失败。");
         if(inspection.Signature is not (InstallerSignatureStatus.Trusted or InstallerSignatureStatus.Unsigned))
             throw new IOException(inspection.Detail??"Windows 未能验证安装包签名。");
-        EnsureInternetMark(installerPath);
-        string current=AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-        if(!File.Exists(Path.Combine(current,"ESP32CubeMX.exe")))throw new IOException("当前安装位置无有效程序。");
+        qbhlwbj(installerPath);
+        string dangqianZhi=AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+        if(!File.Exists(Path.Combine(dangqianZhi,"ESP32CubeMX.exe")))throw new IOException("当前安装位置无有效程序。");
         settings.Installing=release;settings.Scheduled=null;Save();
         try
         {
-            var psi=new ProcessStartInfo(installerPath){UseShellExecute=true,Arguments="/S /UPDATEPID="+Environment.ProcessId+" /D="+current};
+            var psi=new ProcessStartInfo(installerPath){UseShellExecute=true,Arguments="/S /UPDATEPID="+Environment.ProcessId+" /D="+dangqianZhi};
             using var process=Process.Start(psi)??throw new IOException("未能启动 Windows 安装程序。");
         }
         catch{settings.Installing=null;settings.Scheduled=release;Save();throw;}
@@ -186,12 +186,12 @@ public sealed partial class UpdateManager : IDisposable
         for(int redirect=0;redirect<5;redirect++)
         {
             if(!Allowed(uri))throw new IOException("更新服务器地址或跳转无效。");
-            var response=await client.GetAsync(uri,completion,token);
-            if(response.IsSuccessStatusCode||response.StatusCode==HttpStatusCode.NotFound)return response;
-            using(response)
+            var xiangying=await client.GetAsync(uri,completion,token);
+            if(xiangying.IsSuccessStatusCode||xiangying.StatusCode==HttpStatusCode.NotFound)return xiangying;
+            using(xiangying)
             {
-                if((int)response.StatusCode<300||(int)response.StatusCode>=400)response.EnsureSuccessStatusCode();
-                if(response.Headers.Location is not Uri next)throw new IOException("更新跳转缺少地址。");
+                if((int)xiangying.StatusCode<300||(int)xiangying.StatusCode>=400)xiangying.EnsureSuccessStatusCode();
+                if(xiangying.Headers.Location is not Uri next)throw new IOException("更新跳转缺少地址。");
                 uri=new Uri(uri,next);
             }
         }

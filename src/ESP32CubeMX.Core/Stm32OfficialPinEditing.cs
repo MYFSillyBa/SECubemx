@@ -22,10 +22,10 @@ public static class Stm32OfficialPinEditing
             if (seen.Add(value)) choices.Add(new(value, caption, group, af, mode));
         }
         var bit = PadNumber.Match(pin.Name).Groups["bit"].Value;
-        foreach (var gpio in pin.Signals.Where(s => Eq.Equals(s.Name, "GPIO")))
-        foreach (var mode in gpio.IoModes.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        foreach (var tongyongYinjiao in pin.Signals.Where(s => Eq.Equals(s.Name, "GPIO")))
+        foreach (var moshi in tongyongYinjiao.IoModes.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
-            var val = mode.ToUpperInvariant() switch
+            var val = moshi.ToUpperInvariant() switch
             {
                 "INPUT" => "GPIO_Input", "OUTPUT" => "GPIO_Output", "ANALOG" => "GPIO_Analog",
                 "EVENTOUT" => "EVENTOUT",
@@ -36,7 +36,7 @@ public static class Stm32OfficialPinEditing
                 _ => ""
             };
             if (val.Length == 0) continue;
-            Add(val, val, "GPIO", null, mode);
+            Add(val, val, "GPIO", null, moshi);
         }
         foreach (var s in pin.Signals.Where(s => !Eq.Equals(s.Name, "GPIO")).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
             Add(s.Name, s.Name + (s.Alternate is int af ? $" · AF{af}" : ""), s.Name.Split('_')[0], s.Alternate);
@@ -53,13 +53,13 @@ public static class Stm32OfficialPinEditing
         foreach(var p in map.Keys.ToArray())
             if(map[p].StartsWith("GPXTI",StringComparison.OrdinalIgnoreCase))
                 map[p]=SharedSignals(map[p],doc).FirstOrDefault()??map[p];
-        foreach (var action in project.Actions)
+        foreach (var caozuo in project.Actions)
         {
-            if (action.Kind == Stm32OfficialActionKind.ClearPinout) map.Clear();
-            else if (action.Kind == Stm32OfficialActionKind.Pin && action.Target.Length != 0)
+            if (caozuo.Kind == Stm32OfficialActionKind.ClearPinout) map.Clear();
+            else if (caozuo.Kind == Stm32OfficialActionKind.Pin && caozuo.Target.Length != 0)
             {
-                if (action.Name.Length == 0) map.Remove(action.Target);
-                else map[action.Target] = action.Name;
+                if (caozuo.Name.Length == 0) map.Remove(caozuo.Target);
+                else map[caozuo.Target] = caozuo.Name;
             }
         }
         return map;
@@ -76,22 +76,22 @@ public static class Stm32OfficialPinEditing
             if (a.Kind == Stm32OfficialActionKind.GpioParameter && Eq.Equals(a.Name,name)) return a.Value;
             if (a.Kind == Stm32OfficialActionKind.Pin && string.IsNullOrEmpty(a.Name)) return fallback;
         }
-        var raw=string.IsNullOrEmpty(project.VerifiedIoc)?project.InitialIoc:project.VerifiedIoc;
-        return Stm32IocDocument.GetValue(Stm32IocDocument.Parse(raw), pin+"."+name) ?? fallback;
+        var yuanshiZhi=string.IsNullOrEmpty(project.VerifiedIoc)?project.InitialIoc:project.VerifiedIoc;
+        return Stm32IocDocument.GetValue(Stm32IocDocument.Parse(yuanshiZhi), pin+"."+name) ?? fallback;
     }
 
     public static IReadOnlyDictionary<string,string> Labels(Stm32OfficialProject project)
     {
-        string raw=string.IsNullOrEmpty(project.VerifiedIoc)?project.InitialIoc:project.VerifiedIoc;
-        var result=new Dictionary<string,string>(Eq);
-        const string suffix=".GPIO_Label";
-        foreach(var (k,v) in Stm32IocDocument.Parse(raw))
-            if(k.EndsWith(suffix,StringComparison.OrdinalIgnoreCase)) result[k[..^suffix.Length]]=v;
+        string yuanshiZhi=string.IsNullOrEmpty(project.VerifiedIoc)?project.InitialIoc:project.VerifiedIoc;
+        var jieguo=new Dictionary<string,string>(Eq);
+        const string houzhui=".GPIO_Label";
+        foreach(var (k,v) in Stm32IocDocument.Parse(yuanshiZhi))
+            if(k.EndsWith(houzhui,StringComparison.OrdinalIgnoreCase)) jieguo[k[..^houzhui.Length]]=v;
         foreach(var a in project.Actions)
-            if(a.Kind==Stm32OfficialActionKind.ClearPinout)result.Clear();
-            else if(a.Kind==Stm32OfficialActionKind.Pin&&a.Name.Length==0)result.Remove(a.Target);
-            else if(a.Kind==Stm32OfficialActionKind.GpioParameter&&Eq.Equals(a.Name,"GPIO_Label"))result[a.Target]=a.Value;
-        return result;
+            if(a.Kind==Stm32OfficialActionKind.ClearPinout)jieguo.Clear();
+            else if(a.Kind==Stm32OfficialActionKind.Pin&&a.Name.Length==0)jieguo.Remove(a.Target);
+            else if(a.Kind==Stm32OfficialActionKind.GpioParameter&&Eq.Equals(a.Name,"GPIO_Label"))jieguo[a.Target]=a.Value;
+        return jieguo;
     }
 
 
@@ -104,9 +104,9 @@ public static class Stm32OfficialPinEditing
 
     private static IEnumerable<string> SharedSignals(string shared,IReadOnlyDictionary<string,string> ioc)
     {
-        var prefix="SH."+shared+".";
-        return ioc.Where(k=>k.Key.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)&&
-                    int.TryParse(k.Key.AsSpan(prefix.Length),NumberStyles.None,CultureInfo.InvariantCulture,out _))
+        var qianzhui="SH."+shared+".";
+        return ioc.Where(k=>k.Key.StartsWith(qianzhui,StringComparison.OrdinalIgnoreCase)&&
+                    int.TryParse(k.Key.AsSpan(qianzhui.Length),NumberStyles.None,CultureInfo.InvariantCulture,out _))
             .SelectMany(k=>k.Value.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries));
     }
 

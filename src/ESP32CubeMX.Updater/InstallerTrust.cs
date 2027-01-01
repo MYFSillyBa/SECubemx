@@ -49,7 +49,7 @@ internal static class InstallerTrust
     private struct ProviderCertPrefix { public uint Size; public IntPtr Certificate; }
     [StructLayout(LayoutKind.Sequential)]
     private struct CertContextPrefix { public uint Encoding; public IntPtr Der; public uint Length; }
-    private static string? VerifiedPublisher(IntPtr state)
+    private static string? yyzfbz(IntPtr state)
     {
         if(state==IntPtr.Zero)return null;
         IntPtr provider=WTHelperProvDataFromStateData(state);
@@ -60,11 +60,11 @@ internal static class InstallerTrust
         if(certificate==IntPtr.Zero)return null;
         var verified=Marshal.PtrToStructure<ProviderCertPrefix>(certificate);
         if(verified.Certificate==IntPtr.Zero)return null;
-        var context=Marshal.PtrToStructure<CertContextPrefix>(verified.Certificate);
-        if(context.Der==IntPtr.Zero||context.Length==0||context.Length>4*1024*1024)return null;
-        var bytes=new byte[(int)context.Length];
-        Marshal.Copy(context.Der,bytes,0,bytes.Length);
-        using var cert=X509CertificateLoader.LoadCertificate(bytes);
+        var shangxiawen=Marshal.PtrToStructure<CertContextPrefix>(verified.Certificate);
+        if(shangxiawen.Der==IntPtr.Zero||shangxiawen.Length==0||shangxiawen.Length>4*1024*1024)return null;
+        var zijie=new byte[(int)shangxiawen.Length];
+        Marshal.Copy(shangxiawen.Der,zijie,0,zijie.Length);
+        using var cert=X509CertificateLoader.LoadCertificate(zijie);
         return cert.Subject;
     }
 
@@ -72,45 +72,45 @@ internal static class InstallerTrust
     {
         if (!OperatingSystem.IsWindows())
             return new(true, InstallerSignatureStatus.Unavailable, null, "Authenticode verification requires Windows.");
-        IntPtr name=IntPtr.Zero, file=IntPtr.Zero;
+        IntPtr mingcheng=IntPtr.Zero, wenjian=IntPtr.Zero;
         try
         {
             // Require a real PE. A broken signature table or corrupt file is not
             // transformed into the explicitly supported 'unsigned' case.
             bool unsignedPe;
-            using (var stream=System.IO.File.OpenRead(path))
-            using (var pe=new PEReader(stream))
+            using (var shujuliu=System.IO.File.OpenRead(path))
+            using (var pe=new PEReader(shujuliu))
             {
-                var header=pe.PEHeaders.PEHeader;
-                if(header is null || pe.PEHeaders.IsDll) return new(true,InstallerSignatureStatus.Invalid,null,"安装包不是有效的可执行文件。");
-                var certificates=header.CertificateTableDirectory;
+                var toubu=pe.PEHeaders.PEHeader;
+                if(toubu is null || pe.PEHeaders.IsDll) return new(true,InstallerSignatureStatus.Invalid,null,"安装包不是有效的可执行文件。");
+                var certificates=toubu.CertificateTableDirectory;
                 unsignedPe=certificates.Size==0&&certificates.RelativeVirtualAddress==0;
             }
-            name=Marshal.StringToCoTaskMemUni(System.IO.Path.GetFullPath(path));
-            var info=new FileInfo { Size=(uint)Marshal.SizeOf<FileInfo>(), FilePath=name };
-            file=Marshal.AllocHGlobal(Marshal.SizeOf<FileInfo>());
-            Marshal.StructureToPtr(info,file,false);
+            mingcheng=Marshal.StringToCoTaskMemUni(System.IO.Path.GetFullPath(path));
+            var info=new FileInfo { Size=(uint)Marshal.SizeOf<FileInfo>(), FilePath=mingcheng };
+            wenjian=Marshal.AllocHGlobal(Marshal.SizeOf<FileInfo>());
+            Marshal.StructureToPtr(info,wenjian,false);
             // No UI during inspection only. Check revocation and MOTW policy;
             // execution subsequently goes through ShellExecute as usual.
-            var data=new TrustData { Size=(uint)Marshal.SizeOf<TrustData>(), UIChoice=2,
-                RevocationChecks=1, UnionChoice=1, File=file, StateAction=1,
+            var shuju=new TrustData { Size=(uint)Marshal.SizeOf<TrustData>(), UIChoice=2,
+                RevocationChecks=1, UnionChoice=1, File=wenjian, StateAction=1,
                 ProviderFlags=0x80|0x2000|0x4000 };
-            var action=GenericVerifyV2;
-            int status;
+            var caozuo=GenericVerifyV2;
+            int zhuangtaiXinxi;
             string? publisher=null;
             try
             {
-                status=WinVerifyTrust(new IntPtr(-1),ref action,ref data);
-                if(status==0)publisher=VerifiedPublisher(data.StateData);
+                zhuangtaiXinxi=WinVerifyTrust(new IntPtr(-1),ref caozuo,ref shuju);
+                if(zhuangtaiXinxi==0)publisher=yyzfbz(shuju.StateData);
             }
-            finally { data.StateAction=2; WinVerifyTrust(new IntPtr(-1),ref action,ref data); }
-            if(status==0)
+            finally { shuju.StateAction=2; WinVerifyTrust(new IntPtr(-1),ref caozuo,ref shuju); }
+            if(zhuangtaiXinxi==0)
                 return string.IsNullOrWhiteSpace(publisher)
                     ? new(true,InstallerSignatureStatus.Unavailable,null,"Windows 未返回可识别的发布者。")
                     : new(true,InstallerSignatureStatus.Trusted,publisher,null);
-            if(unchecked((uint)status)==NoSignature&&unsignedPe)
+            if(unchecked((uint)zhuangtaiXinxi)==NoSignature&&unsignedPe)
                 return new(true,InstallerSignatureStatus.Unsigned,null,"安装包未作 Authenticode 数字签名。");
-            return new(true,InstallerSignatureStatus.Invalid,null,$"Windows 无法验证安装包的发布者签名 (0x{unchecked((uint)status):X8})。");
+            return new(true,InstallerSignatureStatus.Invalid,null,$"Windows 无法验证安装包的发布者签名 (0x{unchecked((uint)zhuangtaiXinxi):X8})。");
         }
         catch(BadImageFormatException)
         {
@@ -122,8 +122,8 @@ internal static class InstallerTrust
         }
         finally
         {
-            if(file!=IntPtr.Zero)Marshal.FreeHGlobal(file);
-            if(name!=IntPtr.Zero)Marshal.FreeCoTaskMem(name);
+            if(wenjian!=IntPtr.Zero)Marshal.FreeHGlobal(wenjian);
+            if(mingcheng!=IntPtr.Zero)Marshal.FreeCoTaskMem(mingcheng);
         }
     }
 }

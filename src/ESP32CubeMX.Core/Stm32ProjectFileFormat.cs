@@ -34,12 +34,12 @@ public static class Stm32ProjectFileFormat
                 return Stm32ProjectFormat.Hal2;
             }
             if(!Has("FormatVersion")) return Stm32ProjectFormat.Unknown;
-            if(!Of("FormatVersion",JsonValueKind.Number)||!fields["FormatVersion"].TryGetInt32(out int version))
+            if(!Of("FormatVersion",JsonValueKind.Number)||!fields["FormatVersion"].TryGetInt32(out int banben))
                 throw new InvalidDataException("Invalid STM32 project version.");
-            if(version==2 && !Has("Target") && Text("DeviceId") is {Length:>0} && Text("ReferenceName") is {Length:>0})
+            if(banben==2 && !Has("Target") && Text("DeviceId") is {Length:>0} && Text("ReferenceName") is {Length:>0})
                 return Stm32ProjectFormat.Official;
-            if(version==1 && !Has("DeviceId") && !Has("ReferenceName") && !Has("Framework") &&
-                Text("Target") is {} target && Stm32Catalog.Mcus.ContainsKey(target) &&
+            if(banben==1 && !Has("DeviceId") && !Has("ReferenceName") && !Has("Framework") &&
+                Text("Target") is {} mubiao && Stm32Catalog.Mcus.ContainsKey(mubiao) &&
                 (Of("Pins",JsonValueKind.Array)||Of("Clock",JsonValueKind.Object)))
                 return Stm32ProjectFormat.Legacy;
             throw new InvalidDataException("Unknown, ambiguous or unsupported STM32 project version.");

@@ -11,11 +11,11 @@ public static class Stm32RccIntegerInput
         if(!decimal.TryParse(text,NumberStyles.Float,CultureInfo.InvariantCulture,out var entered) &&
            !decimal.TryParse(text,NumberStyles.Float,culture,out entered))return false;
         var expression=(display??"").Replace(" ","",StringComparison.Ordinal);
-        decimal scale=1;
+        decimal suofang=1;
         if(expression.StartsWith("value/",StringComparison.OrdinalIgnoreCase) &&
            decimal.TryParse(expression.AsSpan(6),NumberStyles.Float,CultureInfo.InvariantCulture,out var divisor) && divisor>0)
-            scale=divisor;
-        try { raw=entered*scale; }
+            suofang=divisor;
+        try { raw=entered*suofang; }
         catch(OverflowException){ return false; }
         return raw==decimal.Truncate(raw);
     }

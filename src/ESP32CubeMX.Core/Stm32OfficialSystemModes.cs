@@ -29,10 +29,10 @@ public static class Stm32OfficialSystemModes
             }
             if(name.EndsWith("_Exist",StringComparison.OrdinalIgnoreCase))
             {
-                string instance=name[..^6];
-                if(device.Peripherals.Any(p=>p.Instance.Equals(instance,StringComparison.OrdinalIgnoreCase)||
-                    p.Name.Equals(instance,StringComparison.OrdinalIgnoreCase)))return true;
-                if(DevicePeripheral.IsMatch(instance))return false;
+                string shili=name[..^6];
+                if(device.Peripherals.Any(p=>p.Instance.Equals(shili,StringComparison.OrdinalIgnoreCase)||
+                    p.Name.Equals(shili,StringComparison.OrdinalIgnoreCase)))return true;
+                if(DevicePeripheral.IsMatch(shili))return false;
             }
             return null;
         }
@@ -44,11 +44,11 @@ public static class Stm32OfficialSystemModes
         bool? Unary()
         {
             if(i>=tokens.Length)throw new FormatException();
-            var token=tokens[i++];
-            if(token=="!")return Unary() is bool b?!b:null;
-            if(token=="("){var v=Expression();if(i>=tokens.Length||tokens[i++]!=")")throw new FormatException();return v;}
-            if(!Identifier.IsMatch(token))throw new FormatException();
-            return ReadVariable(token);
+            var lingpai=tokens[i++];
+            if(lingpai=="!")return Unary() is bool b?!b:null;
+            if(lingpai=="("){var v=Expression();if(i>=tokens.Length||tokens[i++]!=")")throw new FormatException();return v;}
+            if(!Identifier.IsMatch(lingpai))throw new FormatException();
+            return ReadVariable(lingpai);
         }
         bool? Term(){var result=Unary();while(i<tokens.Length&&tokens[i]=="&"){i++;result=And(result,Unary());}return result;}
         bool? Expression(){var result=Term();while(i<tokens.Length&&tokens[i]=="|"){i++;result=Or(result,Term());}return result;}

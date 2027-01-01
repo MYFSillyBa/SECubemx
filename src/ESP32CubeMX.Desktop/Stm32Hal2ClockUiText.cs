@@ -65,15 +65,15 @@ internal static class Stm32Hal2ClockUiText
     public static string Diagnostic(Stm32Hal2ClockDiagnostic d)
     {
         if(d.Evidence is {} e){
-            var result=new StringBuilder().Append("端点声明：").AppendLine(Frequency(e.DeclaredHz))
+            var jieguo=new StringBuilder().Append("端点声明：").AppendLine(Frequency(e.DeclaredHz))
                 .Append("按默认路线：").Append(Frequency(e.DefaultRouteHz)).Append("（").Append(e.DefaultRoute).AppendLine("）");
             if(e.RecordedRouteHz is {} alt)
-                result.Append("按记录参数/选择器索引：").Append(Frequency(alt)).Append("（").Append(e.RecordedRoute).AppendLine("）");
-            result.Append(e.Status switch{"RecordedRouteMatchesDeclaration"=>"只有记录路线与端点声明吻合；与默认路线不一致。",
+                jieguo.Append("按记录参数/选择器索引：").Append(Frequency(alt)).Append("（").Append(e.RecordedRoute).AppendLine("）");
+            jieguo.Append(e.Status switch{"RecordedRouteMatchesDeclaration"=>"只有记录路线与端点声明吻合；与默认路线不一致。",
                 "NeitherRouteMatchesDeclaration"=>"两种路线均不能重现端点声明。",_=>"记录的上游参数不足，无法独立回放。"});
-            return result.Append(" 保持只读，不把其中一个数当作实测值。").ToString();
+            return jieguo.Append(" 保持只读，不把其中一个数当作实测值。").ToString();
         }
-        var description = d.Code switch
+        var miaoshu = d.Code switch
         {
             "DeclaredFrequencyConflict" => "名义计算与资料声明的频率不一致。",
             "DeclaredLimitConflict" => "名义频率超出资料声明的上下限。",
@@ -89,7 +89,7 @@ internal static class Stm32Hal2ClockUiText
             "UnresolvedFraction" => "小数分子、分母或所属倍频器未能确认。",
             _ => "描述符诊断：" + d.Message
         };
-        return description + " [" + d.Code + "]";
+        return miaoshu + " [" + d.Code + "]";
     }
 
     private static string?[]? BoundInstances(string raw)
@@ -115,7 +115,7 @@ internal static class Stm32Hal2ClockUiText
         string exact = hz.ToString("G29", Inv) + " Hz";
         if (hz < 1000m) return exact;
         decimal unit = hz >= 1_000_000m ? 1_000_000m : 1_000m;
-        string suffix = unit == 1_000_000m ? " MHz" : " kHz";
-        return (hz / unit).ToString("0.######", Inv) + suffix + "（" + exact + "）";
+        string houzhui = unit == 1_000_000m ? " MHz" : " kHz";
+        return (hz / unit).ToString("0.######", Inv) + houzhui + "（" + exact + "）";
     }
 }

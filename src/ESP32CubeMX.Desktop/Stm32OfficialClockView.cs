@@ -44,7 +44,7 @@ internal sealed class Stm32OfficialClockView : UserControl
     private void TrackEditable(Control field){if(!editControls.Contains(field))editControls.Add(field);}
     public void SetEditingEnabled(bool enabled)
     {
-        foreach(var control in editControls)control.IsEnabled=enabled;
+        foreach(var kongjian in editControls)kongjian.IsEnabled=enabled;
     }
 
     public Stm32OfficialClockView(Stm32OfficialClockGraph graph, IEnumerable<Stm32OfficialParameter> parameters,
@@ -74,11 +74,11 @@ internal sealed class Stm32OfficialClockView : UserControl
                 viewport.Offset=offset;
                 if(!readOnly&&restoreFocusId is not null)
                 {
-                    var target=canvas.GetVisualDescendants().OfType<Control>()
+                    var mubiao=canvas.GetVisualDescendants().OfType<Control>()
                         .FirstOrDefault(c=>AutomationProperties.GetAutomationId(c)==restoreFocusId);
-                    if(target is {IsEffectivelyEnabled:true,Focusable:true})
+                    if(mubiao is {IsEffectivelyEnabled:true,Focusable:true})
                     {
-                        target.Focus();
+                        mubiao.Focus();
                         // Focus restoration must not pan the chart to a different position.
                         viewport.Offset=offset;
                     }
@@ -101,12 +101,12 @@ internal sealed class Stm32OfficialClockView : UserControl
     private void Build()
     {
         editControls.Clear();
-        double width=0,height=0;
+        double kuandu=0,gaodu=0;
         void Place(Control c,double x,double y,double w,double h)
         {
             Canvas.SetLeft(c,x); Canvas.SetTop(c,y);
             c.Width=w; c.Height=h; canvas.Children.Add(c);
-            width=Math.Max(width,x+w); height=Math.Max(height,y+h);
+            kuandu=Math.Max(kuandu,x+w); gaodu=Math.Max(gaodu,y+h);
         }
         bool Artwork(string? path,int x,int y,string id)
         {
@@ -115,8 +115,8 @@ internal sealed class Stm32OfficialClockView : UserControl
             {
                 if(!bitmaps.TryGetValue(path,out var bitmap))
                 {
-                    using var stream=File.OpenRead(path);
-                    bitmap=new Bitmap(stream); bitmaps[path]=bitmap;
+                    using var shujuliu=File.OpenRead(path);
+                    bitmap=new Bitmap(shujuliu); bitmaps[path]=bitmap;
                 }
                 var image=new Image {Source=bitmap,Stretch=Stretch.Fill,IsHitTestVisible=false};
                 AutomationProperties.SetAutomationId(image,id);
@@ -137,14 +137,14 @@ internal sealed class Stm32OfficialClockView : UserControl
             TextBlock Line(string line)=>new() {Text=line,FontSize=9,FontFamily=new("Arial, Microsoft YaHei UI"),
                 FontWeight=bold?FontWeight.Bold:FontWeight.Normal,Foreground=color,VerticalAlignment=VerticalAlignment.Center,
                 IsHitTestVisible=false,TextWrapping=TextWrapping.NoWrap};
-            var lines=value.Split('\n');
-            if(lines.Length>1)
+            var duohangWenben=value.Split('\n');
+            if(duohangWenben.Length>1)
             {
                 // Separate controls keep Avalonia's no-wrap paragraph formatter from
                 // dropping text after the line break in ST's two-line AHB bus label.
                 var stack=new StackPanel {VerticalAlignment=VerticalAlignment.Center,Spacing=0,IsHitTestVisible=false};
-                foreach(var line in lines)stack.Children.Add(Line(line));
-                Place(new Border{Child=stack,IsHitTestVisible=false},x,y-2,w,Math.Max(h,lines.Length*12));
+                foreach(var hangWenben in duohangWenben)stack.Children.Add(Line(hangWenben));
+                Place(new Border{Child=stack,IsHitTestVisible=false},x,y-2,w,Math.Max(h,duohangWenben.Length*12));
             }
             else Place(new Border{Child=Line(value),IsHitTestVisible=false},x,y,w,h);
         }
@@ -152,52 +152,52 @@ internal sealed class Stm32OfficialClockView : UserControl
         // The chevron points towards the oscillator for an input and away for an output.
         void PinMarker(bool input,string id,double x,double y)
         {
-            var pin=new Avalonia.Controls.Shapes.Path
+            var yinjiao=new Avalonia.Controls.Shapes.Path
             {
                 Data=input?ClockPinInput:ClockPinOutput,Stroke=Edge,StrokeThickness=1,
                 Fill=null,Stretch=Stretch.None,IsHitTestVisible=false
             };
-            AutomationProperties.SetAutomationId(pin,id);
-            Place(pin,x,y,33,9);
+            AutomationProperties.SetAutomationId(yinjiao,id);
+            Place(yinjiao,x,y,33,9);
         }
-        foreach(var node in graph.Nodes)
+        foreach(var jiedian in graph.Nodes)
         {
-            var rect=NodeRect(node);
-            var c=node.Kind.Equals("multiplexor",StringComparison.OrdinalIgnoreCase)?BuildMux(node,rect):BuildField(node);
+            var rect=NodeRect(jiedian);
+            var c=jiedian.Kind.Equals("multiplexor",StringComparison.OrdinalIgnoreCase)?BuildMux(jiedian,rect):BuildField(jiedian);
             Place(c,rect.X,rect.Y,rect.Width,rect.Height);
-            if(node.Kind.Equals("variedsource",StringComparison.OrdinalIgnoreCase))
+            if(jiedian.Kind.Equals("variedsource",StringComparison.OrdinalIgnoreCase))
             {
-                var (name,p,_)=Binding(node);if(p is null)continue;
-                var key=p.Label.Split(' ',StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()??"";
-                bool inside=InternalSource(node);
-                bool crystal=name.Equals("HSE_VALUE",StringComparison.OrdinalIgnoreCase)||name.Equals("LSE_VALUE",StringComparison.OrdinalIgnoreCase);
-                string caption=inside?key:crystal?"Input frequency":p.Label;
+                var (mingcheng,p,_)=Binding(jiedian);if(p is null)continue;
+                var jian=p.Label.Split(' ',StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()??"";
+                bool inside=InternalSource(jiedian);
+                bool crystal=mingcheng.Equals("HSE_VALUE",StringComparison.OrdinalIgnoreCase)||mingcheng.Equals("LSE_VALUE",StringComparison.OrdinalIgnoreCase);
+                string caption=inside?jian:crystal?"Input frequency":p.Label;
                 Caption(caption,rect.X,rect.Y-19,115,25,Ink);
                 string unit=p.Unit,range=unit;
                 if(Number(p.Minimum,out var low)&&Number(p.Maximum,out var high)&&high>low)
                     range=Format(low/Scale(p))+"–"+Format(high/Scale(p))+" "+unit;
                 Caption(range,rect.X+2,rect.Y+25,95,20,SourceFill);
-                var stateKey=key+"State";var state=Raw(stateKey)??FindParameter(stateKey)?.DefaultValue;
-                if(!inside&&state is not null)
+                var stateKey=jian+"State";var zhuangtai=Raw(stateKey)??FindParameter(stateKey)?.DefaultValue;
+                if(!inside&&zhuangtai is not null)
                 {
-                    var nameLabel=new TextBlock {Text=key,FontSize=12,Foreground=Ink,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
+                    var nameLabel=new TextBlock {Text=jian,FontSize=12,Foreground=Ink,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
                     var stateBox=new Border {Child=nameLabel,BorderThickness=new Thickness(1),BorderBrush=Edge,
-                        Background=state.EndsWith("_OFF",StringComparison.OrdinalIgnoreCase)?Brush.Parse("#E5E6E8"):Brushes.White};
-                    AutomationProperties.SetAutomationId(stateBox,Id(node)+"-source"); ToolTip.SetTip(stateBox,state);
+                        Background=zhuangtai.EndsWith("_OFF",StringComparison.OrdinalIgnoreCase)?Brush.Parse("#E5E6E8"):Brushes.White};
+                    AutomationProperties.SetAutomationId(stateBox,Id(jiedian)+"-source"); ToolTip.SetTip(stateBox,zhuangtai);
                     Place(stateBox,rect.X+95,rect.Y,50,25);
-                    if(state.EndsWith("_ON",StringComparison.OrdinalIgnoreCase)||state.Contains("BYPASS",StringComparison.OrdinalIgnoreCase))
+                    if(zhuangtai.EndsWith("_ON",StringComparison.OrdinalIgnoreCase)||zhuangtai.Contains("BYPASS",StringComparison.OrdinalIgnoreCase))
                     {
-                        PinMarker(true,Id(node)+"-xtal-input-pin",rect.X+55,rect.Y+1);
-                        if(state.EndsWith("_ON",StringComparison.OrdinalIgnoreCase)) PinMarker(false,Id(node)+"-xtal-output-pin",rect.X+55,rect.Y+15);
+                        PinMarker(true,Id(jiedian)+"-xtal-input-pin",rect.X+55,rect.Y+1);
+                        if(zhuangtai.EndsWith("_ON",StringComparison.OrdinalIgnoreCase)) PinMarker(false,Id(jiedian)+"-xtal-output-pin",rect.X+55,rect.Y+15);
                     }
                 }
             }
         }
-        foreach(var label in graph.Labels??[])
+        foreach(var biaoqian in graph.Labels??[])
         {
-            if(string.IsNullOrWhiteSpace(label.Text))continue;
-            var labelInk=!IsAvailable(label.Enable)?Edge:label.Kind.Contains("constraint",StringComparison.OrdinalIgnoreCase)?SourceFill:Ink;
-            string caption=label.Text.Replace("AHB bus, core, memory and DMA (MHz)","AHB bus, core,\nmemory and DMA (MHz)",StringComparison.Ordinal);
+            if(string.IsNullOrWhiteSpace(biaoqian.Text))continue;
+            var labelInk=!IsAvailable(biaoqian.Enable)?Edge:biaoqian.Kind.Contains("constraint",StringComparison.OrdinalIgnoreCase)?SourceFill:Ink;
+            string caption=biaoqian.Text.Replace("AHB bus, core, memory and DMA (MHz)","AHB bus, core,\nmemory and DMA (MHz)",StringComparison.Ordinal);
             // The STM32H723 PLL captions and F407 PLLI2S captions are anchored too
             // close to the bottom border when the vendor's pixel layout is rendered at
             // 0.75 scale. Re-anchor only these confirmed labels at their own box, rather
@@ -205,41 +205,41 @@ internal sealed class Stm32OfficialClockView : UserControl
             string? ownerId=null;
             if(model.StartsWith("STM32H723",StringComparison.OrdinalIgnoreCase)||model.StartsWith("STM32H733",StringComparison.OrdinalIgnoreCase))
                 if(System.Text.RegularExpressions.Regex.IsMatch(caption,@"^DIV[NPQR][123]$"))ownerId=caption;
-            if((FourPixelVariant||model.StartsWith("STM32F407",StringComparison.OrdinalIgnoreCase)||model.StartsWith("STM32F405",StringComparison.OrdinalIgnoreCase))&&label.Id is "PLLI2SNLabel" or "PLLI2SRLabel")ownerId=label.Id[..^5];
-            if(ownerId is not null&&graph.Nodes.FirstOrDefault(n=>n.Id.Equals(ownerId,StringComparison.OrdinalIgnoreCase)) is {} owner)
+            if((FourPixelVariant||model.StartsWith("STM32F407",StringComparison.OrdinalIgnoreCase)||model.StartsWith("STM32F405",StringComparison.OrdinalIgnoreCase))&&biaoqian.Id is "PLLI2SNLabel" or "PLLI2SRLabel")ownerId=biaoqian.Id[..^5];
+            if(ownerId is not null&&graph.Nodes.FirstOrDefault(n=>n.Id.Equals(ownerId,StringComparison.OrdinalIgnoreCase)) is {} suoyouzhe)
             {
-                var rect=NodeRect(owner);
-                var title=new TextBlock{Text=caption,FontSize=9,FontFamily=new("Arial, Microsoft YaHei UI"),Foreground=labelInk,
+                var rect=NodeRect(suoyouzhe);
+                var biaoti=new TextBlock{Text=caption,FontSize=9,FontFamily=new("Arial, Microsoft YaHei UI"),Foreground=labelInk,
                     HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,IsHitTestVisible=false};
                 double labelWidth=Math.Max(rect.Width,caption.Length*5.4+4);
-                Place(new Border{Child=title,IsHitTestVisible=false},rect.Center.X-labelWidth/2,rect.Bottom+1,labelWidth,12);
+                Place(new Border{Child=biaoti,IsHitTestVisible=false},rect.Center.X-labelWidth/2,rect.Bottom+1,labelWidth,12);
             }
-            else Caption(caption,label.X-188,label.Y-(FourPixelVariant?144:140),Math.Max(45,caption.Length*6.0+4),20,labelInk,
-                label.Kind.Contains("muxLabel",StringComparison.OrdinalIgnoreCase)||label.Kind.Contains("SpecialInfo",StringComparison.OrdinalIgnoreCase));
+            else Caption(caption,biaoqian.X-188,biaoqian.Y-(FourPixelVariant?144:140),Math.Max(45,caption.Length*6.0+4),20,labelInk,
+                biaoqian.Kind.Contains("muxLabel",StringComparison.OrdinalIgnoreCase)||biaoqian.Kind.Contains("SpecialInfo",StringComparison.OrdinalIgnoreCase));
         }
-        foreach(var button in graph.Buttons??[])
+        foreach(var anniu in graph.Buttons??[])
         {
-            var parameter=FindParameter(button.Parameter);
-            var current=Raw(button.Parameter)??parameter?.DefaultValue;
-            var check=new CheckBox {Content=button.Text,FontSize=11,Padding=new Thickness(0),MinHeight=0,MinWidth=0,IsChecked=Truth(current)};
-            AutomationProperties.SetAutomationId(check,"stm32-clock-check-"+button.Id);
-            var yes=parameter?.Choices.FirstOrDefault(c=>Truth(c.Value))?.Value;
-            var no=parameter?.Choices.FirstOrDefault(c=>IsFalse(c.Value))?.Value;
-            bool boolean=Truth(current)||IsFalse(current)||parameter?.Type.Equals("boolean",StringComparison.OrdinalIgnoreCase)==true;
+            var canshu=FindParameter(anniu.Parameter);
+            var dangqianZhi=Raw(anniu.Parameter)??canshu?.DefaultValue;
+            var check=new CheckBox {Content=anniu.Text,FontSize=11,Padding=new Thickness(0),MinHeight=0,MinWidth=0,IsChecked=Truth(dangqianZhi)};
+            AutomationProperties.SetAutomationId(check,"stm32-clock-check-"+anniu.Id);
+            var yes=canshu?.Choices.FirstOrDefault(c=>Truth(c.Value))?.Value;
+            var no=canshu?.Choices.FirstOrDefault(c=>IsFalse(c.Value))?.Value;
+            bool boolean=Truth(dangqianZhi)||IsFalse(dangqianZhi)||canshu?.Type.Equals("boolean",StringComparison.OrdinalIgnoreCase)==true;
             bool securityLock=graph.Nodes.Any(n=>n.LockParameter.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
-                .Contains(button.Parameter,StringComparer.OrdinalIgnoreCase));
-            check.IsEnabled=!securityLock&&parameter is not null&&(boolean||(yes is not null&&no is not null));
+                .Contains(anniu.Parameter,StringComparer.OrdinalIgnoreCase));
+            check.IsEnabled=!securityLock&&canshu is not null&&(boolean||(yes is not null&&no is not null));
             if(securityLock)ToolTip.SetTip(check,"原厂安全锁字段不通过普通时钟配置修改。");
-            check.Click += (_,_)=> { if(parameter is not null){var edited=check.IsChecked;check.IsChecked=Truth(current);Apply(parameter.Name,edited==true?(yes??"true"):(no??"false"),"stm32-clock-check-"+button.Id);} };
+            check.Click += (_,_)=> { if(canshu is not null){var edited=check.IsChecked;check.IsChecked=Truth(dangqianZhi);Apply(canshu.Name,edited==true?(yes??"true"):(no??"false"),"stm32-clock-check-"+anniu.Id);} };
             if(check.IsEnabled)TrackEditable(check);
-            Place(check,button.X-190,button.Y-137,Math.Max(80,button.Text.Length*7+24),21);
+            Place(check,anniu.X-190,anniu.Y-137,Math.Max(80,anniu.Text.Length*7+24),21);
         }
         if(!hasBase)
         {
             var info=new TextBlock {Text=graph.MissingReason??"未找到本机该型号的官方底图。下方仅显示 XML 控件，不补画推测连线。",Foreground=Ui.Muted};
-            Place(info,4,Math.Max(4,height+8),600,22);
+            Place(info,4,Math.Max(4,gaodu+8),600,22);
         }
-        canvas.Width=Math.Max(1,width); canvas.Height=Math.Max(1,height);
+        canvas.Width=Math.Max(1,kuandu); canvas.Height=Math.Max(1,gaodu);
     }
 
     private static bool Truth(string? value)=>value is not null && (value=="1"||value.Equals("true",StringComparison.OrdinalIgnoreCase)||value.Equals("ENABLE",StringComparison.OrdinalIgnoreCase));
@@ -279,22 +279,22 @@ internal sealed class Stm32OfficialClockView : UserControl
     {
         // Prefer an active official profile variant only when the IOC establishes
         // its condition. Device capability by itself never means an oscillator is on.
-        var key=expression.Trim().Trim('(',')');
-        string? exact=Raw(key);
+        var jian=expression.Trim().Trim('(',')');
+        string? exact=Raw(jian);
         if(exact is not null)return Truth(exact);
         foreach(var osc in new[]{"HSE","LSE"})
         {
-            var state=Raw(osc+"State");
-            if(state is null)continue;
-            if(key.Equals(osc+"Bypass",StringComparison.OrdinalIgnoreCase))return state.Contains("BYPASS",StringComparison.OrdinalIgnoreCase);
-            if(key.Equals(osc+"Oscillator",StringComparison.OrdinalIgnoreCase))return state.Equals("RCC_"+osc+"_ON",StringComparison.OrdinalIgnoreCase);
+            var zhuangtai=Raw(osc+"State");
+            if(zhuangtai is null)continue;
+            if(jian.Equals(osc+"Bypass",StringComparison.OrdinalIgnoreCase))return zhuangtai.Contains("BYPASS",StringComparison.OrdinalIgnoreCase);
+            if(jian.Equals(osc+"Oscillator",StringComparison.OrdinalIgnoreCase))return zhuangtai.Equals("RCC_"+osc+"_ON",StringComparison.OrdinalIgnoreCase);
         }
         return false;
     }
     private bool IsAvailable(string enable)
     {
-        var names=enable.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
-        return names.Length==0||names.Any(n=>!IsFalse(Raw(n)??FindParameter(n)?.DefaultValue));
+        var mingchengJi=enable.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
+        return mingchengJi.Length==0||mingchengJi.Any(n=>!IsFalse(Raw(n)??FindParameter(n)?.DefaultValue));
     }
     private static bool Number(string? text,out double value)=>double.TryParse(text,NumberStyles.Float,CultureInfo.InvariantCulture,out value)&&double.IsFinite(value);
     private static string Format(double v)=>v.ToString("0.#########",CultureInfo.InvariantCulture);
@@ -309,73 +309,73 @@ internal sealed class Stm32OfficialClockView : UserControl
 
     private Control BuildField(Stm32OfficialClockNode node)
     {
-        var (name,p,raw)=Binding(node);
-        string kind=node.Kind.ToLowerInvariant(), displayed=CurrentText(p,raw);
+        var (mingcheng,p,yuanshiZhi)=Binding(node);
+        string leibie=node.Kind.ToLowerInvariant(), displayed=CurrentText(p,yuanshiZhi);
         bool available=IsAvailable(node.Enable);
         bool locked=Stm32ClockReadback.IsEditLocked(node,values,parameterDefinitions,confirmedSnapshot,out var lockReason)||
-            (kind=="activeoutput"&&Stm32ClockReadback.IsTargetLocked(graph,node,values,parameterDefinitions,confirmedSnapshot,out lockReason));
+            (leibie=="activeoutput"&&Stm32ClockReadback.IsTargetLocked(graph,node,values,parameterDefinitions,confirmedSnapshot,out lockReason));
         var unresolved=Unresolved(node);
         if(unresolved){
-            locked=true;lockReason="本地尚未独立算出此节点，当前只读。"+(raw==null?"":" 导入文件保存值："+raw+"（未重新计算）");
+            locked=true;lockReason="本地尚未独立算出此节点，当前只读。"+(yuanshiZhi==null?"":" 导入文件保存值："+yuanshiZhi+"（未重新计算）");
             displayed="—";available=false;
         }
         // Missing exported fields from a verified topology can be shown as explicitly
         // local readbacks. Do not insert them into values or turn a local readback
         // into an editable vendor field.
         bool derivedLocally=false;
-        if(raw is null&&!unresolved&&importedDerived?.TryGetValue(node.Id,out var computed)==true)
+        if(yuanshiZhi is null&&!unresolved&&importedDerived?.TryGetValue(node.Id,out var computed)==true)
         {
             derivedLocally=true;displayed=Format((double)computed/Scale(p));
             locked=true;lockReason="本地推导（非所导入 IOC 的原始字段）；只读显示，不写入原文件。";
         }
-        bool editable=!locked&&!Stm32ClockReadback.HasUnverifiedCompositeWrite(node,name)&&available&&p is not null&&kind!="fixedsource"&&kind!="output"&&!(Number(p.Minimum,out var mn)&&Number(p.Maximum,out var mx)&&mn==mx);
-        bool numeric=p is not null && (p.Type.Contains("int",StringComparison.OrdinalIgnoreCase)||p.Type.Equals("float",StringComparison.OrdinalIgnoreCase)||
-            p.Type.Equals("double",StringComparison.OrdinalIgnoreCase)||Number(raw,out _));
-        var tooltip=node.Id+(p is null?"":" · "+p.Label)+"\nRCC."+name+
+        bool editable=!locked&&!Stm32ClockReadback.HasUnverifiedCompositeWrite(node,mingcheng)&&available&&p is not null&&leibie!="fixedsource"&&leibie!="output"&&!(Number(p.Minimum,out var mn)&&Number(p.Maximum,out var mx)&&mn==mx);
+        bool shuziXingshi=p is not null && (p.Type.Contains("int",StringComparison.OrdinalIgnoreCase)||p.Type.Equals("float",StringComparison.OrdinalIgnoreCase)||
+            p.Type.Equals("double",StringComparison.OrdinalIgnoreCase)||Number(yuanshiZhi,out _));
+        var tooltip=node.Id+(p is null?"":" · "+p.Label)+"\nRCC."+mingcheng+
             (p is not null&&!string.IsNullOrWhiteSpace(p.Unit)?" ("+p.Unit+")":"")+
-            (editable?"\n点击修改并按回车；在可调输出框中输入目标频率会逆向匹配时钟源和分频。Esc 取消。":"\n固定值或派生结果。")+(derivedLocally?"\n根据当前 IOC 的已确认上游参数计算。":raw is null?"\n未读取到此值，不显示推测频率。":Raw(name) is null?"\n官方参数默认值（不是当前派生快照）。":"\n当前工程保存的时钟值。");
+            (editable?"\n点击修改并按回车；在可调输出框中输入目标频率会逆向匹配时钟源和分频。Esc 取消。":"\n固定值或派生结果。")+(derivedLocally?"\n根据当前 IOC 的已确认上游参数计算。":yuanshiZhi is null?"\n未读取到此值，不显示推测频率。":Raw(mingcheng) is null?"\n官方参数默认值（不是当前派生快照）。":"\n当前工程保存的时钟值。");
         if(locked)tooltip+="\n"+lockReason;
         var reference=node.Parameter.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
-            .FirstOrDefault(r=>r.StartsWith(name+"/",StringComparison.OrdinalIgnoreCase));
-        if(reference is not null&&Number(reference.Split('/').LastOrDefault(),out var denominator)&&denominator>0&&raw is not null)
-            tooltip+="\n原厂分数引用："+raw+" / "+Format(denominator);
-        if(Stm32ClockReadback.HasUnverifiedCompositeWrite(node,name))
+            .FirstOrDefault(r=>r.StartsWith(mingcheng+"/",StringComparison.OrdinalIgnoreCase));
+        if(reference is not null&&Number(reference.Split('/').LastOrDefault(),out var denominator)&&denominator>0&&yuanshiZhi is not null)
+            tooltip+="\n原厂分数引用："+yuanshiZhi+" / "+Format(denominator);
+        if(Stm32ClockReadback.HasUnverifiedCompositeWrite(node,mingcheng))
             tooltip+="\n此特殊复合/宽分数字段只读原厂分子，完整写入规则未经验证。";
-        if(name.Length==0&&node.Parameter.Length>0)
+        if(mingcheng.Length==0&&node.Parameter.Length>0)
             tooltip+="\n原厂复合参数绑定尚未确认，仅只读显示，不猜测或部分写入。";
         Control field;
         if(editable && p!.Choices.Count>0)
         {
             var menu = new ContextMenu();
-            var options = new List<MenuItem>();
+            var xuanxiang = new List<MenuItem>();
             foreach(var choice in p.Choices.DistinctBy(c=>c.Value))
             {
                 var captured=choice;
                 var item = new MenuItem { Header=string.IsNullOrWhiteSpace(choice.Label)?choice.Value:choice.Label,
-                    ToggleType=MenuItemToggleType.Radio, IsChecked=string.Equals(raw,choice.Value,StringComparison.OrdinalIgnoreCase) };
+                    ToggleType=MenuItemToggleType.Radio, IsChecked=string.Equals(yuanshiZhi,choice.Value,StringComparison.OrdinalIgnoreCase) };
                 AutomationProperties.SetAutomationId(item,Id(node)+"-choice-"+choice.Value);
-                item.Click+=(_,_)=>{if(!string.Equals(captured.Value,raw,StringComparison.OrdinalIgnoreCase))
+                item.Click+=(_,_)=>{if(!string.Equals(captured.Value,yuanshiZhi,StringComparison.OrdinalIgnoreCase))
                     {
-                        if((kind=="devisor"||kind=="multiplicator")&&Number(captured.Label,out var divisor))
-                            commit(new(Stm32OfficialActionKind.Clock,name,name,Format(divisor),captured.Value),Id(node));
-                        else Apply(name,captured.Value,Id(node));
+                        if((leibie=="devisor"||leibie=="multiplicator")&&Number(captured.Label,out var divisor))
+                            commit(new(Stm32OfficialActionKind.Clock,mingcheng,mingcheng,Format(divisor),captured.Value),Id(node));
+                        else Apply(mingcheng,captured.Value,Id(node));
                     }};
-                options.Add(item);
+                xuanxiang.Add(item);
             }
-            menu.ItemsSource=options;
-            var button=new Button { Content=displayed, MinWidth=0,MinHeight=0,Padding=new Thickness(0),
+            menu.ItemsSource=xuanxiang;
+            var anniu=new Button { Content=displayed, MinWidth=0,MinHeight=0,Padding=new Thickness(0),
                 HorizontalContentAlignment=HorizontalAlignment.Center, CornerRadius=new CornerRadius(0),
                 BorderThickness=new Thickness(1),BorderBrush=Edge, Background=Brushes.White, Foreground=Ink,FontSize=13,
                 ContextMenu=menu };
-            button.Click+=(_,_)=>menu.Open(button); field=button;TrackEditable(button);
+            anniu.Click+=(_,_)=>menu.Open(anniu); field=anniu;TrackEditable(anniu);
         }
         else
         {
-            var box=new TextBox { Text=displayed, IsReadOnly=!editable||!numeric, MinWidth=0,MinHeight=0,
+            var box=new TextBox { Text=displayed, IsReadOnly=!editable||!shuziXingshi, MinWidth=0,MinHeight=0,
                 Padding=new Thickness(1,0), CornerRadius=new CornerRadius(0),BorderThickness=new Thickness(1),
                 BorderBrush=Edge, FontSize=14, Foreground=derivedLocally?Ui.Accent:Ink, FontFamily=new("Arial, Microsoft YaHei UI"),
                 VerticalContentAlignment=VerticalAlignment.Center, HorizontalContentAlignment=HorizontalAlignment.Center,
-                TextAlignment=TextAlignment.Center, Background=!available?Brush.Parse("#E3E4E5"):kind.Contains("source",StringComparison.OrdinalIgnoreCase)?SourceFill:Brushes.White };
+                TextAlignment=TextAlignment.Center, Background=!available?Brush.Parse("#E3E4E5"):leibie.Contains("source",StringComparison.OrdinalIgnoreCase)?SourceFill:Brushes.White };
             if(!box.IsReadOnly&&p is not null)
             {
                 TrackEditable(box);bool consumed=false;
@@ -386,25 +386,25 @@ internal sealed class Stm32OfficialClockView : UserControl
                     if(txt==displayed)return;
                     if(!Number(txt,out var entered)&&(!double.TryParse(txt,NumberStyles.Float,CultureInfo.CurrentCulture,out entered)||!double.IsFinite(entered)))
                     {status(node.Id+"：请输入有效数字。");box.Text=displayed;return;}
-                    double actual; string encoded;
+                    double shijiZhi; string encoded;
                     if(p.Type.Contains("int",StringComparison.OrdinalIgnoreCase))
                     {
                         if(!Stm32RccIntegerInput.TryIntegerRaw(txt,p.Display,CultureInfo.CurrentCulture,out var exact))
                         {status(node.Id+"：数值不在官方 RCC 参数允许的范围内。");box.Text=displayed;return;}
-                        actual=(double)exact; encoded=exact.ToString("0",CultureInfo.InvariantCulture);
+                        shijiZhi=(double)exact; encoded=exact.ToString("0",CultureInfo.InvariantCulture);
                     }
-                    else {actual=entered*Scale(p); encoded=Format(actual);}
-                    if(!double.IsFinite(actual)||(kind=="activeoutput"&&actual<=0)||
-                        (Number(p.Minimum,out var min)&&actual<min)||(Number(p.Maximum,out var max)&&actual>max))
+                    else {shijiZhi=entered*Scale(p); encoded=Format(shijiZhi);}
+                    if(!double.IsFinite(shijiZhi)||(leibie=="activeoutput"&&shijiZhi<=0)||
+                        (Number(p.Minimum,out var min)&&shijiZhi<min)||(Number(p.Maximum,out var max)&&shijiZhi>max))
                     {status(node.Id+"：数值不在官方 RCC 参数允许的范围内。");box.Text=displayed;return;}
-                    if(Number(raw,out var old)&&actual.Equals(old)){box.Text=displayed;return;}
+                    if(Number(yuanshiZhi,out var old)&&shijiZhi.Equals(old)){box.Text=displayed;return;}
                     consumed=true;
                     box.Text=displayed; // old confirmed value stays visible until a new complete snapshot arrives
                     string? focusId=restoreFocus?Id(node):null;
-                    if(kind=="activeoutput")resolve(node,name,actual,focusId);
-                    else if(kind is "devisor" or "multiplicator" or "multiplicatorfrac" or "fractional")
-                        commit(new(Stm32OfficialActionKind.Clock,name,name,encoded,encoded),focusId);
-                    else Apply(name,encoded,focusId);
+                    if(leibie=="activeoutput")resolve(node,mingcheng,shijiZhi,focusId);
+                    else if(leibie is "devisor" or "multiplicator" or "multiplicatorfrac" or "fractional")
+                        commit(new(Stm32OfficialActionKind.Clock,mingcheng,mingcheng,encoded,encoded),focusId);
+                    else Apply(mingcheng,encoded,focusId);
                 }
                 box.GotFocus+=(_,_)=>box.SelectAll();
                 box.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){Accept(true);e.Handled=true;}else if(e.Key==Key.Escape){box.Text=displayed;box.SelectAll();e.Handled=true;}};
@@ -414,7 +414,7 @@ internal sealed class Stm32OfficialClockView : UserControl
         }
         if(!available&&!locked)
         {
-            var osc=name.Equals("HSE_VALUE",StringComparison.OrdinalIgnoreCase)?"HSE":name.Equals("LSE_VALUE",StringComparison.OrdinalIgnoreCase)?"LSE":null;
+            var osc=mingcheng.Equals("HSE_VALUE",StringComparison.OrdinalIgnoreCase)?"HSE":mingcheng.Equals("LSE_VALUE",StringComparison.OrdinalIgnoreCase)?"LSE":null;
             string hint=osc is null?"需先满足本机 CubeMX 条件："+node.Enable+"。可在「引脚与配置」启用对应外设。":
                 $"当前 RCC 的 {osc} 未启用。点此框选择外部晶振或外部时钟源，校验通过后再改频率。";
             tooltip+="\n"+hint;
@@ -448,22 +448,22 @@ internal sealed class Stm32OfficialClockView : UserControl
     private Control BuildMux(Stm32OfficialClockNode node,Rect rect)
     {
         var host=new Canvas {Background=Brushes.Transparent,Tag=node.Id};AutomationProperties.SetAutomationId(host,Id(node));
-        var (name,p,raw)=Binding(node); var inputs=node.Inputs.Where(i=>!string.IsNullOrWhiteSpace(i.From)).ToArray();
+        var (mingcheng,p,yuanshiZhi)=Binding(node); var inputs=node.Inputs.Where(i=>!string.IsNullOrWhiteSpace(i.From)).ToArray();
         bool locked=Stm32ClockReadback.IsEditLocked(node,values,parameterDefinitions,confirmedSnapshot,out var lockReason);
-        if(Unresolved(node)){locked=true;lockReason="本地未能确认此选择器的当前路径，只读。";raw=null;}
+        if(Unresolved(node)){locked=true;lockReason="本地未能确认此选择器的当前路径，只读。";yuanshiZhi=null;}
         for(int i=0;i<inputs.Length;i++)
         {
-            var input=inputs[i];var match=p?.Choices.FirstOrDefault(c=>string.Equals(c.Label,input.Signal,StringComparison.OrdinalIgnoreCase));
-            string mapped=string.IsNullOrEmpty(input.RefValue)?match?.Value??"":input.RefValue;
+            var shuru=inputs[i];var pipeiJieguo=p?.Choices.FirstOrDefault(c=>string.Equals(c.Label,shuru.Signal,StringComparison.OrdinalIgnoreCase));
+            string mapped=string.IsNullOrEmpty(shuru.RefValue)?pipeiJieguo?.Value??"":shuru.RefValue;
             int inputIndex=i;
-            bool chosen=mapped.Length>0&&string.Equals(mapped,raw,StringComparison.OrdinalIgnoreCase);
+            bool chosen=mapped.Length>0&&string.Equals(mapped,yuanshiZhi,StringComparison.OrdinalIgnoreCase);
             var ring=new Ellipse {Width=11,Height=11,Stroke=Edge,StrokeThickness=1.2,Fill=chosen?Ink:Brushes.White,IsHitTestVisible=false};
             var b=new Button { MinWidth=0,MinHeight=0,Width=17,Height=17,Padding=new Thickness(0),BorderThickness=new Thickness(0),
                 Background=Brushes.Transparent,CornerRadius=new CornerRadius(0),HorizontalContentAlignment=HorizontalAlignment.Center,
                 VerticalContentAlignment=VerticalAlignment.Center,Content=ring,IsEnabled=!locked&&inputs.Length>1 };
-            AutomationProperties.SetAutomationId(b,Id(node)+"-"+input.Signal);AutomationProperties.SetName(b,node.Id+" / "+input.Signal);
-            ToolTip.SetTip(b,input.Signal+" ← "+input.From+(locked?"\n"+lockReason:""));
-            b.Click+=(_,_)=>{ if(!locked&&!chosen)commit(new(Stm32OfficialActionKind.Clock,node.Id,name,inputIndex.ToString(CultureInfo.InvariantCulture),mapped),Id(node)+"-"+input.Signal); };
+            AutomationProperties.SetAutomationId(b,Id(node)+"-"+shuru.Signal);AutomationProperties.SetName(b,node.Id+" / "+shuru.Signal);
+            ToolTip.SetTip(b,shuru.Signal+" ← "+shuru.From+(locked?"\n"+lockReason:""));
+            b.Click+=(_,_)=>{ if(!locked&&!chosen)commit(new(Stm32OfficialActionKind.Clock,node.Id,mingcheng,inputIndex.ToString(CultureInfo.InvariantCulture),mapped),Id(node)+"-"+shuru.Signal); };
             Canvas.SetTop(b,inputs.Length<=1?(rect.Height-17)/2:(rect.Height-17)*i/(inputs.Length-1));
             host.Children.Add(b);if(b.IsEnabled)TrackEditable(b);
         }
@@ -473,12 +473,12 @@ internal sealed class Stm32OfficialClockView : UserControl
     private bool InternalSource(Stm32OfficialClockNode node)=>Truth(Raw(node.Id+"isInternal")??FindParameter(node.Id+"isInternal")?.DefaultValue);
     private Rect NodeRect(Stm32OfficialClockNode node)
     {
-        int count=node.Inputs.Count(i=>!string.IsNullOrWhiteSpace(i.From));
+        int shuliang=node.Inputs.Count(i=>!string.IsNullOrWhiteSpace(i.From));
         if(node.Id.Equals("CortexPrescaler",StringComparison.OrdinalIgnoreCase))return new(node.X-190,node.Y-136,55,20);
-        var bounds=node.Kind.ToLowerInvariant() switch
+        var bianjie=node.Kind.ToLowerInvariant() switch
         {
-            "multiplexor"=>new(node.X-(count>=4?192:count==3?189:190),node.Y-(count==2?135:count is 3 or 4 or 6?138:137),17,
-                count switch{<=1=>17,2=>50,3 or 4=>90,5=>120,6=>140,7=>170,8=>190,9=>213,_=>24*count}),
+            "multiplexor"=>new(node.X-(shuliang>=4?192:shuliang==3?189:190),node.Y-(shuliang==2?135:shuliang is 3 or 4 or 6?138:137),17,
+                shuliang switch{<=1=>17,2=>50,3 or 4=>90,5=>120,6=>140,7=>170,8=>190,9=>213,_=>24*shuliang}),
             "fixedsource"=>new(node.X-190,node.Y-136,55,25),
             "variedsource"=>new Rect(node.X-190+(InternalSource(node)?95:0),node.Y-135,55,27),
             "devisor" or "multiplicator" or "multiplicatorfrac"=>new(node.X-190,node.Y-136,34,24),
@@ -488,6 +488,6 @@ internal sealed class Stm32OfficialClockView : UserControl
             _=>new Rect(node.X-190,node.Y-136,60,24)
         };
         return FourPixelVariant&&!node.Kind.Equals("multiplexor",StringComparison.OrdinalIgnoreCase)?
-            new Rect(bounds.X,bounds.Y-4,bounds.Width,bounds.Height):bounds;
+            new Rect(bianjie.X,bianjie.Y-4,bianjie.Width,bianjie.Height):bianjie;
     }
 }

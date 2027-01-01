@@ -33,14 +33,14 @@ public sealed class SerialHardwareTransport: IHardwareTestTransport
         return await Task.Run(()=>{
             token.ThrowIfCancellationRequested();
             serial.WriteLine(request);
-            var elapsed=Stopwatch.StartNew();
-            while(elapsed.ElapsedMilliseconds<timeoutMs)
+            var yiyongShijian=Stopwatch.StartNew();
+            while(yiyongShijian.ElapsedMilliseconds<timeoutMs)
             {
                 token.ThrowIfCancellationRequested();
                 try
                 {
-                    string line=serial.ReadLine().Trim();
-                    if(line.StartsWith(prefix,StringComparison.Ordinal))return line[prefix.Length..];
+                    string hangWenben=serial.ReadLine().Trim();
+                    if(hangWenben.StartsWith(prefix,StringComparison.Ordinal))return hangWenben[prefix.Length..];
                 }
                 catch(TimeoutException){}
             }
@@ -57,26 +57,26 @@ public static class HardwareVerification
 
     public static IEnumerable<Diagnostic> Validate(ProjectConfig project)
     {
-        var config=project.Verification;
-        if(!config.EnableTargetAgent)yield break;
-        var peripheral=ConfigValidator.EffectivePeripherals(project).FirstOrDefault(p=>p.Instance==config.TestUart&&p.Kind=="UART");
-        bool tx=project.Pins.Any(p=>p.Function==config.TestUart+"_TX"),rx=project.Pins.Any(p=>p.Function==config.TestUart+"_RX");
-        if(peripheral is null||!tx||!rx||ConfigValidator.Number(peripheral,"DmaMode",0)!=0||ConfigValidator.Number(peripheral,"Rs485",0)!=0||ConfigValidator.Number(peripheral,"Parity",0)!=0||ConfigValidator.Number(peripheral,"DataBits",8)!=8||ConfigValidator.Number(peripheral,"StopBits",1)!=1)
+        var peizhi=project.Verification;
+        if(!peizhi.EnableTargetAgent)yield break;
+        var waishe=ConfigValidator.EffectivePeripherals(project).FirstOrDefault(p=>p.Instance==peizhi.TestUart&&p.Kind=="UART");
+        bool tx=project.Pins.Any(p=>p.Function==peizhi.TestUart+"_TX"),rx=project.Pins.Any(p=>p.Function==peizhi.TestUart+"_RX");
+        if(waishe is null||!tx||!rx||ConfigValidator.Number(waishe,"DmaMode",0)!=0||ConfigValidator.Number(waishe,"Rs485",0)!=0||ConfigValidator.Number(waishe,"Parity",0)!=0||ConfigValidator.Number(waishe,"DataBits",8)!=8||ConfigValidator.Number(waishe,"StopBits",1)!=1)
             yield return new("错误","在环测试需要已配置普通 UART 的 TX、RX，使用 8N1、无 DMA 和无 RS485 模式。","硬件在环");
-        foreach(int pin in config.WritableTestPins.Distinct())
-            if(!project.Pins.Any(p=>p.Pin==pin&&p.Function is "GPIO_Output" or "GPIO_InputOutput" or "GPIO_OpenDrain"))
-                yield return new("错误",$"测试输出 GPIO{pin} 没有配置为可写 GPIO。","硬件在环");
-        if(project.ApplicationActions.Any(a=>a.Kind=="UartEcho"&&project.BoardDevices.Any(d=>d.Name==a.Device&&d.BusInstance==config.TestUart)))
+        foreach(int yinjiao in peizhi.WritableTestPins.Distinct())
+            if(!project.Pins.Any(p=>p.Pin==yinjiao&&p.Function is "GPIO_Output" or "GPIO_InputOutput" or "GPIO_OpenDrain"))
+                yield return new("错误",$"测试输出 GPIO{yinjiao} 没有配置为可写 GPIO。","硬件在环");
+        if(project.ApplicationActions.Any(a=>a.Kind=="UartEcho"&&project.BoardDevices.Any(d=>d.Name==a.Device&&d.BusInstance==peizhi.TestUart)))
             yield return new("错误","业务 UART 回显与在环测试代理不能同时占用同一个串口。","硬件在环");
-        foreach(var test in config.HardwareTests)
+        foreach(var test in peizhi.HardwareTests)
         {
             if(!TestKinds.Contains(test.Kind)||string.IsNullOrWhiteSpace(test.Name)||test.Iterations is <1 or >10000||test.TimeoutMs is <50 or >30000||test.Minimum>test.Maximum)
                 yield return new("错误",$"测试 {test.Name} 的类型、重复次数、超时或范围无效。","硬件在环");
-            if(test.Kind=="RebootRecovery"&&!config.AllowResetTest)yield return new("错误","复位恢复测试需要明确启用目标复位。","硬件在环");
+            if(test.Kind=="RebootRecovery"&&!peizhi.AllowResetTest)yield return new("错误","复位恢复测试需要明确启用目标复位。","硬件在环");
             if(test.Kind=="I2cRecovery"&&(test.Value is <8 or >119||test.OutputPin is <8 or >119||test.OutputPin==test.Value||
                 !ConfigValidator.EffectivePeripherals(project).Any(p=>p.Instance=="I2C"+test.Pin&&p.Kind=="I2C"&&ConfigValidator.Number(p,"Role",0)==0)))
                 yield return new("错误",$"测试 {test.Name} 需要 I2C 主机号、实际从机地址及独立空闲地址（7 位十进制 8–119）。","硬件在环");
-            if(test.Kind=="GpioLoopback"&&(!config.WritableTestPins.Contains(test.OutputPin)||test.OutputPin==test.Pin||!project.Pins.Any(p=>p.Pin==test.Pin&&p.Function is "GPIO_Input" or "GPIO_InputOutput" or "GPIO_Interrupt")))
+            if(test.Kind=="GpioLoopback"&&(!peizhi.WritableTestPins.Contains(test.OutputPin)||test.OutputPin==test.Pin||!project.Pins.Any(p=>p.Pin==test.Pin&&p.Function is "GPIO_Input" or "GPIO_InputOutput" or "GPIO_Interrupt")))
                 yield return new("错误",$"测试 {test.Name} 需要获准输出和独立输入引脚。","硬件在环");
             if(test.Kind=="GpioRead"&&!project.Pins.Any(p=>p.Pin==test.Pin&&p.Function is "GPIO_Input" or "GPIO_InputOutput" or "GPIO_Interrupt" or "GPIO_OpenDrain"))
                 yield return new("错误",$"测试 {test.Name} 引用的 GPIO 未配置输入。","硬件在环");
@@ -90,41 +90,41 @@ public static class HardwareVerification
     public static async Task<HardwareTestReport> RunAsync(ProjectConfig project,IHardwareTestTransport transport,Action<string>? progress=null,CancellationToken token=default)
     {
         if(!project.Verification.EnableTargetAgent)throw new InvalidOperationException("请先启用测试代理并编译烧录测试固件。");
-        var errors=Validate(project).Where(d=>d.Severity=="错误").ToArray();
-        if(errors.Length>0)throw new InvalidOperationException(string.Join("\n",errors.Select(d=>d.Message)));
+        var cuowuJi=Validate(project).Where(d=>d.Severity=="错误").ToArray();
+        if(cuowuJi.Length>0)throw new InvalidOperationException(string.Join("\n",cuowuJi.Select(d=>d.Message)));
         async Task<string> Command(string command,int timeout,bool restore=false)
         {
-            string id=Guid.NewGuid().ToString("N")[..12];
-            return await transport.ExchangeAsync("MX "+id+" "+command,"MX "+id+" ",timeout,restore?CancellationToken.None:token);
+            string biaoshi=Guid.NewGuid().ToString("N")[..12];
+            return await transport.ExchangeAsync("MX "+biaoshi+" "+command,"MX "+biaoshi+" ",timeout,restore?CancellationToken.None:token);
         }
-        string expected=$"OK {project.Target} {project.Name} {Fingerprint(project)}";
+        string yuqiZhi=$"OK {project.Target} {project.Name} {Fingerprint(project)}";
         string hello=await Command("HELLO",4000);
-        if(hello!=expected)throw new IOException("目标身份或工程指纹不匹配，请确认烧录的是本次生成的测试固件。");
+        if(hello!=yuqiZhi)throw new IOException("目标身份或工程指纹不匹配，请确认烧录的是本次生成的测试固件。");
         var tests=project.Verification.HardwareTests.Count>0?project.Verification.HardwareTests:new List<HardwareTestCase>{new(){Name="连接检查",Kind="Ping",Iterations=5},new(){Name="协议错误恢复",Kind="ProtocolRecovery"}};
-        var results=new List<HardwareTestResult>();var traces=new List<TraceMeasurement>();
+        var jieguoJi=new List<HardwareTestResult>();var traces=new List<TraceMeasurement>();
         foreach(var test in tests)
         {
             token.ThrowIfCancellationRequested();progress?.Invoke("执行 "+test.Name);
-            var elapsed=Stopwatch.StartNew();bool pass=true;string detail="";double maximumMs=0;
+            var yiyongShijian=Stopwatch.StartNew();bool pass=true;string detail="";double maximumMs=0;
             try
             {
                 for(int i=0;i<test.Iterations;i++)
                 {
-                    var start=Stopwatch.StartNew();string response;
+                    var qidian=Stopwatch.StartNew();string xiangying;
                     switch(test.Kind)
                     {
                         case "Ping":
-                            response=await Command("PING",test.TimeoutMs);pass=response=="OK PONG";detail=response;break;
+                            xiangying=await Command("PING",test.TimeoutMs);pass=xiangying=="OK PONG";detail=xiangying;break;
                         case "ProtocolRecovery":
-                            response=await Command("INVALID_COMMAND",test.TimeoutMs);
-                            pass=response.StartsWith("ERR")&&await Command("PING",test.TimeoutMs)=="OK PONG";detail=response+"；后续 PING "+(pass?"通过":"失败");break;
+                            xiangying=await Command("INVALID_COMMAND",test.TimeoutMs);
+                            pass=xiangying.StartsWith("ERR")&&await Command("PING",test.TimeoutMs)=="OK PONG";detail=xiangying+"；后续 PING "+(pass?"通过":"失败");break;
                         case "I2cRecovery":
-                            response=await Command($"I2C_PROBE {test.Pin} {test.Value}",test.TimeoutMs);
+                            xiangying=await Command($"I2C_PROBE {test.Pin} {test.Value}",test.TimeoutMs);
                             string nack=await Command($"I2C_PROBE {test.Pin} {test.OutputPin}",test.TimeoutMs);
                             string recovered=await Command($"I2C_PROBE {test.Pin} {test.Value}",test.TimeoutMs);
-                            pass=response=="OK"&&nack=="ERR NACK"&&recovered=="OK";detail=$"正常地址 {response} · 空闲地址 {nack} · 再次访问 {recovered}";break;
+                            pass=xiangying=="OK"&&nack=="ERR NACK"&&recovered=="OK";detail=$"正常地址 {xiangying} · 空闲地址 {nack} · 再次访问 {recovered}";break;
                         case "GpioRead":
-                            response=await Command($"READ {test.Pin}",test.TimeoutMs);pass=response==$"OK {test.Value}";detail=response;break;
+                            xiangying=await Command($"READ {test.Pin}",test.TimeoutMs);pass=xiangying==$"OK {test.Value}";detail=xiangying;break;
                         case "GpioLoopback":
                             int initial=project.Pins.Single(p=>p.Pin==test.OutputPin).InitialHigh?1:0;
                             try
@@ -136,46 +136,46 @@ public static class HardwareVerification
                             finally{try{if(await Command($"WRITE {test.OutputPin} {initial}",test.TimeoutMs,true)!="OK")throw new IOException("目标未确认电平恢复。");}catch(Exception ex){pass=false;detail+=" 恢复初始电平失败："+ex.Message;progress?.Invoke(detail);}}
                             break;
                         case "AdcRange":
-                            response=await Command($"ADC {test.Pin}",test.TimeoutMs);
-                            pass=response.StartsWith("OK ")&&int.TryParse(response[3..],out int sample)&&sample>=test.Minimum&&sample<=test.Maximum;detail=response;break;
+                            xiangying=await Command($"ADC {test.Pin}",test.TimeoutMs);
+                            pass=xiangying.StartsWith("OK ")&&int.TryParse(xiangying[3..],out int yangben)&&yangben>=test.Minimum&&yangben<=test.Maximum;detail=xiangying;break;
                         case "ResetReason":
-                            response=await Command("RESET_REASON",test.TimeoutMs);pass=response.StartsWith("OK ")&&(test.Value<0||response==$"OK {test.Value}");detail=response;break;
+                            xiangying=await Command("RESET_REASON",test.TimeoutMs);pass=xiangying.StartsWith("OK ")&&(test.Value<0||xiangying==$"OK {test.Value}");detail=xiangying;break;
                         case "RebootRecovery":
-                            response=await Command("REBOOT",test.TimeoutMs);if(response!="OK"){pass=false;detail=response;break;}
+                            xiangying=await Command("REBOOT",test.TimeoutMs);if(xiangying!="OK"){pass=false;detail=xiangying;break;}
                             await Task.Delay(600,token);
                             pass=false;var recovery=Stopwatch.StartNew();
                             while(recovery.ElapsedMilliseconds<test.TimeoutMs)
                             {
-                                try{if(await Command("HELLO",Math.Min(500,test.TimeoutMs))==expected){pass=true;break;}}catch(TimeoutException){}
+                                try{if(await Command("HELLO",Math.Min(500,test.TimeoutMs))==yuqiZhi){pass=true;break;}}catch(TimeoutException){}
                             }
                             detail=pass?$"身份恢复，恢复时间 {recovery.ElapsedMilliseconds+600} ms":"复位后超时";break;
                         case "Timing":
-                            response=await Command("TIMING "+test.Value,test.TimeoutMs);
-                            string[] parts=response.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+                            xiangying=await Command("TIMING "+test.Value,test.TimeoutMs);
+                            string[] parts=xiangying.Split(' ',StringSplitOptions.RemoveEmptyEntries);
                             pass=parts.Length==8&&parts[0]=="OK"&&parts.Skip(2).All(v=>long.TryParse(v,out var n)&&n>=0);
                             if(pass)
                             {
                                 var t=new TraceMeasurement(parts[1],long.Parse(parts[2]),long.Parse(parts[3]),long.Parse(parts[4]),long.Parse(parts[5]),long.Parse(parts[6]),int.Parse(parts[7]));
                                 traces.RemoveAll(x=>x.Task==t.Task);traces.Add(t);pass=t.Count>0&&t.DeadlineMisses==0&&(test.Maximum<=0||t.MaxResponseUs<=test.Maximum);
                             }
-                            detail=response;break;
+                            detail=xiangying;break;
                         default:pass=false;detail="不支持的测试类型。";break;
                     }
-                    maximumMs=Math.Max(maximumMs,start.Elapsed.TotalMilliseconds);
+                    maximumMs=Math.Max(maximumMs,qidian.Elapsed.TotalMilliseconds);
                     if(!pass)break;
                 }
             }
             catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
             catch(Exception ex){pass=false;detail=ex.Message;}
-            results.Add(new(test.Name,test.Kind,pass,elapsed.Elapsed.TotalMilliseconds,$"{detail} · 单次最长 {maximumMs:0.###} ms"));
+            jieguoJi.Add(new(test.Name,test.Kind,pass,yiyongShijian.Elapsed.TotalMilliseconds,$"{detail} · 单次最长 {maximumMs:0.###} ms"));
             progress?.Invoke((pass?"通过 ":"失败 ")+test.Name+" "+detail);
         }
-        return new(project.Target,project.Name,transport.Description,DateTimeOffset.UtcNow,results,traces);
+        return new(project.Target,project.Name,transport.Description,DateTimeOffset.UtcNow,jieguoJi,traces);
     }
 
     public static string RenderAgent(ProjectConfig project)
     {
-        int port=int.Parse(project.Verification.TestUart[4..]);
+        int duankou=int.Parse(project.Verification.TestUart[4..]);
         var code=new StringBuilder($"""
             #include "esp32mx.h"
             #include "esp_system.h"
@@ -186,7 +186,7 @@ public static class HardwareVerification
             #include <stdio.h>
             #include <string.h>
             #include <inttypes.h>
-            #define TEST_UART UART_NUM_{port}
+            #define TEST_UART UART_NUM_{duankou}
             """+"\n");
         bool timing=project.Tasks.Any(t=>t.PeriodMs>0);
         if(timing)code.AppendLine("#include \"esp32mx_timing.h\"");
@@ -290,13 +290,13 @@ public static class ReliabilityAnalysis
     public static PulseCaptureReport AnalyzePulseCsv(string path,double expectedHz,double tolerancePercent,double maximumJitterUs)
     {
         if(!double.IsFinite(expectedHz)||!double.IsFinite(tolerancePercent)||!double.IsFinite(maximumJitterUs)||expectedHz<=0||tolerancePercent<0||maximumJitterUs<0)throw new ArgumentException("频率和容差无效。");
-        var lines=File.ReadAllLines(path);
-        if(lines.Length<4||!lines[0].Trim().Equals("TimestampUs,Level",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("输入 CSV 列应为 TimestampUs,Level。");
+        var duohangWenben=File.ReadAllLines(path);
+        if(duohangWenben.Length<4||!duohangWenben[0].Trim().Equals("TimestampUs,Level",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("输入 CSV 列应为 TimestampUs,Level。");
         var edges=new List<(double Time,int Level)>();
-        for(int i=1;i<lines.Length;i++)
+        for(int i=1;i<duohangWenben.Length;i++)
         {
-            if(string.IsNullOrWhiteSpace(lines[i]))continue;
-            string[] f=lines[i].Split(',',StringSplitOptions.TrimEntries);
+            if(string.IsNullOrWhiteSpace(duohangWenben[i]))continue;
+            string[] f=duohangWenben[i].Split(',',StringSplitOptions.TrimEntries);
             if(f.Length!=2||!double.TryParse(f[0],NumberStyles.Float,CultureInfo.InvariantCulture,out double t)||!double.IsFinite(t)
                 ||!int.TryParse(f[1],NumberStyles.Integer,CultureInfo.InvariantCulture,out int level)||level is not (0 or 1))
                 throw new InvalidDataException($"边沿 CSV 第 {i+1} 行无效：需要时间戳（微秒）和 0 或 1 的电平。");
@@ -309,28 +309,28 @@ public static class ReliabilityAnalysis
         if(periods.Length<2)throw new InvalidDataException("至少需要两个完整周期。");
         double average=periods.Average(),hz=1e6/average,jitter=periods.Max()-periods.Min();
         var high=new List<double>();for(int i=0;i<edges.Count-1;i++)if(edges[i].Level==1&&edges[i].Time>=rising[0]&&edges[i+1].Time<=rising[^1])high.Add(edges[i+1].Time-edges[i].Time);
-        string hash=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+        string haxi=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
         bool pass=Math.Abs(hz-expectedHz)/expectedHz*100<=tolerancePercent&&jitter<=maximumJitterUs;
-        return new(hash,periods.Length,hz,periods.Min(),periods.Max(),jitter,high.Count==periods.Length?100*high.Sum()/periods.Sum():null,pass);
+        return new(haxi,periods.Length,hz,periods.Min(),periods.Max(),jitter,high.Count==periods.Length?100*high.Sum()/periods.Sum():null,pass);
     }
 
     public static IReadOnlyList<FaultRecoveryReport> AnalyzeFaultCsv(string path,double maxRecoveryMs)
     {
         if(!double.IsFinite(maxRecoveryMs)||maxRecoveryMs<=0)throw new ArgumentException("恢复时间预算必须大于零。");
-        var lines=File.ReadAllLines(path);
-        if(lines.Length<2||!lines[0].Trim().Equals("Fault,InjectedUs,RecoveredUs,Success",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("输入 CSV 列应为 Fault,InjectedUs,RecoveredUs,Success。");
+        var duohangWenben=File.ReadAllLines(path);
+        if(duohangWenben.Length<2||!duohangWenben[0].Trim().Equals("Fault,InjectedUs,RecoveredUs,Success",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("输入 CSV 列应为 Fault,InjectedUs,RecoveredUs,Success。");
         var events=new List<(string Fault,double Start,double End,bool Success)>();
-        for(int i=1;i<lines.Length;i++)
+        for(int i=1;i<duohangWenben.Length;i++)
         {
-            if(string.IsNullOrWhiteSpace(lines[i]))continue;
-            string[] f=lines[i].Split(',',StringSplitOptions.TrimEntries);
+            if(string.IsNullOrWhiteSpace(duohangWenben[i]))continue;
+            string[] f=duohangWenben[i].Split(',',StringSplitOptions.TrimEntries);
             if(f.Length!=4||f[0].Length==0||!double.TryParse(f[1],NumberStyles.Float,CultureInfo.InvariantCulture,out double start)||!double.IsFinite(start)
                 ||!double.TryParse(f[2],NumberStyles.Float,CultureInfo.InvariantCulture,out double end)||!double.IsFinite(end)||end<start||!bool.TryParse(f[3],out bool success))
                 throw new InvalidDataException($"故障 CSV 第 {i+1} 行无效：需要故障名、注入和恢复时间（微秒）以及 true/false。");
             events.Add((f[0],start,end,success));
         }
         if(events.Count==0)throw new InvalidDataException("故障 CSV 没有采样记录。");
-        string hash=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
-        return events.GroupBy(e=>e.Fault).Select(g=>new FaultRecoveryReport(hash,g.Key,g.Count(),g.Count(e=>!e.Success),g.Max(e=>(e.End-e.Start)/1000),g.All(e=>e.Success&&(e.End-e.Start)/1000<=maxRecoveryMs))).ToArray();
+        string haxi=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
+        return events.GroupBy(e=>e.Fault).Select(g=>new FaultRecoveryReport(haxi,g.Key,g.Count(),g.Count(e=>!e.Success),g.Max(e=>(e.End-e.Start)/1000),g.All(e=>e.Success&&(e.End-e.Start)/1000<=maxRecoveryMs))).ToArray();
     }
 }

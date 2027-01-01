@@ -4,7 +4,7 @@ try
 {
     if (args.Length == 1 && args[0] == "chips")
     {
-        foreach(var chip in ChipCatalog.All) Console.WriteLine($"{chip.Target}\t{chip.Name}\t{chip.Pins.Count} GPIO\t{chip.Description}");
+        foreach(var xinpian in ChipCatalog.All) Console.WriteLine($"{xinpian.Target}\t{xinpian.Name}\t{xinpian.Pins.Count} GPIO\t{xinpian.Description}");
         return 0;
     }
     if(args.Length<2){Console.WriteLine("ESP32CubeMX CLI\nchips | validate <project.espmx> | generate <project.espmx> <directory> | pinout <project.espmx> <csv> | build <directory> | static-check <directory> <cppcheck|clang-tidy> [executable] | simulate <project.espmx> | native-sim <project.espmx> <compiler> <staging> | datasheet-import <file> <part> [cache]");return 2;}
@@ -34,17 +34,17 @@ try
         foreach(var diagnostic in report.Diagnostics)Console.WriteLine($"{diagnostic.Severity}: {diagnostic.File}:{diagnostic.Line} {diagnostic.Message}");
         Console.WriteLine(report.Message);return report.Completed?(report.ExitCode==0?0:1):2;
     }
-    var project=ProjectStore.Load(args[1]);
-    var diagnostics=ConfigValidator.Validate(project);
-    foreach(var diagnostic in diagnostics)Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Message}");
-    if(diagnostics.Any(d=>d.Severity=="错误"))return 1;
+    var gongcheng=ProjectStore.Load(args[1]);
+    var zhenduanXinxi=ConfigValidator.Validate(gongcheng);
+    foreach(var diagnostic in zhenduanXinxi)Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Message}");
+    if(zhenduanXinxi.Any(d=>d.Severity=="错误"))return 1;
     switch(args[0])
     {
         case "validate": return 0;
-        case "generate" when args.Length==3: ProjectGenerator.Generate(project,args[2]);return 0;
+        case "generate" when args.Length==3: ProjectGenerator.Generate(gongcheng,args[2]);return 0;
         case "pinout" when args.Length==3:
             string Csv(string text)=>"\""+text.Replace("\"","\"\"")+"\"";
-            File.WriteAllLines(args[2],new[]{"GPIO,Function,Label,Locked"}.Concat(project.Pins.OrderBy(p=>p.Pin).Select(p=>$"{p.Pin},{Csv(p.Function)},{Csv(p.Label)},{p.Locked}")));return 0;
+            File.WriteAllLines(args[2],new[]{"GPIO,Function,Label,Locked"}.Concat(gongcheng.Pins.OrderBy(p=>p.Pin).Select(p=>$"{p.Pin},{Csv(p.Function)},{Csv(p.Label)},{p.Locked}")));return 0;
         default: Console.Error.WriteLine("命令或参数无效。");return 2;
     }
 }

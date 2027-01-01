@@ -24,8 +24,8 @@ internal sealed partial class Stm32OfficialWindow : Window
     private string? previewOriginalFile;
     private static bool InManagedGenerationDirectory(string path)
     {
-        var folder=Path.GetDirectoryName(Path.GetFullPath(path));
-        return folder is not null && File.Exists(Path.Combine(folder,".secubemx-native","manifest.json"));
+        var wenjianjia=Path.GetDirectoryName(Path.GetFullPath(path));
+        return wenjianjia is not null && File.Exists(Path.Combine(wenjianjia,".secubemx-native","manifest.json"));
     }
     private string? selectedPin;
     private string? selectedIp;
@@ -58,7 +58,7 @@ internal sealed partial class Stm32OfficialWindow : Window
         Width = 1500; Height = 900; MinWidth = 1100; MinHeight = 700;
         Background = Ui.Page; Foreground = Ui.Ink;
         FontFamily = new("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI");
-        Content = BuildShell();
+        Content = gjwk();
         Closing += OnClosingAsync;
         Opened += async (_, _) => await InitializeAsync(path);
     }
@@ -73,25 +73,25 @@ internal sealed partial class Stm32OfficialWindow : Window
 
     private IReadOnlyDictionary<string, string> PinAssignments => project is null ? new Dictionary<string,string>() : Stm32OfficialPinEditing.Assignments(project);
 
-    private Control BuildShell()
+    private Control gjwk()
     {
-        var root = new Grid { RowDefinitions = new("Auto,Auto,Auto,*,28") };
-        root.Children.Add(BuildBrand());
-        var toolbar = BuildToolbar(); Grid.SetRow(toolbar, 1); root.Children.Add(toolbar);
-        var nav = BuildNav(); Grid.SetRow(nav, 2); root.Children.Add(nav);
-        Grid.SetRow(pageHost, 3); root.Children.Add(pageHost);
-        var footer = new Border
+        var gen = new Grid { RowDefinitions = new("Auto,Auto,Auto,*,28") };
+        gen.Children.Add(gjppq());
+        var gongjulan = gjgjl(); Grid.SetRow(gongjulan, 1); gen.Children.Add(gongjulan);
+        var nav = gjdh(); Grid.SetRow(nav, 2); gen.Children.Add(nav);
+        Grid.SetRow(pageHost, 3); gen.Children.Add(pageHost);
+        var dibu = new Border
         {
             Background = Brush.Parse("#F1F6F8"), BorderBrush = Ui.Edge, BorderThickness = new Thickness(0, 1, 0, 0),
             Padding = new Thickness(12, 4), Child = statusText
         };
-        Grid.SetRow(footer, 4); root.Children.Add(footer);
-        return root;
+        Grid.SetRow(dibu, 4); gen.Children.Add(dibu);
+        return gen;
     }
 
-    private Control BuildBrand()
+    private Control gjppq()
     {
-        var grid = new Grid { ColumnDefinitions = new("*,Auto"), Margin = new Thickness(16, 10) };
+        var wangge = new Grid { ColumnDefinitions = new("*,Auto"), Margin = new Thickness(16, 10) };
         var logo = new Border
         {
             Width = 36, Height = 36, CornerRadius = new CornerRadius(9), Background = Brushes.Transparent,
@@ -100,18 +100,18 @@ internal sealed partial class Stm32OfficialWindow : Window
         var mark = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
         mark.Children.Add(logo);
         mark.Children.Add(new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { titleText, subtitleText } });
-        grid.Children.Add(mark);
+        wangge.Children.Add(mark);
         var back = MakeButton("返回", async () => { Close(); await Task.CompletedTask; });
         back.HorizontalAlignment = HorizontalAlignment.Right; back.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(back, 1); grid.Children.Add(back);
-        return new Border { Background = Brush.Parse("#F7FBFC"), BorderBrush = Ui.Edge, BorderThickness = new Thickness(0, 0, 0, 1), Child = grid };
+        Grid.SetColumn(back, 1); wangge.Children.Add(back);
+        return new Border { Background = Brush.Parse("#F7FBFC"), BorderBrush = Ui.Edge, BorderThickness = new Thickness(0, 0, 0, 1), Child = wangge };
     }
 
-    private Control BuildToolbar()
+    private Control gjgjl()
     {
-        var grid = new Grid { ColumnDefinitions = new("*,Auto"), Margin = new Thickness(10, 7) };
-        var actions = new WrapPanel { Orientation = Orientation.Horizontal };
-        void Add(Button b) { b.Margin = new Thickness(0, 0, 6, 0); toolbarButtons.Add(b); actions.Children.Add(b); }
+        var wangge = new Grid { ColumnDefinitions = new("*,Auto"), Margin = new Thickness(10, 7) };
+        var caozuoJi = new WrapPanel { Orientation = Orientation.Horizontal };
+        void Add(Button b) { b.Margin = new Thickness(0, 0, 6, 0); toolbarButtons.Add(b); caozuoJi.Children.Add(b); }
         Add(MakeButton("新建", NewProjectAsync));
         Add(MakeButton("打开", OpenProjectAsync));
         Add(MakeButton("保存", SaveProjectAsync)); Add(MakeButton("另存为…",async()=>{await SaveProjectAsAsync(true); }));
@@ -125,22 +125,22 @@ internal sealed partial class Stm32OfficialWindow : Window
         Add(MakeButton("嘉立创实时导入",()=>GuardPendingModes("实时导入原理图")?Task.CompletedTask:ImportSchematicAsync(true)));
         cancelButton = MakeButton("取消操作", CancelOperationAsync);
         cancelButton.IsVisible = false; cancelButton.Margin = new Thickness(0, 0, 6, 0);
-        actions.Children.Add(cancelButton);
-        grid.Children.Add(actions);
+        caozuoJi.Children.Add(cancelButton);
+        wangge.Children.Add(caozuoJi);
         var badge = new Border
         {
             Background = Brush.Parse("#EAF6FA"), BorderBrush = Ui.Accent, BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(7), Padding = new Thickness(10, 4), VerticalAlignment = VerticalAlignment.Center,
             Child = new TextBlock { Text = "STM32 官方数据库", Foreground = Ui.Accent, FontSize = 12, FontWeight = FontWeight.SemiBold }
         };
-        Grid.SetColumn(badge, 1); grid.Children.Add(badge);
-        return new Border { Background = Ui.Panel, BorderBrush = Ui.Edge, BorderThickness = new Thickness(0, 0, 0, 1), Child = grid };
+        Grid.SetColumn(badge, 1); wangge.Children.Add(badge);
+        return new Border { Background = Ui.Panel, BorderBrush = Ui.Edge, BorderThickness = new Thickness(0, 0, 0, 1), Child = wangge };
     }
 
-    private Control BuildNav()
+    private Control gjdh()
     {
-        var grid = new Grid { ColumnDefinitions = new("*,*,*,*,*,*"), Margin = new Thickness(8, 6, 8, 0) };
-        var entries = new (string Key, string Label, IBrush Color)[]
+        var wangge = new Grid { ColumnDefinitions = new("*,*,*,*,*,*"), Margin = new Thickness(8, 6, 8, 0) };
+        var tiaomuJi = new (string Key, string Label, IBrush Color)[]
         {
             ("pins", "引脚与配置", Brush.Parse("#166B85")),
             ("clock", "时钟配置", Brush.Parse("#2E7D5B")),
@@ -149,20 +149,20 @@ internal sealed partial class Stm32OfficialWindow : Window
             ("components", "组件管理", Brush.Parse("#B0562A")),
             ("dev", "开发与验证", Brush.Parse("#3A5A8C"))
         };
-        for (var i = 0; i < entries.Length; i++)
+        for (var i = 0; i < tiaomuJi.Length; i++)
         {
-            var e = entries[i];
-            var button = new Button
+            var e = tiaomuJi[i];
+            var anniu = new Button
             {
                 Content = e.Label, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
                 Padding = new Thickness(8, 8), CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(0),
                 Background = e.Color, Foreground = Brushes.White, FontSize = 13, FontWeight = FontWeight.SemiBold, Margin = new Thickness(3, 0)
             };
-            button.Click += async (_, _) => await SwitchPageAsync(e.Key);
-            navButtons.Add(button);
-            Grid.SetColumn(button, i); grid.Children.Add(button);
+            anniu.Click += async (_, _) => await SwitchPageAsync(e.Key);
+            navButtons.Add(anniu);
+            Grid.SetColumn(anniu, i); wangge.Children.Add(anniu);
         }
-        return grid;
+        return wangge;
     }
 
     private async Task SwitchPageAsync(string key)
@@ -196,8 +196,8 @@ internal sealed partial class Stm32OfficialWindow : Window
         {
             "clock" => BuildClockConfiguration(),
             "project" => BuildProjectManagement(),
-            "tools" => BuildTools(),
-            "components" => BuildComponents(),
+            "tools" => gjgjq(),
+            "components" => gjzjq(),
             "dev" => BuildDevelopment(),
             _ => BuildPinConfiguration()
         };
@@ -243,7 +243,7 @@ internal sealed partial class Stm32OfficialWindow : Window
             var dev = await Task.Run(() => database.LoadDevice(entry));
             device = dev;
             project = Stm32OfficialProjectStore.Create(entry);
-            ResetBatchModeState();
+            czplmszt();
             projectFile = null; previewOriginalFile=null; dirty = false; undo.Clear(); redo.Clear();
             selectedPin = null; selectedIp = null; selectedClock = null;
             RefreshWorkspace();
@@ -257,7 +257,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     {
         if (!await ConfirmDiscardAsync()) return;
         project = null; device = null; projectFile = null; previewOriginalFile=null; dirty = false; undo.Clear(); redo.Clear();
-        ResetBatchModeState();
+        czplmszt();
         RefreshWorkspace();
         SetStatus("请选择精确的 STM32 型号。");
     }
@@ -265,20 +265,20 @@ internal sealed partial class Stm32OfficialWindow : Window
     private async Task OpenProjectAsync()
     {
         if (!await ConfirmDiscardAsync()) return;
-        var files = await StorageProvider.OpenFilePickerAsync(ProjectFileTypes.OpenStm32());
-        if (files.FirstOrDefault()?.TryGetLocalPath() is not string path) return;
+        var wenjianJi = await StorageProvider.OpenFilePickerAsync(ProjectFileTypes.OpenStm32());
+        if (wenjianJi.FirstOrDefault()?.TryGetLocalPath() is not string lujing) return;
         try
         {
-            var format=Stm32ProjectRouting.Resolve(path);
-            if(format==Stm32ProjectFormat.Hal2){await Stm32Hal2DeviceWindow.OpenSavedAsync(this,path);return;}
-            if(format==Stm32ProjectFormat.Legacy){await new Stm32Window(path).ShowDialog(this);return;}
-            var (loaded,isOfficialJson)=Stm32ProjectRouting.LoadOfficial(path,database);
+            var geshi=Stm32ProjectRouting.Resolve(lujing);
+            if(geshi==Stm32ProjectFormat.Hal2){await Stm32Hal2DeviceWindow.OpenSavedAsync(this,lujing);return;}
+            if(geshi==Stm32ProjectFormat.Legacy){await new Stm32Window(lujing).ShowDialog(this);return;}
+            var (loaded,isOfficialJson)=Stm32ProjectRouting.LoadOfficial(lujing,database);
             var dev = await Task.Run(() => database.LoadDevice(loaded.DeviceId));
-            project = loaded; device = dev; projectFile = loaded.ValidationSource=="Native"&&isOfficialJson&&!InManagedGenerationDirectory(path) ? path : null; previewOriginalFile=projectFile is null?path:null;
-            ResetBatchModeState();
+            project = loaded; device = dev; projectFile = loaded.ValidationSource=="Native"&&isOfficialJson&&!InManagedGenerationDirectory(lujing) ? lujing : null; previewOriginalFile=projectFile is null?lujing:null;
+            czplmszt();
             dirty = false; undo.Clear(); redo.Clear(); selectedPin = null; selectedIp = null; selectedClock = null;
             RefreshWorkspace();
-            SetStatus("已打开工程：" + path);
+            SetStatus("已打开工程：" + lujing);
             await ValidateAsync();
         }
         catch (Exception ex) { await MessageAsync("打开工程失败", ex.Message); }
@@ -288,25 +288,25 @@ internal sealed partial class Stm32OfficialWindow : Window
     private async Task<bool> SaveProjectAsAsync(bool choosePath,bool export=false)
     {
         if (busy||GuardPendingModes(export ? "导出 IOC" : "保存工程")||project is null) return false;
-        var path = projectFile;
-        if (choosePath||string.IsNullOrWhiteSpace(path))
+        var lujing = projectFile;
+        if (choosePath||string.IsNullOrWhiteSpace(lujing))
         {
             string? unavailable=IsVerified?null:"当前配置尚未通过校验，不能保存 .ioc。可先保存 .stmx。";
             if(export&&unavailable!=null){await MessageAsync("无法导出",unavailable);return false;}
-            path=await new Stm32SaveFormatDialog(project.Name,projectFile,unavailable,export).ShowDialog<string?>(this);
-            if (string.IsNullOrWhiteSpace(path)) return false;
+            lujing=await new Stm32SaveFormatDialog(project.Name,projectFile,unavailable,export).ShowDialog<string?>(this);
+            if (string.IsNullOrWhiteSpace(lujing)) return false;
         }
         try
         {
-            if(previewOriginalFile is not null && string.Equals(Path.GetFullPath(path),Path.GetFullPath(previewOriginalFile),StringComparison.OrdinalIgnoreCase)){await MessageAsync("保护原工程","为避免原工程信息丢失，旧引擎工程和导入的 IOC 必须另存。请选择不同文件名。");return false;}
-            if(File.Exists(path)&&InManagedGenerationDirectory(path)){await MessageAsync("保护生成快照","请选择生成目录之外或一个新的文件名。普通保存不能覆盖生成器管理的快照。");return false;}
-            bool ioc=Stm32ProjectRouting.IsIoc(path);
-            if(ioc)Stm32OfficialIocStore.SaveVerified(path,project,allowSameDeviceOverwrite:true);
-            else Stm32OfficialProjectStore.Save(project, path);
-            if(export){SetStatus("已导出："+path+"；源工程保持不变。");return true;}
-            projectFile = path; dirty = false;
+            if(previewOriginalFile is not null && string.Equals(Path.GetFullPath(lujing),Path.GetFullPath(previewOriginalFile),StringComparison.OrdinalIgnoreCase)){await MessageAsync("保护原工程","为避免原工程信息丢失，旧引擎工程和导入的 IOC 必须另存。请选择不同文件名。");return false;}
+            if(File.Exists(lujing)&&InManagedGenerationDirectory(lujing)){await MessageAsync("保护生成快照","请选择生成目录之外或一个新的文件名。普通保存不能覆盖生成器管理的快照。");return false;}
+            bool ioc=Stm32ProjectRouting.IsIoc(lujing);
+            if(ioc)Stm32OfficialIocStore.SaveVerified(lujing,project,allowSameDeviceOverwrite:true);
+            else Stm32OfficialProjectStore.Save(project, lujing);
+            if(export){SetStatus("已导出："+lujing+"；源工程保持不变。");return true;}
+            projectFile = lujing; dirty = false;
             RefreshWorkspace();
-            SetStatus("工程已保存：" + path);
+            SetStatus("工程已保存：" + lujing);
             return true;
         }
         catch (Exception ex) { await MessageAsync("保存失败", ex.Message); return false; }
@@ -337,13 +337,13 @@ internal sealed partial class Stm32OfficialWindow : Window
     private bool EditProject(Action<Stm32OfficialProject> edit)
     {
         if (project is null || busy) return false;
-        var prior=project;var candidate=Stm32OfficialProjectStore.Clone(prior);
-        edit(candidate);
+        var prior=project;var houxuanXiang=Stm32OfficialProjectStore.Clone(prior);
+        edit(houxuanXiang);
         // Newly added lock preferences take effect after this pin transaction;
         // pre-existing locks remain enforceable until explicitly removed.
-        var desiredLocks=(candidate.PinEditLocks??[]).ToList();
-        candidate.PinEditLocks=desiredLocks.Where(p=>prior.PinEditLocks?.Contains(p,StringComparer.OrdinalIgnoreCase)==true).ToList();
-        var confirmed=engine.Confirm(candidate);
+        var desiredLocks=(houxuanXiang.PinEditLocks??[]).ToList();
+        houxuanXiang.PinEditLocks=desiredLocks.Where(p=>prior.PinEditLocks?.Contains(p,StringComparer.OrdinalIgnoreCase)==true).ToList();
+        var confirmed=engine.Confirm(houxuanXiang);
         if(!confirmed.Succeeded)
         {
             lastErrors=confirmed.Errors;lastLog=confirmed.Log;
@@ -356,17 +356,17 @@ internal sealed partial class Stm32OfficialWindow : Window
 
     private bool AddActions(IEnumerable<Stm32OfficialAction> actions)
     {
-        var list=actions.ToList();
-        if(project is null||list.Count==0)return false;
-        return EditProject(p=>p.Actions.AddRange(list));
+        var liebiao=actions.ToList();
+        if(project is null||liebiao.Count==0)return false;
+        return EditProject(p=>p.Actions.AddRange(liebiao));
     }
 
     private async Task<bool> ValidateAsync()
     {
         if (busy||GuardPendingModes("单独校验")||project is null || device is null) return false;
         if (HoldForTrustZoneChoice()) return false;
-        var snapshot = Stm32OfficialProjectStore.Clone(project);
-        var fingerprint = Stm32OfficialProjectStore.Fingerprint(snapshot);
+        var kuaizhao = Stm32OfficialProjectStore.Clone(project);
+        var fingerprint = Stm32OfficialProjectStore.Fingerprint(kuaizhao);
         var cts = new CancellationTokenSource();
         operation = cts;
         bool refreshNeeded=false;
@@ -374,7 +374,7 @@ internal sealed partial class Stm32OfficialWindow : Window
         SetStatus("正在校验…");
         try
         {
-            var run = await Task.Run(()=>engine.Confirm(snapshot,null,cts.Token),cts.Token);
+            var run = await Task.Run(()=>engine.Confirm(kuaizhao,null,cts.Token),cts.Token);
             lastLog = run.Log; lastErrors = run.Errors;
             if (run.Succeeded && project is not null && Stm32OfficialProjectStore.Fingerprint(project) == fingerprint)
             {
@@ -390,7 +390,7 @@ internal sealed partial class Stm32OfficialWindow : Window
                 SetStatus("校验完成，但工程在运行期间被修改，未应用结果。");
                 return false;
             }
-            await MessageAsync("原生校验受限", BuildErrorText(run.Errors, run.Log));
+            await MessageAsync("原生校验受限", gjcwwb(run.Errors, run.Log));
             SetStatus("校验失败。");
             return false;
         }
@@ -404,8 +404,8 @@ internal sealed partial class Stm32OfficialWindow : Window
         if (busy||GuardPendingModes("生成工程")||project is null || device is null) return;
         if (HoldForTrustZoneChoice()) return;
         var dirs = await StorageProvider.OpenFolderPickerAsync(new() { Title = "选择 STM32 工程输出目录" });
-        if (dirs.FirstOrDefault()?.TryGetLocalPath() is not string output) return;
-        await GenerateToDirectoryAsync(output,true);
+        if (dirs.FirstOrDefault()?.TryGetLocalPath() is not string shuchu) return;
+        await GenerateToDirectoryAsync(shuchu,true);
     }
 
     // Both the actual toolbar action and the isolated UI regression use this exact execution
@@ -414,31 +414,31 @@ internal sealed partial class Stm32OfficialWindow : Window
     private async Task<bool> GenerateToDirectoryAsync(string output,bool notify)
     {
         if(busy||project is null||device is null||HoldForTrustZoneChoice()||GuardPendingModes("生成工程"))return false;
-        var source=project;
-        var snapshot=Stm32OfficialProjectStore.Clone(source);
-        var fingerprint=Stm32OfficialProjectStore.Fingerprint(snapshot);
+        var laiyuan=project;
+        var kuaizhao=Stm32OfficialProjectStore.Clone(laiyuan);
+        var fingerprint=Stm32OfficialProjectStore.Fingerprint(kuaizhao);
         using var cts=new CancellationTokenSource();
         operation=cts;
         SetBusy(true);
         SetStatus("正在原生生成代码…");
         try
         {
-            var confirmed=engine.Confirm(snapshot,null,cts.Token);
+            var confirmed=engine.Confirm(kuaizhao,null,cts.Token);
             var run=confirmed.Succeeded&&confirmed.Project is not null
                 ?await engine.GenerateAsync(confirmed.Project,output,line=>SetStatus(Trim(line)),cts.Token)
                 :new Stm32OfficialRun(false,"",confirmed.Log,confirmed.Errors);
             lastLog=run.Log;lastErrors=run.Errors;
             if(!run.Succeeded)
             {
-                if(notify)await MessageAsync("生成失败",BuildErrorText(run.Errors,run.Log));
+                if(notify)await MessageAsync("生成失败",gjcwwb(run.Errors,run.Log));
                 SetStatus("生成失败："+string.Join("；",run.Errors));return false;
             }
             generatedDirectory=run.GeneratedDirectory;
-            if(ReferenceEquals(project,source)&&Stm32OfficialProjectStore.Fingerprint(source)==fingerprint)
+            if(ReferenceEquals(project,laiyuan)&&Stm32OfficialProjectStore.Fingerprint(laiyuan)==fingerprint)
             {
                 var accepted=confirmed.Project!;
-                dirty=dirty||source.VerifiedIoc!=accepted.VerifiedIoc||
-                    Stm32OfficialProjectStore.Fingerprint(source)!=Stm32OfficialProjectStore.Fingerprint(accepted);
+                dirty=dirty||laiyuan.VerifiedIoc!=accepted.VerifiedIoc||
+                    Stm32OfficialProjectStore.Fingerprint(laiyuan)!=Stm32OfficialProjectStore.Fingerprint(accepted);
                 project=accepted;
                 // No extra project save, no directory search for .stmx, and no change to
                 // projectFile / previewOriginalFile. The generated snapshot is content in
@@ -460,19 +460,19 @@ internal sealed partial class Stm32OfficialWindow : Window
     {
         if (project is null || busy || GuardPendingModes("单独查询")) return;
         if (HoldForTrustZoneChoice()) return;
-        var snapshot = Stm32OfficialProjectStore.Clone(project);
+        var kuaizhao = Stm32OfficialProjectStore.Clone(project);
         var cts = new CancellationTokenSource();
         operation = cts;
         SetBusy(true);
         SetStatus($"正在查询 {kind}…");
         try
         {
-            var run = await engine.QueryAsync(snapshot, kind, target, line => Dispatcher.UIThread.Post(() => SetStatus(Trim(line))), cts.Token);
+            var run = await engine.QueryAsync(kuaizhao, kind, target, line => Dispatcher.UIThread.Post(() => SetStatus(Trim(line))), cts.Token);
             lastLog = run.Log; lastErrors = run.Errors;
-            var text = run.Succeeded
+            var wenben = run.Succeeded
                 ? string.Join("\n", (run.QueryLines ?? []).Take(200))
-                : BuildErrorText(run.Errors, run.Log);
-            await MessageAsync("查询结果", string.IsNullOrWhiteSpace(text) ? "（无输出）" : text);
+                : gjcwwb(run.Errors, run.Log);
+            await MessageAsync("查询结果", string.IsNullOrWhiteSpace(wenben) ? "（无输出）" : wenben);
             SetStatus(run.Succeeded ? "查询完成。" : "查询失败。");
         }
         catch (OperationCanceledException) { SetStatus("查询已取消。"); }
@@ -499,15 +499,15 @@ internal sealed partial class Stm32OfficialWindow : Window
                 // A serialized configuration transaction locks actual editing controls, not
                 // the whole window. Scrollbars, clock readouts and the package camera remain
                 // readable/usable; all mutating entry points also reject reentrancy.
-                foreach(var control in pageHost.GetVisualDescendants().OfType<Control>().ToArray())
+                foreach(var kongjian in pageHost.GetVisualDescendants().OfType<Control>().ToArray())
                 {
-                    if(!control.IsEnabled || control is Stm32OfficialPackageView or Stm32OfficialClockView ||
-                        control.GetVisualAncestors().Any(x=>x is Stm32OfficialPackageView or Stm32OfficialClockView or ScrollBar))continue;
-                    if(control is Button or ComboBox or ListBox or CheckBox or ToggleSwitch or NumericUpDown ||
-                        control is TextBox {IsReadOnly:false})
+                    if(!kongjian.IsEnabled || kongjian is Stm32OfficialPackageView or Stm32OfficialClockView ||
+                        kongjian.GetVisualAncestors().Any(x=>x is Stm32OfficialPackageView or Stm32OfficialClockView or ScrollBar))continue;
+                    if(kongjian is Button or ComboBox or ListBox or CheckBox or ToggleSwitch or NumericUpDown ||
+                        kongjian is TextBox {IsReadOnly:false})
                     {
-                        control.IsEnabled=false;
-                        _temporarilyDisabledEditors.Add(control);
+                        kongjian.IsEnabled=false;
+                        _temporarilyDisabledEditors.Add(kongjian);
                     }
                 }
             }
@@ -551,7 +551,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     private Task MessageAsync(string title, string message) =>
         WorkspaceDialogs.MessageAsync(this,title,message);
 
-    private static string BuildErrorText(IReadOnlyList<string> errors, string log)
+    private static string gjcwwb(IReadOnlyList<string> errors, string log)
     {
         var sb = new StringBuilder();
         foreach (var e in errors.Take(20)) sb.AppendLine("• " + e);
@@ -568,16 +568,16 @@ internal sealed partial class Stm32OfficialWindow : Window
 
     private static Button MakeButton(string label, Func<Task> action, bool accent = false)
     {
-        var button = new Button
+        var anniu = new Button
         {
             Content = label, Padding = new Thickness(12, 6), CornerRadius = new CornerRadius(7),
             Background = accent ? Ui.Accent : Ui.Subtle, Foreground = accent ? Brushes.White : Ui.Ink,
             BorderThickness = new Thickness(0), FontSize = 13
         };
-        button.Click += async (_, _) =>
+        anniu.Click += async (_, _) =>
         {
-            var root=TopLevel.GetTopLevel(button) as Window;
-            var shell=root as Stm32OfficialWindow ?? root?.Owner as Stm32OfficialWindow;
+            var gen=TopLevel.GetTopLevel(anniu) as Window;
+            var shell=gen as Stm32OfficialWindow ?? gen?.Owner as Stm32OfficialWindow;
             if(shell?.busy==true && label!="取消操作")return;
             try { await action(); }
             catch (OperationCanceledException) { shell?.SetStatus(label+"已取消。"); }
@@ -592,7 +592,7 @@ internal sealed partial class Stm32OfficialWindow : Window
                 }
             }
         };
-        return button;
+        return anniu;
     }
 
     private static TextBlock Text(string text, bool heading = false) => new()
@@ -617,8 +617,8 @@ internal sealed partial class Stm32OfficialWindow : Window
 
     private static StackPanel Stack(params Control[] controls)
     {
-        var panel = new StackPanel { Spacing = 8 };
-        foreach (var c in controls) panel.Children.Add(c);
-        return panel;
+        var mianban = new StackPanel { Spacing = 8 };
+        foreach (var c in controls) mianban.Children.Add(c);
+        return mianban;
     }
 }

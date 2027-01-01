@@ -47,7 +47,7 @@ internal sealed class WelcomePage : UserControl
             FontSize = 13.5, Foreground = Ui.Muted, MaxWidth = 640,
             HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap
         });
-        var actions = new StackPanel
+        var caozuoJi = new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 8, 0, 0)
@@ -58,29 +58,29 @@ internal sealed class WelcomePage : UserControl
             Padding = new Thickness(24, 10), CornerRadius = new CornerRadius(9), FontSize = 14, FontWeight = FontWeight.SemiBold
         };
         create.Click += (_, _) => NewRequested?.Invoke();
-        actions.Children.Add(create);
+        caozuoJi.Children.Add(create);
         var open = new Button
         {
             Content = "打开 ESP32 工程", Background = Ui.Panel, BorderBrush = Ui.Edge, BorderThickness = new Thickness(1),
             Foreground = Ui.Ink, Padding = new Thickness(24, 10), CornerRadius = new CornerRadius(9), FontSize = 14
         };
         open.Click += (_, _) => OpenRequested?.Invoke();
-        actions.Children.Add(open);
+        caozuoJi.Children.Add(open);
         var import = new Button
         {
             Content = "从嘉立创EDA导入", Background = Brush.Parse("#EAF6FA"), BorderBrush = Ui.Accent, BorderThickness = new Thickness(1),
             Foreground = Ui.Accent, Padding = new Thickness(20, 10), CornerRadius = new CornerRadius(9), FontSize = 14, FontWeight = FontWeight.SemiBold
         };
         import.Click += (_, _) => ImportRequested?.Invoke();
-        actions.Children.Add(import);
+        caozuoJi.Children.Add(import);
         var stm32 = new Button
         {
             Content = "新建 STM32 工程", Background = Ui.Panel, BorderBrush = Ui.Edge, BorderThickness = new Thickness(1),
             Foreground = Ui.Ink, Padding = new Thickness(20, 10), CornerRadius = new CornerRadius(9), FontSize = 14, FontWeight = FontWeight.SemiBold
         };
         stm32.Click += (_, _) => NewStm32Requested?.Invoke();
-        actions.Children.Add(stm32);
-        stack.Children.Add(actions);
+        caozuoJi.Children.Add(stm32);
+        stack.Children.Add(caozuoJi);
         stack.Children.Add(new TextBlock
         {
             Text = "从嘉立创EDA导入需要专业版中已安装并启用 ESP32CubeMX Connector 扩展；也可以直接打开已保存的 .espmx 工程文件", Foreground = Ui.Muted, FontSize = 11.5,
@@ -101,7 +101,7 @@ internal sealed class WelcomePage : UserControl
         openStm32.Click += (_, _) => OpenStm32Requested?.Invoke();
         stack.Children.Add(openStm32);
         var features = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0) };
-        foreach (string text in new[]
+        foreach (string wenben in new[]
         {
             $"{ChipCatalog.All.Count} 个 ESP32 目标",
             $"{PackageCatalog.All.Count(package => !package.IsModule)} 种芯片封装",
@@ -114,7 +114,7 @@ internal sealed class WelcomePage : UserControl
             {
                 Background = Ui.Subtle, BorderBrush = Ui.Edge, BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8), Padding = new Thickness(11, 6), Margin = new Thickness(4),
-                Child = new TextBlock { Text = text, FontSize = 11.5, Foreground = Ui.Muted }
+                Child = new TextBlock { Text = wenben, FontSize = 11.5, Foreground = Ui.Muted }
             });
         }
         stack.Children.Add(features);

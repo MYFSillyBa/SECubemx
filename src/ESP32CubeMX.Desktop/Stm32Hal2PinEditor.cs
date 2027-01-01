@@ -77,22 +77,22 @@ internal sealed partial class Stm32Hal2DeviceWindow
         var keep=new Button{Content="继续编辑"};keep.Click+=(_,_)=>unsaved.IsVisible=false;
         unsaved.Children.Add(Text("有未保存的修改。"));unsaved.Children.Add(discard);unsaved.Children.Add(keep);
         Closing+=(_,args)=>{if(dirty&&!closingAccepted){args.Cancel=true;unsaved.IsVisible=true;}};
-        var controls=new StackPanel{Orientation=Orientation.Horizontal,Spacing=5,Children={unsaved,close}};
-        var grid=new Grid{ColumnDefinitions=new("*,Auto")};
-        grid.Children.Add(statusNote);Grid.SetColumn(controls,1);grid.Children.Add(controls);
+        var kongjianJi=new StackPanel{Orientation=Orientation.Horizontal,Spacing=5,Children={unsaved,close}};
+        var wangge=new Grid{ColumnDefinitions=new("*,Auto")};
+        wangge.Children.Add(statusNote);Grid.SetColumn(kongjianJi,1);wangge.Children.Add(kongjianJi);
         var browse=new Button{Content="选择父目录…"};
         browse.Click+=async(_,_)=>{
             try{var dirs=await StorageProvider.OpenFolderPickerAsync(new(){Title="选择 CMake 工程的上级目录"});
-              if(dirs.FirstOrDefault()?.TryGetLocalPath() is {} parent)exportPath.Text=Path.Combine(parent,config!.OrderCode+"-CMake");}
+              if(dirs.FirstOrDefault()?.TryGetLocalPath() is {} fuji)exportPath.Text=Path.Combine(fuji,config!.OrderCode+"-CMake");}
             catch(Exception ex){statusNote.Text="无法选择目录："+ex.Message;}
         };
         var submit=Id(new Button{Content="生成到此目录"},"Hal2GenerateSubmit");
         submit.Click+=async(_,_)=>await GenerateAsync();
         var cancel=new Button{Content="取消"};cancel.Click+=(_,_)=>exportPanel.IsVisible=false;
-        var row=new Grid{ColumnDefinitions=new("*,Auto,Auto,Auto"),ColumnSpacing=5};
-        foreach(var (ctl,col) in new (Control,int)[]{(exportPath,0),(browse,1),(submit,2),(cancel,3)}){Grid.SetColumn(ctl,col);row.Children.Add(ctl);}
+        var hang=new Grid{ColumnDefinitions=new("*,Auto,Auto,Auto"),ColumnSpacing=5};
+        foreach(var (ctl,col) in new (Control,int)[]{(exportPath,0),(browse,1),(submit,2),(cancel,3)}){Grid.SetColumn(ctl,col);hang.Children.Add(ctl);}
         exportPanel.Children.Add(Text("将当前 GPIO 配置生成为新的 CMake 工程。目标目录须尚不存在。"));
-        exportPanel.Children.Add(row);return new StackPanel{Spacing=5,Children={exportPanel,grid}};
+        exportPanel.Children.Add(hang);return new StackPanel{Spacing=5,Children={exportPanel,wangge}};
     }
 
     private async Task GenerateAsync()
@@ -101,10 +101,10 @@ internal sealed partial class Stm32Hal2DeviceWindow
         saving=true;UpdateToolbar();
         try
         {
-            string? target=exportPath.Text?.Trim();
-            if(string.IsNullOrWhiteSpace(target)||!Path.IsPathFullyQualified(target))throw new InvalidDataException("请填写完整的新工程目录路径。");
+            string? mubiao=exportPath.Text?.Trim();
+            if(string.IsNullOrWhiteSpace(mubiao)||!Path.IsPathFullyQualified(mubiao))throw new InvalidDataException("请填写完整的新工程目录路径。");
             exportPanel.IsEnabled=false;
-            await Task.Run(()=>Stm32Hal2ProjectGenerator.Generate(config,target));exportPanel.IsVisible=false;statusNote.Text="工程已生成："+target;
+            await Task.Run(()=>Stm32Hal2ProjectGenerator.Generate(config,mubiao));exportPanel.IsVisible=false;statusNote.Text="工程已生成："+mubiao;
         }
         catch(Exception ex){statusNote.Text="未能生成工程："+ex.Message;}
         finally{exportPanel.IsEnabled=true;saving=false;UpdateToolbar();}
@@ -114,13 +114,13 @@ internal sealed partial class Stm32Hal2DeviceWindow
         if(config is null||saving)return;saving=true;UpdateToolbar();
         try
         {
-            string? path=!saveAsCopy&&ProjectFileTypes.HasExtension(projectPath,ProjectFileTypes.Stm32)?projectPath:null;
-            if(path is null)
+            string? lujing=!saveAsCopy&&ProjectFileTypes.HasExtension(projectPath,ProjectFileTypes.Stm32)?projectPath:null;
+            if(lujing is null)
             {
-                path=await new Stm32SaveFormatDialog(config.OrderCode,projectPath,Stm32SaveFormatDialog.NewDeviceReason).ShowDialog<string?>(this);
+                lujing=await new Stm32SaveFormatDialog(config.OrderCode,projectPath,Stm32SaveFormatDialog.NewDeviceReason).ShowDialog<string?>(this);
             }
-            if(path is null)return;
-            config.Save(path);projectPath=path;dirty=false;unsaved.IsVisible=false;statusNote.Text="工程已保存："+path;
+            if(lujing is null)return;
+            config.Save(lujing);projectPath=lujing;dirty=false;unsaved.IsVisible=false;statusNote.Text="工程已保存："+lujing;
         }
         catch(Exception ex){statusNote.Text="保存失败，修改仍在当前窗口："+ex.Message;}
         finally{saving=false;UpdateToolbar();}
@@ -142,24 +142,24 @@ internal sealed partial class Stm32Hal2DeviceWindow
     private void RenderPinEditor(StackPanel panel,string position)
     {
         if(config is null){panel.Children.Add(Text("浏览模式。要配置此引脚，请选择完整型号并点击“配置引脚”。"));return;}
-        var current=config.Routes.FirstOrDefault(r=>r.Position==position);
-        panel.Children.Add(Id(Text(current is null?"当前：未分配":"当前："+RouteText(current),true),"Hal2CurrentRoute"));
-        IReadOnlyList<Stm32Hal2Route> candidates;
-        try{candidates=config.Candidates(position);}catch(Exception ex){panel.Children.Add(Text("此焊盘不能编辑："+ex.Message));return;}
-        if(candidates.Count>0)
+        var dangqianZhi=config.Routes.FirstOrDefault(r=>r.Position==position);
+        panel.Children.Add(Id(Text(dangqianZhi is null?"当前：未分配":"当前："+RouteText(dangqianZhi),true),"Hal2CurrentRoute"));
+        IReadOnlyList<Stm32Hal2Route> houxuanJi;
+        try{houxuanJi=config.Candidates(position);}catch(Exception ex){panel.Children.Add(Text("此焊盘不能编辑："+ex.Message));return;}
+        if(houxuanJi.Count>0)
         {
-            var options=Id(new ComboBox{ItemsSource=candidates,SelectedItem=current,PlaceholderText="选择引脚功能",
+            var xuanxiang=Id(new ComboBox{ItemsSource=houxuanJi,SelectedItem=dangqianZhi,PlaceholderText="选择引脚功能",
                 HorizontalAlignment=HorizontalAlignment.Stretch,ItemTemplate=new FuncDataTemplate<Stm32Hal2Route>((r,_)=>Text(r is null?"":RouteText(r)))},"Hal2RouteOptions");
-            panel.Children.Add(options);
+            panel.Children.Add(xuanxiang);
             var assign=Id(new Button{Content="应用引脚功能",IsEnabled=false},"Hal2ApplyRoute");
-            options.SelectionChanged+=(_,_)=>assign.IsEnabled=options.SelectedItem is Stm32Hal2Route r&&r!=current;
-            assign.Click+=(_,_)=>{if(options.SelectedItem is Stm32Hal2Route r)Change(()=>{config.Assign(r);return true;},RouteText(r));};
+            xuanxiang.SelectionChanged+=(_,_)=>assign.IsEnabled=xuanxiang.SelectedItem is Stm32Hal2Route r&&r!=dangqianZhi;
+            assign.Click+=(_,_)=>{if(xuanxiang.SelectedItem is Stm32Hal2Route r)Change(()=>{config.Assign(r);return true;},RouteText(r));};
             panel.Children.Add(assign);
         }
         else panel.Children.Add(Text("此焊盘没有已验证可分配的功能（可能为电源、调试、共享或受限制的引脚）。"));
-        if(current!=null)
+        if(dangqianZhi!=null)
         {
-            if(current.Signal=="GPIO"&&config.SupportsGpioSettings(position))RenderGpioEditor(panel,position);
+            if(dangqianZhi.Signal=="GPIO"&&config.SupportsGpioSettings(position))RenderGpioEditor(panel,position);
             var clear=Id(new Button{Content="取消该脚分配"},"Hal2RemoveRoute");
             clear.Click+=(_,_)=>Change(()=>config.Remove(position),"已取消分配。");panel.Children.Add(clear);
         }

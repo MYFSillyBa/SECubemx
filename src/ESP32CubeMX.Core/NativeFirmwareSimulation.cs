@@ -10,34 +10,34 @@ public static class NativeFirmwareSimulation
     public static void Export(ProjectConfig project,string directory)
     {
         var program=project.Firmware??throw new InvalidOperationException("没有业务程序。");
-        var errors=BoardSupport.Validate(project).Concat(FirmwareProgramRules.Validate(project)).Where(d=>d.Severity=="错误").ToArray();
-        if(errors.Length>0)throw new InvalidOperationException(string.Join("\n",errors.Select(d=>d.Message)));
-        var model=FirmwareSimulation.Run(project);
-        if(model.Scenarios.Any(s=>s.Detail.Contains("超过限额")))throw new InvalidOperationException("仿真场景超过执行限额。");
+        var cuowuJi=BoardSupport.Validate(project).Concat(FirmwareProgramRules.Validate(project)).Where(d=>d.Severity=="错误").ToArray();
+        if(cuowuJi.Length>0)throw new InvalidOperationException(string.Join("\n",cuowuJi.Select(d=>d.Message)));
+        var moxing=FirmwareSimulation.Run(project);
+        if(moxing.Scenarios.Any(s=>s.Detail.Contains("超过限额")))throw new InvalidOperationException("仿真场景超过执行限额。");
         directory=Path.GetFullPath(directory);Directory.CreateDirectory(directory);
         if(Directory.EnumerateFileSystemEntries(directory).Any())throw new IOException("请为 C 仿真选择空目录。");
         var portable=PortableFirmwareGenerator.RenderPortable(project);
         // The native executable only contains deterministic generated logic, never the model-authored C extension.
-        foreach(string file in new[]{"mx_logic_port.h","mx_logic.c"})
-            ProjectStore.WriteAtomically(Path.Combine(directory,file),"/* ESP32CubeMX virtual-device test / 虚拟器件测试 */\n"+portable[file]);
+        foreach(string wenjian in new[]{"mx_logic_port.h","mx_logic.c"})
+            ProjectStore.WriteAtomically(Path.Combine(directory,wenjian),"/* ESP32CubeMX virtual-device test / 虚拟器件测试 */\n"+portable[wenjian]);
         ProjectStore.WriteAtomically(Path.Combine(directory,"mx_virtual_test.c"),RenderHarness(project,program));
         ProjectStore.WriteAtomically(Path.Combine(directory,"README.md"),"# 软件侧 C 仿真\n\n使用本机 C 编译器构建 mx_logic.c 与 mx_virtual_test.c。示例：gcc -std=c11 -O2 mx_logic.c mx_virtual_test.c -o mx_virtual_test.exe。执行程序并检查退出码、PASS/FAIL 日志。C 扩展用空钩子代替；任务预算与截止时间由 C# 仿真报告独立检查。");
     }
 
     private static string RenderHarness(ProjectConfig project,FirmwareProgram program)
     {
-        int count=project.BoardDevices.Count,registerCount=program.Registers.Count;
+        int shuliang=project.BoardDevices.Count,registerCount=program.Registers.Count;
         int DeviceKind(string kind)=>kind switch{"LED"=>1,"Button"=>2,"Analog"=>3,"Mux4051"=>4,"I2CRegister"=>5,"SPI"=>6,"UART"=>7,_=>0};
         string Num(int n)=>n==int.MinValue?"INT32_MIN":n.ToString(System.Globalization.CultureInfo.InvariantCulture);
         int Fault(string fault)=>fault switch{"Nack"=>-1,"Timeout"=>-2,"Busy"=>-3,"Corrupt"=>1,_=>0};
         var c=new StringBuilder("#include \"mx_logic_port.h\"\n#include <stdio.h>\n#include <string.h>\n#include <inttypes.h>\n#include <limits.h>\n");
-        c.AppendLine($"static int32_t device_value[{Math.Max(1,count)}], reg_value[{Math.Max(1,registerCount)}];");
-        c.AppendLine($"static int device_fault[{Math.Max(1,count)}], reg_fault[{Math.Max(1,registerCount)}];");
-        c.AppendLine("static const int kinds[] = {"+(count==0?"0":string.Join(",",project.BoardDevices.Select(d=>DeviceKind(d.Kind))))+"};");
+        c.AppendLine($"static int32_t device_value[{Math.Max(1,shuliang)}], reg_value[{Math.Max(1,registerCount)}];");
+        c.AppendLine($"static int device_fault[{Math.Max(1,shuliang)}], reg_fault[{Math.Max(1,registerCount)}];");
+        c.AppendLine("static const int kinds[] = {"+(shuliang==0?"0":string.Join(",",project.BoardDevices.Select(d=>DeviceKind(d.Kind))))+"};");
         c.AppendLine($$"""
             int mx_port_read(int device,int reg,int32_t *value)
             {
-                if(device<0||device>={{count}}||!value)return -3;
+                if(device<0||device>={{shuliang}}||!value)return -3;
                 const mx_logic_register_t *r=mx_logic_register(reg,device,false);
                 if(reg>=0&&!r)return -3;
                 if(kinds[device]==1||kinds[device]==5&&reg<0)return -3;
@@ -49,7 +49,7 @@ public static class NativeFirmwareSimulation
             }
             int mx_port_write(int device,int reg,int32_t value)
             {
-                if(device<0||device>={{count}})return -3;
+                if(device<0||device>={{shuliang}})return -3;
                 const mx_logic_register_t *r=mx_logic_register(reg,device,true);
                 if(reg>=0&&!r)return -3;
                 if(kinds[device]==2||kinds[device]==3||kinds[device]==5&&reg<0)return -3;
@@ -69,14 +69,14 @@ public static class NativeFirmwareSimulation
         foreach(var scenario in program.Scenarios)
         {
             c.AppendLine($"static void test_{scenario.Name}(void)\n{{\n    memset(device_value,0,sizeof(device_value)); memset(reg_value,0,sizeof(reg_value)); memset(device_fault,0,sizeof(device_fault)); memset(reg_fault,0,sizeof(reg_fault)); mx_logic_reset();");
-            foreach(var device in project.BoardDevices.Where(d=>d.Kind=="LED"&&d.Pins.TryGetValue("Signal",out int pin)&&project.Pins.First(p=>p.Pin==pin).InitialHigh!=d.ActiveLow))
-                c.AppendLine($"    device_value[MX_DEVICE_{device.Name}]=1;");
+            foreach(var qijian in project.BoardDevices.Where(d=>d.Kind=="LED"&&d.Pins.TryGetValue("Signal",out int yinjiao)&&project.Pins.First(p=>p.Pin==yinjiao).InitialHigh!=d.ActiveLow))
+                c.AppendLine($"    device_value[MX_DEVICE_{qijian.Name}]=1;");
             foreach(var reg in program.Registers)c.AppendLine($"    reg_value[MX_REG_{reg.Name}]={Num(reg.ResetValue)};");
             c.AppendLine($"    for(uint32_t t=0;t<={scenario.DurationMs}u;++t){{");
             foreach(var stimulus in scenario.Stimuli)
             {
-                string target=stimulus.Register.Length>0?"reg":"device",index=stimulus.Register.Length>0?"MX_REG_"+stimulus.Register:"MX_DEVICE_"+stimulus.Device;
-                c.AppendLine($"        if(t=={stimulus.AtMs}u){{ {target}_value[{index}]={Num(stimulus.Value)}; {target}_fault[{index}]={Fault(stimulus.Fault)}; }}");
+                string mubiao=stimulus.Register.Length>0?"reg":"device",suoyin=stimulus.Register.Length>0?"MX_REG_"+stimulus.Register:"MX_DEVICE_"+stimulus.Device;
+                c.AppendLine($"        if(t=={stimulus.AtMs}u){{ {mubiao}_value[{suoyin}]={Num(stimulus.Value)}; {mubiao}_fault[{suoyin}]={Fault(stimulus.Fault)}; }}");
             }
             c.AppendLine("        mx_logic_poll(t);");
             foreach(var assertion in scenario.Assertions.Where(a=>a.Kind is "Variable" or "Device"))
@@ -106,10 +106,10 @@ public static class NativeFirmwareSimulation
         var build=await FirmwareVerification.RunProcessAsync(compiler,args,dir,progress,token);
         int assertions=project.Firmware!.Scenarios.Sum(s=>s.Assertions.Count(a=>a.Kind is "Variable" or "Device"));
         int skipped=project.Firmware.Scenarios.Sum(s=>s.Assertions.Count)-assertions;
-        bool extension=project.Firmware.ExtensionCode.Length>0;
-        if(build.ExitCode!=0||!File.Exists(executable))return new(false,false,assertions,skipped,extension,dir,build.Output+build.Error);
-        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        var result=await FirmwareVerification.RunProcessAsync(executable,[],dir,progress,timeout.Token);
-        return new(true,assertions>0&&result.ExitCode==0,assertions,skipped,extension,dir,result.Output+result.Error);
+        bool kuozhanMing=project.Firmware.ExtensionCode.Length>0;
+        if(build.ExitCode!=0||!File.Exists(executable))return new(false,false,assertions,skipped,kuozhanMing,dir,build.Output+build.Error);
+        using var chaoshiShijian=CancellationTokenSource.CreateLinkedTokenSource(token);chaoshiShijian.CancelAfter(TimeSpan.FromSeconds(30));
+        var jieguo=await FirmwareVerification.RunProcessAsync(executable,[],dir,progress,chaoshiShijian.Token);
+        return new(true,assertions>0&&jieguo.ExitCode==0,assertions,skipped,kuozhanMing,dir,jieguo.Output+jieguo.Error);
     }
 }

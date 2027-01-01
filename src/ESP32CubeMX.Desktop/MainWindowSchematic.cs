@@ -12,8 +12,8 @@ public sealed partial class MainWindow
     {
         if (schematicSyncRunning) return;
         if (hasProject && IsDirty && !await ConfirmAsync("从嘉立创EDA导入", "当前工程有未保存的修改。导入将新建工程，是否继续？")) return;
-        SchematicSnapshot? snapshot = await ReceiveSchematicSnapshotAsync();
-        if (snapshot is not null) await ShowFirstImportAsync(snapshot);
+        SchematicSnapshot? kuaizhao = await ReceiveSchematicSnapshotAsync();
+        if (kuaizhao is not null) await ShowFirstImportAsync(kuaizhao);
     }
 
     private async Task UpdateFromEasyEdaAsync()
@@ -25,35 +25,35 @@ public sealed partial class MainWindow
             return;
         }
         if(!ClockDraftAllowsReplacement("同步原理图"))return;
-        SchematicSyncState state = project.SchematicSync;
-        SchematicSnapshot? snapshot = await ReceiveSchematicSnapshotAsync();
-        if (snapshot is null) return;
-        if (!SchematicSyncPlanner.SourceMatches(state,snapshot))
+        SchematicSyncState zhuangtai = project.SchematicSync;
+        SchematicSnapshot? kuaizhao = await ReceiveSchematicSnapshotAsync();
+        if (kuaizhao is null) return;
+        if (!SchematicSyncPlanner.SourceMatches(zhuangtai,kuaizhao))
         {
             await ConfirmAsync("嘉立创EDA原理图不匹配", "当前原理图与上次同步的工程或图纸来源不同。\n请打开上次关联的原理图后重试。");
             return;
         }
-        SchematicRecognitionResult candidates = SchematicRecognizer.Recognize(snapshot);
-        SchematicControllerCandidate? controller = candidates.Controllers.FirstOrDefault(c =>
-            c.Reference.Equals(state.ControllerRef,StringComparison.OrdinalIgnoreCase)&&c.Target==state.Target&&SchematicSyncPlanner.CompatiblePackage(state.PackageId,c.PackageId));
+        SchematicRecognitionResult houxuanJi = SchematicRecognizer.Recognize(kuaizhao);
+        SchematicControllerCandidate? controller = houxuanJi.Controllers.FirstOrDefault(c =>
+            c.Reference.Equals(zhuangtai.ControllerRef,StringComparison.OrdinalIgnoreCase)&&c.Target==zhuangtai.Target&&SchematicSyncPlanner.CompatiblePackage(zhuangtai.PackageId,c.PackageId));
         if (controller is null)
         {
-            await ConfirmAsync("主控资料已变化", $"未在最新原理图中找到上次选择的主控 {state.ControllerRef}（{state.Target} / {state.PackageId}）。\n请确认主控型号和封装没有改动，或从欢迎页重新导入。");
+            await ConfirmAsync("主控资料已变化", $"未在最新原理图中找到上次选择的主控 {zhuangtai.ControllerRef}（{zhuangtai.Target} / {zhuangtai.PackageId}）。\n请确认主控型号和封装没有改动，或从欢迎页重新导入。");
             return;
         }
-        SchematicRecognitionResult recognition = SchematicRecognizer.Recognize(snapshot, controller);
+        SchematicRecognitionResult recognition = SchematicRecognizer.Recognize(kuaizhao, controller);
         SchematicUpdatePlan plan = SchematicSyncPlanner.PlanUpdate(project, recognition);
         if (plan.Changes.Count == 0&&!recognition.Proposals.Any(p=>p.IsPin&&p.Confidence!=SchematicConfidence.Confirmed))
         {
             SetStatus("从嘉立创读取成功，没有需要应用的配置变化。");
             return;
         }
-        string expected=SerializeProject();
-        var dialog = new SchematicImportWindow(snapshot,recognition,plan,project,project.SdkPath);
-        if (await dialog.ShowDialog<bool>(this) != true) return;
+        string yuqiZhi=SerializeProject();
+        var duihuakuang = new SchematicImportWindow(kuaizhao,recognition,plan,project,project.SdkPath);
+        if (await duihuakuang.ShowDialog<bool>(this) != true) return;
         if(!ClockDraftAllowsReplacement("同步原理图"))return;
-        if(SerializeProject()!=expected){await ConfirmAsync("工程已修改","收到原理图后，当前工程又发生了修改，请重新同步。");return;}
-        ProjectConfig next = SchematicSyncPlanner.ApplyUpdate(project,dialog.FinalPlan??plan,dialog.SelectedChangeIds);
+        if(SerializeProject()!=yuqiZhi){await ConfirmAsync("工程已修改","收到原理图后，当前工程又发生了修改，请重新同步。");return;}
+        ProjectConfig next = SchematicSyncPlanner.ApplyUpdate(project,duihuakuang.FinalPlan??plan,duihuakuang.SelectedChangeIds);
         HashSet<string> previousErrors = ConfigValidator.Validate(project).Where(d => d.Severity == "错误").Select(d => d.Message).ToHashSet();
         Diagnostic[] newErrors = ConfigValidator.Validate(next).Where(d => d.Severity == "错误" && !previousErrors.Contains(d.Message)).ToArray();
         if (newErrors.Length > 0)
@@ -71,16 +71,16 @@ public sealed partial class MainWindow
     {
         if (schematicSyncRunning) return;
         if (hasProject && IsDirty && !await ConfirmAsync("导入原理图快照", "当前工程有未保存的修改。导入将新建工程，是否继续？")) return;
-        var files = await StorageProvider.OpenFilePickerAsync(new()
+        var wenjianJi = await StorageProvider.OpenFilePickerAsync(new()
         {
             Title = "导入原理图快照 JSON",
             FileTypeFilter = [new("原理图快照 JSON") { Patterns = ["*.json"] }]
         });
-        if (files.FirstOrDefault()?.TryGetLocalPath() is not string path) return;
-        SchematicSnapshot snapshot;
-        try { snapshot = SchematicSnapshotReader.Parse(await File.ReadAllTextAsync(path)); }
-        catch (Exception error) { await ConfirmAsync("无法读取原理图快照", error.Message); return; }
-        await ShowFirstImportAsync(snapshot);
+        if (wenjianJi.FirstOrDefault()?.TryGetLocalPath() is not string lujing) return;
+        SchematicSnapshot kuaizhao;
+        try { kuaizhao = SchematicSnapshotReader.Parse(await File.ReadAllTextAsync(lujing)); }
+        catch (Exception cuowu) { await ConfirmAsync("无法读取原理图快照", cuowu.Message); return; }
+        await ShowFirstImportAsync(kuaizhao);
     }
 
     private async Task<SchematicSnapshot?> ReceiveSchematicSnapshotAsync()
@@ -90,31 +90,31 @@ public sealed partial class MainWindow
         try
         {
             using CancellationTokenSource cancellation = new();
-            SchematicConnectorServer server;
-            try { server = SchematicConnectorServer.Start(cancellation.Token); }
+            SchematicConnectorServer fuwuqi;
+            try { fuwuqi = SchematicConnectorServer.Start(cancellation.Token); }
             catch (Exception error)
             {
                 await ConfirmAsync("无法打开本机连接", error.Message);
                 return null;
             }
-            await using (server)
+            await using (fuwuqi)
             {
-                Task<string> snapshotTask = server.WaitForSnapshotAsync(cancellation.Token);
-                var wait = new SchematicWaitWindow(server.Port);
+                Task<string> snapshotTask = fuwuqi.WaitForSnapshotAsync(cancellation.Token);
+                var wait = new SchematicWaitWindow(fuwuqi.Port);
                 Task<bool> dialogTask = wait.ShowDialog<bool>(this);
                 Task completed = await Task.WhenAny(snapshotTask, dialogTask);
                 if (completed == snapshotTask)
                 {
                     wait.Close();
-                    string json;
-                    try { json = await snapshotTask; }
+                    string jsonShuju;
+                    try { jsonShuju = await snapshotTask; }
                     catch (Exception error)
                     {
                         await ConfirmAsync("无法读取原理图", error.Message);
                         return null;
                     }
                     try { await dialogTask; } catch { }
-                    try { return SchematicSnapshotReader.Parse(json); }
+                    try { return SchematicSnapshotReader.Parse(jsonShuju); }
                     catch (Exception error)
                     {
                         await ConfirmAsync("原理图快照无效", error.Message);
@@ -138,12 +138,12 @@ public sealed partial class MainWindow
             return;
         }
         string preferred=hasProject?project.SdkPath:SdkRunner.Discover()??"";
-        var dialog = new SchematicImportWindow(snapshot,recognition,sdkPath:preferred);
-        if (await dialog.ShowDialog<bool>(this) != true || dialog.FinalRecognition?.SelectedController is null) return;
-        string target=dialog.FinalRecognition.SelectedController.Target;
-        string sdk=IdfVersionSupport.SupportsTarget(SdkRunner.ReadVersion(preferred),target)?preferred:
-            SdkRunner.DiscoverAll().FirstOrDefault(s=>IdfVersionSupport.SupportsTarget(s.Version,target))?.Path??"";
-        ProjectConfig imported = SchematicSyncPlanner.CreateProject(dialog.FinalRecognition, dialog.SelectedProposals, sdk);
+        var duihuakuang = new SchematicImportWindow(snapshot,recognition,sdkPath:preferred);
+        if (await duihuakuang.ShowDialog<bool>(this) != true || duihuakuang.FinalRecognition?.SelectedController is null) return;
+        string mubiao=duihuakuang.FinalRecognition.SelectedController.Target;
+        string sdk=IdfVersionSupport.SupportsTarget(SdkRunner.ReadVersion(preferred),mubiao)?preferred:
+            SdkRunner.DiscoverAll().FirstOrDefault(s=>IdfVersionSupport.SupportsTarget(s.Version,mubiao))?.Path??"";
+        ProjectConfig imported = SchematicSyncPlanner.CreateProject(duihuakuang.FinalRecognition, duihuakuang.SelectedProposals, sdk);
         StartProjectConfig(imported);
         SetStatus("已从嘉立创EDA导入 · 请检查配置后保存工程");
     }

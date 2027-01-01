@@ -63,12 +63,12 @@ public static class EspIdfInstaller
 
     public static string NormalizeVersion(string? version)
     {
-        string value = (version ?? "").Trim();
-        if (value.Length == 0) throw new ArgumentException("ESP-IDF 版本不能为空。");
-        if (char.IsDigit(value[0])) value = "v" + value;
-        if (!Regex.IsMatch(value, @"^(v\d+\.\d+(\.\d+)?(-[A-Za-z0-9]+)?|release/v\d+\.\d+|master|latest)$"))
+        string zhi = (version ?? "").Trim();
+        if (zhi.Length == 0) throw new ArgumentException("ESP-IDF 版本不能为空。");
+        if (char.IsDigit(zhi[0])) zhi = "v" + zhi;
+        if (!Regex.IsMatch(zhi, @"^(v\d+\.\d+(\.\d+)?(-[A-Za-z0-9]+)?|release/v\d+\.\d+|master|latest)$"))
             throw new ArgumentException("ESP-IDF 版本格式无效。");
-        return value;
+        return zhi;
     }
 
     public static bool IsCompatibleVersion(string version) => IdfVersionSupport.IsSupported(version);
@@ -93,7 +93,7 @@ public static class EspIdfInstaller
         string tools = ToolsDirectory(basePath);
         string downloads = Path.Combine(basePath, "dist");
         string idf = ExpectedIdfPath(basePath, version);
-        var lines = new List<string>
+        var duohangWenben = new List<string>
         {
             $"path = \"{Slash(basePath)}\"",
             $"idf_path = \"{Slash(idf)}\"",
@@ -110,7 +110,7 @@ public static class EspIdfInstaller
             $"idf_mirror = \"{Slash(source.IdfMirror)}\"",
             $"pypi_mirror = \"{Slash(source.PypiMirror)}\""
         };
-        return string.Join('\n', lines) + "\n";
+        return string.Join('\n', duohangWenben) + "\n";
     }
 
     public static bool VerifyEimCli(string path)
@@ -118,8 +118,8 @@ public static class EspIdfInstaller
         try
         {
             if (!File.Exists(path) || new FileInfo(path).Length != EimCliSize) return false;
-            using var stream = File.OpenRead(path);
-            return Convert.ToHexString(SHA256.HashData(stream)).Equals(EimCliSha256, StringComparison.OrdinalIgnoreCase);
+            using var shujuliu = File.OpenRead(path);
+            return Convert.ToHexString(SHA256.HashData(shujuliu)).Equals(EimCliSha256, StringComparison.OrdinalIgnoreCase);
         }
         catch (IOException) { return false; }
         catch (UnauthorizedAccessException) { return false; }
@@ -132,29 +132,29 @@ public static class EspIdfInstaller
             progress?.Report(EimCliSize);
             return;
         }
-        string? directory = Path.GetDirectoryName(destination);
-        if (directory is not null) Directory.CreateDirectory(directory);
+        string? mulu = Path.GetDirectoryName(destination);
+        if (mulu is not null) Directory.CreateDirectory(mulu);
         string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".part";
         try
         {
-            using var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("ESP32CubeMX/0.2");
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromMinutes(15));
-            using var response = await client.GetAsync(new Uri(source.EimCliUrl), HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-            response.EnsureSuccessStatusCode();
-            await using (var input = await response.Content.ReadAsStreamAsync(timeout.Token))
-            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
+            using var kehuduan = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+            kehuduan.DefaultRequestHeaders.UserAgent.ParseAdd("ESP32CubeMX/0.2");
+            using var chaoshiShijian = CancellationTokenSource.CreateLinkedTokenSource(token);
+            chaoshiShijian.CancelAfter(TimeSpan.FromMinutes(15));
+            using var xiangying = await kehuduan.GetAsync(new Uri(source.EimCliUrl), HttpCompletionOption.ResponseHeadersRead, chaoshiShijian.Token);
+            xiangying.EnsureSuccessStatusCode();
+            await using (var shuru = await xiangying.Content.ReadAsStreamAsync(chaoshiShijian.Token))
+            await using (var shuchu = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
             {
-                byte[] buffer = new byte[65536];
-                long total = 0;
+                byte[] huanchongqu = new byte[65536];
+                long zongliang = 0;
                 while (true)
                 {
-                    int read = await input.ReadAsync(buffer, timeout.Token);
+                    int read = await shuru.ReadAsync(huanchongqu, chaoshiShijian.Token);
                     if (read == 0) break;
-                    total += read;
-                    await output.WriteAsync(buffer.AsMemory(0, read), timeout.Token);
-                    progress?.Report(total);
+                    zongliang += read;
+                    await shuchu.WriteAsync(huanchongqu.AsMemory(0, read), chaoshiShijian.Token);
+                    progress?.Report(zongliang);
                 }
             }
             if (!VerifyEimCli(temporary)) throw new IOException("ESP-IDF 安装器下载校验失败。");
@@ -170,31 +170,31 @@ public static class EspIdfInstaller
     {
         basePath = Path.GetFullPath(basePath);
         version = NormalizeVersion(version);
-        string expected = ExpectedIdfPath(basePath, version);
+        string yuqiZhi = ExpectedIdfPath(basePath, version);
         // A fixed release can be recognized in a legacy layout using the actual SDK version.
         // Branch/alias installs have no distinct numeric marker; only accept the configured
         // destination rather than reporting an unrelated installed release as that branch.
-        bool numeric = IdfVersionSupport.TryParse(version,out var requested);
-        bool releaseBranch = version.StartsWith("release/",StringComparison.Ordinal);
-        Version branchSeries = new(0,0);
-        if(releaseBranch)IdfVersionSupport.TryParse(version["release/".Length..],out branchSeries);
+        bool shuziXingshi = IdfVersionSupport.TryParse(version,out var qingqiuZhi);
+        bool faxingFenzhi = version.StartsWith("release/",StringComparison.Ordinal);
+        Version fenzhiXilie = new(0,0);
+        if(faxingFenzhi)IdfVersionSupport.TryParse(version["release/".Length..],out fenzhiXilie);
         bool Matches(string path,bool expectedDestination)
         {
             if(!EspIdfPaths.IsSdkDirectory(path))return false;
-            string? actual = ReadInstalledVersion(path);
-            if(!IdfVersionSupport.TryParse(actual,out var detected))return false;
-            if(!numeric)return expectedDestination&&(!releaseBranch||
-                (detected.Major==branchSeries.Major&&detected.Minor==branchSeries.Minor));
-            if(detected!=requested)return false;
+            string? shijiZhi = ReadInstalledVersion(path);
+            if(!IdfVersionSupport.TryParse(shijiZhi,out var jianceZhi))return false;
+            if(!shuziXingshi)return expectedDestination&&(!faxingFenzhi||
+                (jianceZhi.Major==fenzhiXilie.Major&&jianceZhi.Minor==fenzhiXilie.Minor));
+            if(jianceZhi!=qingqiuZhi)return false;
             // When the SDK reports a suffix, do not treat a prerelease as a stable tag
             // or a different prerelease. CMake's numeric-only marker cannot disambiguate
             // a suffixed tag, so accept that case only at its configured destination.
-            if(actual!.Contains('-')||actual.Contains('+'))
-                return string.Equals(version,actual,StringComparison.OrdinalIgnoreCase);
+            if(shijiZhi!.Contains('-')||shijiZhi.Contains('+'))
+                return string.Equals(version,shijiZhi,StringComparison.OrdinalIgnoreCase);
             return !version.Contains('-')||expectedDestination;
         }
-        if(Matches(expected,true))return expected;
-        if(!numeric)return null;
+        if(Matches(yuqiZhi,true))return yuqiZhi;
+        if(!shuziXingshi)return null;
         return EspIdfPaths.Candidates(basePath)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault(path=>Matches(path,false));
@@ -205,18 +205,18 @@ public static class EspIdfInstaller
         // Regular discovery keeps its historical CMake-first behavior. The post-install
         // check must also notice a more specific release tag from version.txt.
         string? primary = SdkRunner.ReadVersion(path);
-        if(!IdfVersionSupport.TryParse(primary,out var numeric))return null;
+        if(!IdfVersionSupport.TryParse(primary,out var shuziXingshi))return null;
         try
         {
-            string file=Path.Combine(path,"version.txt");
-            if(File.Exists(file))
+            string wenjian=Path.Combine(path,"version.txt");
+            if(File.Exists(wenjian))
             {
-                string text=File.ReadAllText(file).Trim();
-                if(IdfVersionSupport.TryParse(text,out var secondary))
+                string wenben=File.ReadAllText(wenjian).Trim();
+                if(IdfVersionSupport.TryParse(wenben,out var secondary))
                 {
-                    if(secondary!=numeric)return null;
-                    if(text.Contains('-')||text.Contains('+'))
-                        return text.StartsWith('v')||text.StartsWith('V')?text:"v"+text;
+                    if(secondary!=shuziXingshi)return null;
+                    if(wenben.Contains('-')||wenben.Contains('+'))
+                        return wenben.StartsWith('v')||wenben.StartsWith('V')?wenben:"v"+wenben;
                 }
             }
         }

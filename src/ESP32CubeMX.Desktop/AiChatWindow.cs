@@ -39,9 +39,9 @@ internal sealed class AiChatWindow : Window
         var screen=owner.Screens.ScreenFromWindow(owner);
         if(screen is not null)
         {
-            var area=screen.WorkingArea;double scale=owner.RenderScaling;
-            int x=Math.Clamp(owner.Position.X+(int)((owner.Bounds.Width-Width-16)*scale),area.X,Math.Max(area.X,area.Right-(int)(Width*scale)-12));
-            int y=Math.Clamp(owner.Position.Y+(int)(65*scale),area.Y,Math.Max(area.Y,area.Bottom-(int)(Height*scale)-36));
+            var area=screen.WorkingArea;double suofang=owner.RenderScaling;
+            int x=Math.Clamp(owner.Position.X+(int)((owner.Bounds.Width-Width-16)*suofang),area.X,Math.Max(area.X,area.Right-(int)(Width*suofang)-12));
+            int y=Math.Clamp(owner.Position.Y+(int)(65*suofang),area.Y,Math.Max(area.Y,area.Bottom-(int)(Height*suofang)-36));
             Position=new PixelPoint(x,y);
         }
 
@@ -49,33 +49,33 @@ internal sealed class AiChatWindow : Window
         var heading=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=8};
         heading.Children.Add(new TextBlock{Text="AI 自动配置",FontSize=19,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink,VerticalAlignment=VerticalAlignment.Center});
         Grid.SetColumn(headerButtons,1);heading.Children.Add(headerButtons);
-        var header=new StackPanel{Spacing=8,Children={heading,connection}};
+        var toubu=new StackPanel{Spacing=8,Children={heading,connection}};
         transcript=new ScrollViewer{Content=messages,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
-        var actions=new Grid{ColumnDefinitions=new("*,Auto,Auto"),ColumnSpacing=8};
-        actions.Children.Add(new TextBlock{Text="Ctrl + Enter 发送",FontSize=11,Foreground=Ui.Muted,VerticalAlignment=VerticalAlignment.Center});
-        Grid.SetColumn(stop,1);actions.Children.Add(stop);Grid.SetColumn(send,2);actions.Children.Add(send);
-        var composer=new StackPanel{Spacing=9,Children={status,input,actions,new Border{Height=1,Background=Ui.Edge},cache}};
-        var layout=new Grid{RowDefinitions=new("Auto,*,Auto")};
-        layout.Children.Add(new Border{Padding=new Thickness(16,14),BorderBrush=Ui.Edge,BorderThickness=new Thickness(0,0,0,1),Child=header});
-        Grid.SetRow(transcript,1);layout.Children.Add(transcript);
+        var caozuoJi=new Grid{ColumnDefinitions=new("*,Auto,Auto"),ColumnSpacing=8};
+        caozuoJi.Children.Add(new TextBlock{Text="Ctrl + Enter 发送",FontSize=11,Foreground=Ui.Muted,VerticalAlignment=VerticalAlignment.Center});
+        Grid.SetColumn(stop,1);caozuoJi.Children.Add(stop);Grid.SetColumn(send,2);caozuoJi.Children.Add(send);
+        var composer=new StackPanel{Spacing=9,Children={status,input,caozuoJi,new Border{Height=1,Background=Ui.Edge},cache}};
+        var buju=new Grid{RowDefinitions=new("Auto,*,Auto")};
+        buju.Children.Add(new Border{Padding=new Thickness(16,14),BorderBrush=Ui.Edge,BorderThickness=new Thickness(0,0,0,1),Child=toubu});
+        Grid.SetRow(transcript,1);buju.Children.Add(transcript);
         var bottom=new Border{Padding=new Thickness(14,12),Background=Ui.Subtle,BorderBrush=Ui.Edge,BorderThickness=new Thickness(0,1,0,0),Child=composer};
-        Grid.SetRow(bottom,2);layout.Children.Add(bottom);Content=layout;
+        Grid.SetRow(bottom,2);buju.Children.Add(bottom);Content=buju;
 
         send.Click+=async(_,_)=>await SendAsync();
         stop.Click+=(_,_)=>request?.Cancel();
         clear.Click+=(_,_)=>Reset();
-        settings.Click+=async(_,_)=>{await owner.RequestAiSettingsAsync();RefreshConnection();};
+        settings.Click+=async(_,_)=>{await owner.RequestAiSettingsAsync();sxljxx();};
         input.KeyDown+=async(_,e)=>{if(e.Key==Key.Enter&&e.KeyModifiers.HasFlag(KeyModifiers.Control)){e.Handled=true;await SendAsync();}};
-        Activated+=(_,_)=>{if(request is null)RefreshConnection();};
+        Activated+=(_,_)=>{if(request is null)sxljxx();};
         Closing+=(_,e)=>
         {
             if(e.CloseReason==WindowCloseReason.WindowClosing&&!e.IsProgrammatic){e.Cancel=true;Hide();}
         };
         Closed+=(_,_)=>{closed=true;request?.Cancel();if(request is null)conversation?.Dispose();};
-        RefreshConnection();Reset();
+        sxljxx();Reset();
     }
 
-    private void RefreshConnection()
+    private void sxljxx()
     {
         var configured=AiSettingsStore.Load();
         connection.Text=configured.IsConfigured?$"{configured.Model}  ·  {configured.CompletionUri().Authority}":"尚未配置 AI 服务，打开 AI 配置填写地址和模型。";
@@ -95,10 +95,10 @@ internal sealed class AiChatWindow : Window
     private async Task SendAsync()
     {
         if(request is not null||closed)return;
-        string text=input.Text?.Trim()??"";
-        if(text.Length==0)return;
+        string wenben=input.Text?.Trim()??"";
+        if(wenben.Length==0)return;
         var configured=AiSettingsStore.Load();
-        if(!configured.IsConfigured){RefreshConnection();return;}
+        if(!configured.IsConfigured){sxljxx();return;}
         if(conversation is null||configured!=sessionSettings)
         {
             try
@@ -118,14 +118,14 @@ internal sealed class AiChatWindow : Window
             }
             catch(Exception ex){AddActivity(ex.Message,false);return;}
         }
-        var current=conversation;
-        AddMessage("您",text,true);input.Text="";
+        var dangqianZhi=conversation;
+        AddMessage("您",wenben,true);input.Text="";
         var cancellation=new CancellationTokenSource();request=cancellation;
         var finished=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);requestFinished=finished;
         send.IsEnabled=false;clear.IsEnabled=false;settings.IsEnabled=false;stop.IsVisible=true;stop.IsEnabled=true;
         try
         {
-            string answer=await current.SendAsync(text,cancellation.Token);
+            string answer=await dangqianZhi.SendAsync(wenben,cancellation.Token);
             if(!closed){AddMessage("助手",answer,false);status.Text="已完成";}
         }
         catch(OperationCanceledException) when(cancellation.IsCancellationRequested)
@@ -141,8 +141,8 @@ internal sealed class AiChatWindow : Window
             request=null;requestFinished=null;cancellation.Dispose();
             try
             {
-                if(closed)current.Dispose();
-                else{clear.IsEnabled=true;settings.IsEnabled=true;stop.IsVisible=false;RefreshConnection();}
+                if(closed)dangqianZhi.Dispose();
+                else{clear.IsEnabled=true;settings.IsEnabled=true;stop.IsVisible=false;sxljxx();}
             }
             finally{finished.TrySetResult();}
         }
@@ -170,18 +170,18 @@ internal sealed class AiChatWindow : Window
     private void UpdateUsage(AiUsageCounter usage)
     {
         if(closed)return;
-        string rate=usage.CacheRate is double value?$"{value:F1}% · {usage.CachedTokens:N0}/{usage.CacheMeasuredInput:N0} 输入 tokens":usage.Requests==0?"等待首次响应":"服务商未返回可计算的缓存统计";
+        string rate=usage.CacheRate is double zhi?$"{zhi:F1}% · {usage.CachedTokens:N0}/{usage.CacheMeasuredInput:N0} 输入 tokens":usage.Requests==0?"等待首次响应":"服务商未返回可计算的缓存统计";
         string last=usage.Last?.CacheRate is double recent?$" · 最近 {recent:F1}%":"";
         cache.Text=$"缓存命中率  {rate}{last}\nAPI 响应 {usage.Requests} 次 · 缓存统计 {usage.MeasuredRequests} 次";
     }
 
     private void AddMessage(string title,string text,bool fromUser)
     {
-        var content=new StackPanel{Spacing=5,Children={
+        var neirong=new StackPanel{Spacing=5,Children={
             new TextBlock{Text=title,FontSize=11.5,FontWeight=FontWeight.SemiBold,Foreground=fromUser?Purple:Ui.Accent},
             new SelectableTextBlock{Text=text,TextWrapping=TextWrapping.Wrap,FontSize=13,Foreground=Ui.Ink}
         }};
-        var bubble=new Border{Background=fromUser?VioletPale:Ui.Subtle,BorderBrush=fromUser?Brush.Parse("#DED2F9"):Ui.Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(10),Padding=new Thickness(12,10),Child=content,HorizontalAlignment=HorizontalAlignment.Stretch,Margin=fromUser?new Thickness(30,0,0,0):new Thickness(0,0,22,0)};
+        var bubble=new Border{Background=fromUser?VioletPale:Ui.Subtle,BorderBrush=fromUser?Brush.Parse("#DED2F9"):Ui.Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(10),Padding=new Thickness(12,10),Child=neirong,HorizontalAlignment=HorizontalAlignment.Stretch,Margin=fromUser?new Thickness(30,0,0,0):new Thickness(0,0,22,0)};
         messages.Children.Add(bubble);ScrollToEnd();
     }
 

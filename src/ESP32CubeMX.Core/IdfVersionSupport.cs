@@ -22,9 +22,9 @@ public static class IdfVersionSupport
     {
         numeric = new Version(0, 0);
         if (string.IsNullOrWhiteSpace(version)) return false;
-        Match match = Regex.Match(version.Trim(), @"^v?(\d+)\.(\d+)(?:\.(\d+))?(?:[-+].*)?$", RegexOptions.IgnoreCase);
-        if (!match.Success || !int.TryParse(match.Groups[1].Value, out int major) || !int.TryParse(match.Groups[2].Value, out int minor)) return false;
-        int patch = match.Groups[3].Success && int.TryParse(match.Groups[3].Value, out int parsed) ? parsed : 0;
+        Match pipeiJieguo = Regex.Match(version.Trim(), @"^v?(\d+)\.(\d+)(?:\.(\d+))?(?:[-+].*)?$", RegexOptions.IgnoreCase);
+        if (!pipeiJieguo.Success || !int.TryParse(pipeiJieguo.Groups[1].Value, out int major) || !int.TryParse(pipeiJieguo.Groups[2].Value, out int minor)) return false;
+        int patch = pipeiJieguo.Groups[3].Success && int.TryParse(pipeiJieguo.Groups[3].Value, out int jiexiJieguo) ? jiexiJieguo : 0;
         numeric = new Version(major, minor, patch);
         return true;
     }
@@ -34,10 +34,10 @@ public static class IdfVersionSupport
     public static bool TryGetProfile(string? version, out IdfVersionProfile profile)
     {
         profile = null!;
-        if (!TryParse(version, out Version numeric)) return false;
-        bool supported = (numeric.Major == 5 && numeric.Minor is >= 2 and <= 5) || (numeric.Major == 6 && numeric.Minor is <= 1);
+        if (!TryParse(version, out Version shuziXingshi)) return false;
+        bool supported = (shuziXingshi.Major == 5 && shuziXingshi.Minor is >= 2 and <= 5) || (shuziXingshi.Major == 6 && shuziXingshi.Minor is <= 1);
         if (!supported) return false;
-        profile = new IdfVersionProfile(FormatVersion(numeric), numeric);
+        profile = new IdfVersionProfile(FormatVersion(shuziXingshi), shuziXingshi);
         return true;
     }
 
@@ -45,11 +45,11 @@ public static class IdfVersionSupport
 
     public static IReadOnlyList<string> SupportedTargets(string? version)
     {
-        if (!TryParse(version, out Version numeric)) return [];
-        if (numeric >= new Version(6, 1, 1)) return [.. Targets55, "esp32s31"];
-        if (numeric.Major == 6 || (numeric.Major == 5 && numeric.Minor >= 5)) return Targets55;
-        if (numeric.Major == 5 && numeric.Minor is 3 or 4) return Targets53;
-        if (numeric.Major == 5 && numeric.Minor == 2) return Targets52;
+        if (!TryParse(version, out Version shuziXingshi)) return [];
+        if (shuziXingshi >= new Version(6, 1, 1)) return [.. Targets55, "esp32s31"];
+        if (shuziXingshi.Major == 6 || (shuziXingshi.Major == 5 && shuziXingshi.Minor >= 5)) return Targets55;
+        if (shuziXingshi.Major == 5 && shuziXingshi.Minor is 3 or 4) return Targets53;
+        if (shuziXingshi.Major == 5 && shuziXingshi.Minor == 2) return Targets52;
         return [];
     }
 
@@ -76,15 +76,15 @@ public static class IdfVersionSupport
             error = "尚未选择 ESP-IDF SDK。请先安装或选择 ESP-IDF 版本。";
             return false;
         }
-        string? detected = SdkRunner.ReadVersion(project.SdkPath);
-        if (detected is null)
+        string? jianceZhi = SdkRunner.ReadVersion(project.SdkPath);
+        if (jianceZhi is null)
         {
             error = "无法从所选路径读取 ESP-IDF 版本，请检查 SDK 路径。";
             return false;
         }
-        if (!TryGetProfile(detected, out profile))
+        if (!TryGetProfile(jianceZhi, out profile))
         {
-            error = $"当前配置器已适配 ESP-IDF {SupportedRange}，检测到 {detected}。请选择受支持的 SDK 版本。";
+            error = $"当前配置器已适配 ESP-IDF {SupportedRange}，检测到 {jianceZhi}。请选择受支持的 SDK 版本。";
             return false;
         }
         if (!SupportsTarget(profile.Version, project.Target))

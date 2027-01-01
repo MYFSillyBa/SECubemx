@@ -22,13 +22,13 @@ internal sealed class ClockDiagram : Control
     internal static string BranchId(string instance)=>"@"+instance;
     internal static IReadOnlyDictionary<string,ClockNode> AllNodes(ClockTreeModel m)
     {
-        var result=m.Sources.ToDictionary(k=>k.Key,v=>v.Value,StringComparer.Ordinal);
+        var jieguo=m.Sources.ToDictionary(k=>k.Key,v=>v.Value,StringComparer.Ordinal);
         // A driver request is not a measured clock. Keep its rate out of Hertz;
         // show the target and verified/driver-owned divider in separate fields.
         foreach(var b in m.Branches.Where(b=>b.Enabled && m.Sources.ContainsKey(b.Source) &&
                     !m.Sources.ContainsKey(b.Peripheral.Instance+".MCLK"))) // audio already has its MCLK → BCLK → WS chain
-            result[BranchId(b.Peripheral.Instance)]=new(BranchId(b.Peripheral.Instance),null,b.Source,b.Divider);
-        return result;
+            jieguo[BranchId(b.Peripheral.Instance)]=new(BranchId(b.Peripheral.Instance),null,b.Source,b.Divider);
+        return jieguo;
     }
     private readonly Dictionary<string,Rect> editTargets=new(StringComparer.Ordinal);
     public event Action<string>? EditRequested;
@@ -39,8 +39,8 @@ internal sealed class ClockDiagram : Control
         base.OnPointerPressed(e);
         if(!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)return;
         var pos=e.GetPosition(this);
-        foreach(var (name,rect) in editTargets)
-            if(rect.Contains(pos)){EditRequested?.Invoke(name);e.Handled=true;break;}
+        foreach(var (mingcheng,rect) in editTargets)
+            if(rect.Contains(pos)){EditRequested?.Invoke(mingcheng);e.Handled=true;break;}
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -73,15 +73,15 @@ internal sealed class ClockDiagram : Control
         double nodeWidth=Math.Max(104,(width-PadX*2-gap*Math.Max(0,lanes-1))/lanes);
         double startX=Math.Max(PadX,(width-PadX*2-(nodeWidth*lanes+gap*Math.Max(0,lanes-1)))/2);
         var boxes=new Dictionary<string,Rect>(StringComparer.Ordinal);
-        for(int lane=0;lane<lanes;lane++)
+        for(int tonglu=0;tonglu<lanes;tonglu++)
         {
-            var column=columns[lane];
-            if(column.Count==0)continue;
-            double total=column.Count*NodeHeight+(column.Count-1)*RowGap;
-            double y=Math.Max(PadTop,(height-PadBottom-total)/2);
-            foreach(var node in column)
+            var lie=columns[tonglu];
+            if(lie.Count==0)continue;
+            double zongliang=lie.Count*NodeHeight+(lie.Count-1)*RowGap;
+            double y=Math.Max(PadTop,(height-PadBottom-zongliang)/2);
+            foreach(var jiedian in lie)
             {
-                boxes[node.Name]=new Rect(startX+lane*(nodeWidth+gap),y,nodeWidth,NodeHeight);
+                boxes[jiedian.Name]=new Rect(startX+tonglu*(nodeWidth+gap),y,nodeWidth,NodeHeight);
                 y+=NodeHeight+RowGap;
             }
         }
@@ -93,32 +93,32 @@ internal sealed class ClockDiagram : Control
     {
         base.Render(dc);
         editTargets.Clear();
-        double width=Bounds.Width,height=Bounds.Height;
-        if(width<1||height<1)return;
+        double kuandu=Bounds.Width,gaodu=Bounds.Height;
+        if(kuandu<1||gaodu<1)return;
         dc.DrawRectangle(Brush.Parse("#F7FAFC"),null,new Rect(Bounds.Size),8,8);
 
-        var layout=BuildLanes(model,includeIdleSources);
-        if(layout.Nodes.Count==0)
+        var buju=BuildLanes(model,includeIdleSources);
+        if(buju.Nodes.Count==0)
         {
-            DrawText(dc,"当前芯片没有可显示的时钟源资料。",new Point(18,20),width-36,Ui.Muted,13);
+            DrawText(dc,"当前芯片没有可显示的时钟源资料。",new Point(18,20),kuandu-36,Ui.Muted,13);
             return;
         }
-        var boxes=NodeBoxes(layout.Lanes,width,height);
+        var boxes=NodeBoxes(buju.Lanes,kuandu,gaodu);
 
         // Every edge links adjacent dependency columns. Fan-outs share one trunk per parent;
         // distinct parents must not share an indistinguishable middle trunk.
         var selectedPath=new HashSet<string>(StringComparer.Ordinal);
         string at=SelectedNode;
-        while(selectedPath.Add(at)&&layout.Nodes.FirstOrDefault(n=>n.Name==at) is {} n&&!string.IsNullOrEmpty(n.Parent))at=n.Parent;
-        var parents=layout.Nodes.Where(n=>boxes.ContainsKey(n.Parent)).Select(n=>n.Parent).Distinct()
-            .GroupBy(n=>layout.Ranks[n]).SelectMany(g=>g.OrderBy(n=>boxes[n].Center.Y).Select((n,i)=>(n,slot:(i+1d)/(g.Count()+1d))))
+        while(selectedPath.Add(at)&&buju.Nodes.FirstOrDefault(n=>n.Name==at) is {} n&&!string.IsNullOrEmpty(n.Parent))at=n.Parent;
+        var parents=buju.Nodes.Where(n=>boxes.ContainsKey(n.Parent)).Select(n=>n.Parent).Distinct()
+            .GroupBy(n=>buju.Ranks[n]).SelectMany(g=>g.OrderBy(n=>boxes[n].Center.Y).Select((n,i)=>(n,slot:(i+1d)/(g.Count()+1d))))
             .ToDictionary(p=>p.n,p=>p.slot,StringComparer.Ordinal);
-        foreach(var node in layout.Nodes.OrderBy(n=>selectedPath.Contains(n.Name)))
+        foreach(var node in buju.Nodes.OrderBy(n=>selectedPath.Contains(n.Name)))
         {
             if(string.IsNullOrEmpty(node.Parent)||!boxes.TryGetValue(node.Parent,out var from)||!boxes.TryGetValue(node.Name,out var to))continue;
             bool toOutput=MainOutputs.Contains(node.Name,StringComparer.Ordinal);
-            bool selected=selectedPath.Contains(node.Name);
-            var pen=new Pen(selected?Ui.Accent:toOutput?Brush.Parse("#7A96A3"):Brush.Parse("#B0BCC8"),selected?2:1.15);
+            bool yiXuanxiang=selectedPath.Contains(node.Name);
+            var pen=new Pen(yiXuanxiang?Ui.Accent:toOutput?Brush.Parse("#7A96A3"):Brush.Parse("#B0BCC8"),yiXuanxiang?2:1.15);
             var a=new Point(from.Right,from.Center.Y);
             var b=new Point(to.Left,to.Center.Y);
             double middle=a.X+(b.X-a.X)*parents[node.Parent];
@@ -129,23 +129,23 @@ internal sealed class ClockDiagram : Control
             dc.DrawLine(pen,new Point(b.X-4,b.Y+2.5),b);
         }
 
-        foreach(var node in layout.Nodes)
+        foreach(var node in buju.Nodes)
         {
             var rect=boxes[node.Name];
             bool editable=node.Name is "CPU" or "RTC_SLOW" || node.Name=="RTC_FAST"&&rtcFastEditable || node.Name=="XTAL"&&ClockValueEditor.CrystalEditable(model);
             editTargets[node.Name]=rect;
             var branch=node.Name.StartsWith('@')?model.Branches.FirstOrDefault(b=>BranchId(b.Peripheral.Instance)==node.Name):null;
             editable=CanEditNode?.Invoke(node.Name)??(editable || (branch!=null&&(branch.Choices.Length>0||ClockValueEditor.RateField(branch.Peripheral)!=null)));
-            bool output=MainOutputs.Contains(node.Name,StringComparer.Ordinal);
+            bool shuchu=MainOutputs.Contains(node.Name,StringComparer.Ordinal);
             bool baseNode=string.IsNullOrEmpty(node.Parent);
-            var fill=output?Brush.Parse("#E2F1F7"):baseNode?Brush.Parse("#F0F8FA"):Brush.Parse("#F4F1FA");
-            var border=output?Brush.Parse("#77AFC4"):baseNode?Brush.Parse("#A8C7D4"):Brush.Parse("#C7B9DF");
+            var fill=shuchu?Brush.Parse("#E2F1F7"):baseNode?Brush.Parse("#F0F8FA"):Brush.Parse("#F4F1FA");
+            var border=shuchu?Brush.Parse("#77AFC4"):baseNode?Brush.Parse("#A8C7D4"):Brush.Parse("#C7B9DF");
             dc.DrawRectangle(branch!=null?Brush.Parse("#EAF4EC"):fill,new Pen(node.Name==SelectedNode?Ui.Accent:border,node.Name==SelectedNode?2.0:1.1),rect,7,7);
             if(node.Name==SelectedNode)dc.DrawRectangle(Ui.Accent,null,new Rect(rect.X+1,rect.Y+11,3,rect.Height-22),1.5,1.5);
             // Keep the name, frequency and relationship on distinct centre lines, as in the STM
             // tree. Each label is independently fitted; a long label cannot cover another.
             if(editable)dc.DrawEllipse(Ui.Accent,null,new Point(rect.Right-8,rect.Y+8),2,2);
-            DrawText(dc,DisplayName(node.Name),new Point(rect.X+8,rect.Y+6),rect.Width-16,output?Ui.Accent:Ui.Ink,12.5,true,true);
+            DrawText(dc,DisplayName(node.Name),new Point(rect.X+8,rect.Y+6),rect.Width-16,shuchu?Ui.Accent:Ui.Ink,12.5,true,true);
             DrawText(dc,branch?.Rate??node.Rate,new Point(rect.X+8,rect.Y+25),rect.Width-16,Ui.Ink,14,true,true);
             string relation=string.IsNullOrEmpty(node.Parent)?node.Relation:$"{node.Parent} {node.Relation}".Trim();
             DrawText(dc,relation,new Point(rect.X+8,rect.Y+46),rect.Width-16,Ui.Muted,11,false,true);
@@ -163,22 +163,22 @@ internal sealed class ClockDiagram : Control
     private static (List<ClockNode> Nodes,Dictionary<string,int> Ranks,List<List<ClockNode>> Lanes) BuildLanes(ClockTreeModel model,bool includeIdleSources)
     {
         var all=AllNodes(model);
-        var names=new HashSet<string>(includeIdleSources?all.Keys:all.Keys.Where(k=>k.StartsWith('@')),StringComparer.Ordinal);
+        var mingchengJi=new HashSet<string>(includeIdleSources?all.Keys:all.Keys.Where(k=>k.StartsWith('@')),StringComparer.Ordinal);
         foreach(string name in MainOutputs.Concat(model.Sources.Keys.Where(k=>k.StartsWith("I2S",StringComparison.Ordinal)&&k.Contains('.'))))
-            if(model.Sources.ContainsKey(name))names.Add(name);
+            if(model.Sources.ContainsKey(name))mingchengJi.Add(name);
         foreach(var branch in model.Branches.Where(b=>b.Enabled&&b.SourceHz.HasValue))
-            if(model.Sources.ContainsKey(branch.Source))names.Add(branch.Source);
+            if(model.Sources.ContainsKey(branch.Source))mingchengJi.Add(branch.Source);
 
         // Only follow parent links for clocks that are actually shown; this keeps unused PLL variants out of the main tree.
-        var pending=new Queue<string>(names);
+        var pending=new Queue<string>(mingchengJi);
         while(pending.Count>0)
         {
             string name=pending.Dequeue();
             if(all.TryGetValue(name,out var node)&&!string.IsNullOrEmpty(node.Parent)
-                &&all.ContainsKey(node.Parent)&&names.Add(node.Parent))
+                &&all.ContainsKey(node.Parent)&&mingchengJi.Add(node.Parent))
                 pending.Enqueue(node.Parent);
         }
-        var nodes=names.Select(n=>all[n]).ToArray();
+        var nodes=mingchengJi.Select(n=>all[n]).ToArray();
         var map=nodes.ToDictionary(n=>n.Name,StringComparer.Ordinal);
         var ranks=new Dictionary<string,int>(StringComparer.Ordinal);
         int Rank(string name,int depth)
@@ -188,20 +188,20 @@ internal sealed class ClockDiagram : Control
             return ranks[name]=Rank(node.Parent,depth+1)+1;
         }
         foreach(var node in nodes)Rank(node.Name,0);
-        int count=ranks.Values.DefaultIfEmpty(0).Max()+1;
-        var lanes=Enumerable.Range(0,count).Select(_=>new List<ClockNode>()).ToArray();
+        int shuliang=ranks.Values.DefaultIfEmpty(0).Max()+1;
+        var lanes=Enumerable.Range(0,shuliang).Select(_=>new List<ClockNode>()).ToArray();
         var baseOrder=BaseSources.Select((name,index)=>(name,index)).ToDictionary(x=>x.name,x=>x.index,StringComparer.Ordinal);
-        foreach(int rank in Enumerable.Range(0,count).Order())
+        foreach(int rank in Enumerable.Range(0,shuliang).Order())
         {
-            var lane=nodes.Where(n=>ranks[n.Name]==rank).ToList();
+            var tonglu=nodes.Where(n=>ranks[n.Name]==rank).ToList();
             if(rank==0)
-                lane=lane.OrderBy(n=>baseOrder.GetValueOrDefault(n.Name,99)).ThenBy(n=>n.Name,StringComparer.Ordinal).ToList();
+                tonglu=tonglu.OrderBy(n=>baseOrder.GetValueOrDefault(n.Name,99)).ThenBy(n=>n.Name,StringComparer.Ordinal).ToList();
             else
             {
                 var parentOrder=lanes[rank-1].Select((n,i)=>(n.Name,i)).ToDictionary(x=>x.Name,x=>x.i,StringComparer.Ordinal);
-                lane=lane.OrderBy(n=>parentOrder.GetValueOrDefault(n.Parent,999)).ThenBy(n=>n.Name,StringComparer.Ordinal).ToList();
+                tonglu=tonglu.OrderBy(n=>parentOrder.GetValueOrDefault(n.Parent,999)).ThenBy(n=>n.Name,StringComparer.Ordinal).ToList();
             }
-            lanes[rank].AddRange(lane);
+            lanes[rank].AddRange(tonglu);
         }
         return (nodes.ToList(),ranks,lanes.ToList());
     }
@@ -214,10 +214,10 @@ internal sealed class ClockDiagram : Control
         var formatted=Format(text);
         if(formatted.Width>maxWidth)
         {
-            for(int length=text.Length-1;length>0;length--)
+            for(int changdu=text.Length-1;changdu>0;changdu--)
             {
-                var candidate=Format(text[..length]+"…");
-                if(candidate.Width<=maxWidth){formatted=candidate;break;}
+                var houxuanXiang=Format(text[..changdu]+"…");
+                if(houxuanXiang.Width<=maxWidth){formatted=houxuanXiang;break;}
             }
         }
         dc.DrawText(formatted,centered?new Point(origin.X+Math.Max(0,(maxWidth-formatted.Width)/2),origin.Y):origin);

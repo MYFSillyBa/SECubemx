@@ -6,11 +6,11 @@ public static class MigrationImpact
 {
     public static IReadOnlyList<MigrationMapping> Compare(ProjectConfig source,ProjectConfig target,IReadOnlyDictionary<string,string>? instances=null)
     {
-        List<MigrationMapping> result=[];
+        List<MigrationMapping> jieguo=[];
         string Destination(string name)=>instances?.GetValueOrDefault(name)??name;
         void Add(string item,string before,string after,string detail)
         {
-            if(before!=after)result.Add(new(item,before,after,"重新校验",detail));
+            if(before!=after)jieguo.Add(new(item,before,after,"重新校验",detail));
         }
         var oldClock=ClockTreeCatalog.Describe(source);var newClock=ClockTreeCatalog.Describe(target);
         Add("时钟 CPU",oldClock.Cpu.Rate,newClock.Cpu.Rate,"CPU 时钟变化影响执行预算和任务响应时间。");
@@ -33,14 +33,14 @@ public static class MigrationImpact
             Add("RTOS "+old.Name,Timing(old),next is null?"未配置":Timing(next),"执行预算与核亲和性变化后的响应时间估算。");
         }
         foreach(var issue in ConfigValidator.Validate(target).Where(d=>d.Severity is "错误" or "警告"))
-            result.Add(new(issue.Category,"配置迁移",issue.Message,issue.Severity=="错误"?"待处理":"重新校验",issue.Suggestion));
+            jieguo.Add(new(issue.Category,"配置迁移",issue.Message,issue.Severity=="错误"?"待处理":"重新校验",issue.Suggestion));
         if(target.Firmware is not null&&BoardSupport.Validate(target).Concat(FirmwareProgramRules.Validate(target)).All(d=>d.Severity!="错误"))
         {
             var simulation=FirmwareSimulation.Run(target);
             foreach(var scenario in simulation.Scenarios)
-                result.Add(new("业务仿真 "+scenario.Name,"原工程场景",$"{scenario.Assertions.Count(a=>a.Passed)}/{scenario.Assertions.Count} 项通过",scenario.Passed?"已验证":"待处理",scenario.Detail));
+                jieguo.Add(new("业务仿真 "+scenario.Name,"原工程场景",$"{scenario.Assertions.Count(a=>a.Passed)}/{scenario.Assertions.Count} 项通过",scenario.Passed?"已验证":"待处理",scenario.Detail));
         }
-        return result;
+        return jieguo;
     }
     private static string Timing(TaskTimingResult result)=>$"Core {result.Core} · WCET {result.ExecutionUs} μs · R={result.ResponseUs?.ToString()??"待测"} μs · {result.State}";
 
@@ -48,16 +48,16 @@ public static class MigrationImpact
     {
         int cores=ChipCatalog.Get(target.Target).CoreCount;
         double[] load=new double[cores];
-        foreach(var task in target.Tasks.OrderByDescending(t=>t.Priority))
+        foreach(var renwu in target.Tasks.OrderByDescending(t=>t.Priority))
         {
-            var previous=source.Tasks.Single(t=>t.Name==task.Name);
-            int oldCore=task.Core,oldExecution=task.WorstExecutionUs;
-            if(task.Core<0||task.Core>=cores)task.Core=Array.IndexOf(load,load.Min());
-            if(task.WorstExecutionUs>0&&source.CpuFrequencyMHz!=target.CpuFrequencyMHz)
-                task.WorstExecutionUs=(int)Math.Min(int.MaxValue,Math.Ceiling((double)task.WorstExecutionUs*source.CpuFrequencyMHz/target.CpuFrequencyMHz));
-            if(task.PeriodMs>0)load[task.Core]+=(double)task.WorstExecutionUs/(task.PeriodMs*1000L);
-            if(oldCore!=task.Core||oldExecution!=task.WorstExecutionUs)
-                mappings.Add(new("RTOS "+task.Name,$"Core {oldCore} / {oldExecution} μs",$"Core {task.Core} / {task.WorstExecutionUs} μs","重新配置","按核负载和 CPU 频率重算执行预算；跨芯片 WCET 仍为估算。"));
+            var shangyiZhi=source.Tasks.Single(t=>t.Name==renwu.Name);
+            int oldCore=renwu.Core,oldExecution=renwu.WorstExecutionUs;
+            if(renwu.Core<0||renwu.Core>=cores)renwu.Core=Array.IndexOf(load,load.Min());
+            if(renwu.WorstExecutionUs>0&&source.CpuFrequencyMHz!=target.CpuFrequencyMHz)
+                renwu.WorstExecutionUs=(int)Math.Min(int.MaxValue,Math.Ceiling((double)renwu.WorstExecutionUs*source.CpuFrequencyMHz/target.CpuFrequencyMHz));
+            if(renwu.PeriodMs>0)load[renwu.Core]+=(double)renwu.WorstExecutionUs/(renwu.PeriodMs*1000L);
+            if(oldCore!=renwu.Core||oldExecution!=renwu.WorstExecutionUs)
+                mappings.Add(new("RTOS "+renwu.Name,$"Core {oldCore} / {oldExecution} μs",$"Core {renwu.Core} / {renwu.WorstExecutionUs} μs","重新配置","按核负载和 CPU 频率重算执行预算；跨芯片 WCET 仍为估算。"));
         }
         if(target.Firmware is { } firmware&&source.CpuFrequencyMHz!=target.CpuFrequencyMHz)
             foreach(var job in firmware.Jobs)
@@ -74,24 +74,24 @@ public static class PeripheralReplacement
 {
     public static IReadOnlyList<FirmwareRegister> MatchManualRegisters(ProjectConfig project,string deviceName,string newModel)
     {
-        var document=project.Datasheets.FirstOrDefault(d=>d.Part.Equals(newModel.Trim(),StringComparison.OrdinalIgnoreCase))
+        var wendang=project.Datasheets.FirstOrDefault(d=>d.Part.Equals(newModel.Trim(),StringComparison.OrdinalIgnoreCase))
             ??throw new InvalidOperationException("请先导入新型号的器件手册。");
         List<FirmwareRegister> matched=[];
         foreach(var old in project.Firmware?.Registers.Where(r=>r.Device==deviceName)??[])
         {
             string hardware=old.HardwareName.Length>0?old.HardwareName:old.Name;
-            var fact=document.Facts.FirstOrDefault(f=>f.Kind.Equals("Register",StringComparison.OrdinalIgnoreCase)&&f.Name.Equals(hardware,StringComparison.OrdinalIgnoreCase)&&
-                (!document.OcrPages.Contains(f.Page)||f.Verified));
+            var fact=wendang.Facts.FirstOrDefault(f=>f.Kind.Equals("Register",StringComparison.OrdinalIgnoreCase)&&f.Name.Equals(hardware,StringComparison.OrdinalIgnoreCase)&&
+                (!wendang.OcrPages.Contains(f.Page)||f.Verified));
             if(fact is null)continue;
-            var address=System.Text.RegularExpressions.Regex.Match(fact.Value,@"\b0x[0-9A-Fa-f]+\b");
-            if(!address.Success||!FirmwareProgramRules.Literal(address.Value,out int n)||n is <0 or >255)continue;
+            var dizhi=System.Text.RegularExpressions.Regex.Match(fact.Value,@"\b0x[0-9A-Fa-f]+\b");
+            if(!dizhi.Success||!FirmwareProgramRules.Literal(dizhi.Value,out int n)||n is <0 or >255)continue;
             var replacement=JsonSerializer.Deserialize<FirmwareRegister>(JsonSerializer.Serialize(old))!;
-            replacement.Address=n;replacement.HardwareName=fact.Name;replacement.DocumentSha256=document.Sha256;replacement.Page=fact.Page;replacement.Evidence=fact.Evidence;
+            replacement.Address=n;replacement.HardwareName=fact.Name;replacement.DocumentSha256=wendang.Sha256;replacement.Page=fact.Page;replacement.Evidence=fact.Evidence;
             if(System.Text.RegularExpressions.Regex.IsMatch(fact.Value,@"\bRO\b|\bREAD[- ]ONLY\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase))replacement.Access="RO";
             else if(System.Text.RegularExpressions.Regex.IsMatch(fact.Value,@"\bWO\b|\bWRITE[- ]ONLY\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase))replacement.Access="WO";
             else if(System.Text.RegularExpressions.Regex.IsMatch(fact.Value,@"\bRW\b|\bR/W\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase))replacement.Access="RW";
-            var width=System.Text.RegularExpressions.Regex.Match(fact.Evidence,@"\b(8|16|24|32)[- ]?bit\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if(width.Success)replacement.Width=int.Parse(width.Groups[1].Value)/8;
+            var kuandu=System.Text.RegularExpressions.Regex.Match(fact.Evidence,@"\b(8|16|24|32)[- ]?bit\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if(kuandu.Success)replacement.Width=int.Parse(kuandu.Groups[1].Value)/8;
             matched.Add(replacement);
         }
         return matched;
@@ -101,21 +101,21 @@ public static class PeripheralReplacement
         IReadOnlyList<FirmwareRegister> replacementRegisters)
     {
         var next=JsonSerializer.Deserialize<ProjectConfig>(JsonSerializer.Serialize(source,ProjectStore.Json),ProjectStore.Json)!;
-        var device=next.BoardDevices.Single(d=>d.Name==deviceName);
-        if(device.Kind is not ("I2CRegister" or "SPI"))throw new ArgumentException("换型适配支持 I²C/SPI 寄存器器件。");
+        var qijian=next.BoardDevices.Single(d=>d.Name==deviceName);
+        if(qijian.Kind is not ("I2CRegister" or "SPI"))throw new ArgumentException("换型适配支持 I²C/SPI 寄存器器件。");
         if(string.IsNullOrWhiteSpace(newModel))throw new ArgumentException("请输入新器件型号。");
-        List<MigrationMapping> mappings=[new("器件 "+device.Name,device.Model,newModel,"重新配置","保留业务中的设备名称，重新校验总线和寄存器。")];
-        device.Model=newModel;device.AutoDiscovered=false;
-        var bus=next.Peripherals.FirstOrDefault(p=>p.Instance==device.BusInstance);
+        List<MigrationMapping> mappings=[new("器件 "+qijian.Name,qijian.Model,newModel,"重新配置","保留业务中的设备名称，重新校验总线和寄存器。")];
+        qijian.Model=newModel;qijian.AutoDiscovered=false;
+        var bus=next.Peripherals.FirstOrDefault(p=>p.Instance==qijian.BusInstance);
         if(bus is null)
         {
-            bus=ConfigValidator.EffectivePeripherals(next).Single(p=>p.Instance==device.BusInstance);
+            bus=ConfigValidator.EffectivePeripherals(next).Single(p=>p.Instance==qijian.BusInstance);
             next.Peripherals.Add(bus);
         }
-        var busDevice=bus.Devices.FirstOrDefault(d=>d.Name==device.BusDevice);
+        var busDevice=bus.Devices.FirstOrDefault(d=>d.Name==qijian.BusDevice);
         if(address is int a)
         {
-            if(device.Kind!="I2CRegister"||a is <8 or >119)throw new ArgumentException("I²C 新器件地址须为 7 位有效地址。");
+            if(qijian.Kind!="I2CRegister"||a is <8 or >119)throw new ArgumentException("I²C 新器件地址须为 7 位有效地址。");
             string before=busDevice?.Address.ToString()??ConfigValidator.Number(bus,"DeviceAddress",80).ToString();
             if(busDevice is not null){busDevice.Address=a;busDevice.TenBitAddress=false;}else bus.Parameters["DeviceAddress"]=a.ToString();
             mappings.Add(new("I²C 地址",before,a.ToString(),"重新配置","更新实际驱动设备地址。"));
@@ -123,9 +123,9 @@ public static class PeripheralReplacement
         if(clockHz is int hz)
         {
             if(hz<=0)throw new ArgumentException("器件时钟须为正数。");
-            string key=device.Kind=="I2CRegister"?"SpeedHz":"ClockHz";
-            if(busDevice is not null)busDevice.SpeedHz=hz;else bus.Parameters[key]=hz.ToString();
-            mappings.Add(new("总线时钟",ConfigValidator.Number(source.Peripherals.FirstOrDefault(p=>p.Instance==bus.Instance)??bus,key,100000).ToString(),hz.ToString(),"重新配置","重新核对时钟树与器件时序。"));
+            string jian=qijian.Kind=="I2CRegister"?"SpeedHz":"ClockHz";
+            if(busDevice is not null)busDevice.SpeedHz=hz;else bus.Parameters[jian]=hz.ToString();
+            mappings.Add(new("总线时钟",ConfigValidator.Number(source.Peripherals.FirstOrDefault(p=>p.Instance==bus.Instance)??bus,jian,100000).ToString(),hz.ToString(),"重新配置","重新核对时钟树与器件时序。"));
         }
         if(next.Firmware is { } firmware)
         {

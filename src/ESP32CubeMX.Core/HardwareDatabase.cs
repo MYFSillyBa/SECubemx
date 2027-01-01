@@ -39,9 +39,9 @@ public static class HardwareDatabase
 
     private static T Read<T>(string name)
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ESP32CubeMX.Core.Database." + name)
+        using var shujuliu = Assembly.GetExecutingAssembly().GetManifestResourceStream("ESP32CubeMX.Core.Database." + name)
             ?? throw new InvalidDataException($"找不到硬件数据库 {name}。");
-        return JsonSerializer.Deserialize<T>(stream, ProjectStore.Json)
+        return JsonSerializer.Deserialize<T>(shujuliu, ProjectStore.Json)
             ?? throw new InvalidDataException($"硬件数据库 {name} 内容为空。");
     }
 }

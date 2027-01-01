@@ -16,7 +16,7 @@ public static class SdkRunner
     public static IReadOnlyList<SdkInstallation> DiscoverAll()
     {
         var found = new Dictionary<string, SdkInstallation>(StringComparer.OrdinalIgnoreCase);
-        var envPath = EspIdfPaths.Normalize(Environment.GetEnvironmentVariable("IDF_PATH"));
+        var huanjingLujing = EspIdfPaths.Normalize(Environment.GetEnvironmentVariable("IDF_PATH"));
         void Add(string? path, string? tools = null, string? python = null, string? activation = null)
         {
             path = EspIdfPaths.Normalize(path);
@@ -31,24 +31,24 @@ public static class SdkRunner
                 };
                 return;
             }
-            string version = ReadVersion(path) ?? "未知";
-            string? resolvedTools = tools ?? InferTools(path);
-            string? resolvedPython = python ?? InferPython(resolvedTools, version);
-            found[path] = new(path, version, resolvedTools, resolvedPython, activation ?? InferActivation(resolvedTools, version));
+            string banben = ReadVersion(path) ?? "未知";
+            string? resolvedTools = tools ?? tdgjml(path);
+            string? resolvedPython = python ?? tdpyhj(resolvedTools, banben);
+            found[path] = new(path, banben, resolvedTools, resolvedPython, activation ?? tdjhjb(resolvedTools, banben));
         }
 
-        Add(envPath);
+        Add(huanjingLujing);
         foreach (string remembered in AppSettings.InstalledIdfPaths) Add(remembered);
-        foreach (var registration in ReadRegistrations())
+        foreach (var registration in dqdjjl())
             Add(registration.Path, registration.ToolsPath, registration.PythonPath, registration.ActivationScript);
-        foreach (string root in SearchRoots())
-        foreach (string candidate in EspIdfPaths.Candidates(root))
-            Add(candidate);
+        foreach (string gen in ssgml())
+        foreach (string houxuanXiang in EspIdfPaths.Candidates(gen))
+            Add(houxuanXiang);
 
         return found.Values
-            .OrderBy(item => envPath is not null && string.Equals(item.Path, envPath, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .OrderBy(item => huanjingLujing is not null && string.Equals(item.Path, huanjingLujing, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
             .ThenBy(item => item.Version.StartsWith("5.5", StringComparison.Ordinal) ? 0 : 1)
-            .ThenByDescending(item => ParseVersion(item.Version))
+            .ThenByDescending(item => jxbb(item.Version))
             .ThenBy(item => item.Path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
@@ -60,17 +60,17 @@ public static class SdkRunner
             string versionFile = Path.Combine(sdk, "tools", "cmake", "version.cmake");
             if (File.Exists(versionFile))
             {
-                string text = File.ReadAllText(versionFile);
-                string major = Regex.Match(text, @"IDF_VERSION_MAJOR\s+(\d+)").Groups[1].Value;
-                string minor = Regex.Match(text, @"IDF_VERSION_MINOR\s+(\d+)").Groups[1].Value;
-                string patch = Regex.Match(text, @"IDF_VERSION_PATCH\s+(\d+)").Groups[1].Value;
+                string wenben = File.ReadAllText(versionFile);
+                string major = Regex.Match(wenben, @"IDF_VERSION_MAJOR\s+(\d+)").Groups[1].Value;
+                string minor = Regex.Match(wenben, @"IDF_VERSION_MINOR\s+(\d+)").Groups[1].Value;
+                string patch = Regex.Match(wenben, @"IDF_VERSION_PATCH\s+(\d+)").Groups[1].Value;
                 if (major.Length > 0 && minor.Length > 0 && patch.Length > 0) return $"v{major}.{minor}.{patch}";
             }
             string simpleFile = Path.Combine(sdk, "version.txt");
             if (File.Exists(simpleFile))
             {
-                string value = File.ReadAllText(simpleFile).Trim();
-                if (value.Length > 0) return value.StartsWith('v') ? value : "v" + value;
+                string zhi = File.ReadAllText(simpleFile).Trim();
+                if (zhi.Length > 0) return zhi.StartsWith('v') ? zhi : "v" + zhi;
             }
         }
         catch (IOException) { }
@@ -94,7 +94,7 @@ public static class SdkRunner
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
         };
         var installation = DiscoverAll().FirstOrDefault(item => string.Equals(item.Path, sdk, StringComparison.OrdinalIgnoreCase));
-        string? tools = installation?.ToolsPath ?? FindTools(sdk);
+        string? tools = installation?.ToolsPath ?? czgj(sdk);
         if (tools is not null) psi.Environment["IDF_TOOLS_PATH"] = tools;
         if (OperatingSystem.IsWindows())
         {
@@ -130,22 +130,22 @@ public static class SdkRunner
         using var process = new Process { StartInfo = psi };
         if (!process.Start()) throw new InvalidOperationException("ESP-IDF 启动失败。");
         using var cancellation = token.Register(() => { try { if (!process.HasExited) process.Kill(true); } catch (InvalidOperationException) { } });
-        var output = Pump(process.StandardOutput, log);
-        var errors = Pump(process.StandardError, log);
+        var shuchu = Pump(process.StandardOutput, log);
+        var cuowuJi = Pump(process.StandardError, log);
         await process.WaitForExitAsync(CancellationToken.None);
-        await Task.WhenAll(output, errors);
+        await Task.WhenAll(shuchu, cuowuJi);
         token.ThrowIfCancellationRequested();
         return process.ExitCode;
     }
 
     private static async Task Pump(StreamReader reader, Action<string> log)
     {
-        while (await reader.ReadLineAsync() is string line) log(line);
+        while (await reader.ReadLineAsync() is string hangWenben) log(hangWenben);
     }
 
-    private static string? FindTools(string sdk)
+    private static string? czgj(string sdk)
     {
-        string? inferred = InferTools(sdk);
+        string? inferred = tdgjml(sdk);
         if (inferred is not null) return inferred;
         var roots = new[] { Environment.GetEnvironmentVariable("IDF_TOOLS_PATH"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".espressif"),
@@ -155,7 +155,7 @@ public static class SdkRunner
 
     private static string? FindPython(string? tools, string sdk)
     {
-        string? inferred = InferPython(tools, ReadVersion(sdk) ?? "");
+        string? inferred = tdpyhj(tools, ReadVersion(sdk) ?? "");
         if (inferred is not null) return inferred;
         if (tools is null) return null;
         string environments = Path.Combine(tools, "python_env");
@@ -164,13 +164,13 @@ public static class SdkRunner
             .OrderDescending().Select(path => Path.Combine(path, "Scripts", "python.exe")).FirstOrDefault(File.Exists);
     }
 
-    private static string? InferTools(string sdk)
+    private static string? tdgjml(string sdk)
     {
         try
         {
-            for (DirectoryInfo? directory = new DirectoryInfo(sdk).Parent; directory is not null; directory = directory.Parent)
+            for (DirectoryInfo? mulu = new DirectoryInfo(sdk).Parent; mulu is not null; mulu = mulu.Parent)
             {
-                string candidate = Path.Combine(directory.FullName, "tools");
+                string candidate = Path.Combine(mulu.FullName, "tools");
                 if (Directory.Exists(candidate)) return candidate;
             }
         }
@@ -178,40 +178,40 @@ public static class SdkRunner
         catch (UnauthorizedAccessException) { }
         string? environment = EspIdfPaths.Normalize(Environment.GetEnvironmentVariable("IDF_TOOLS_PATH"));
         if (environment is not null && Directory.Exists(environment)) return environment;
-        foreach (string root in SearchRoots())
+        foreach (string gen in ssgml())
         {
-            string candidate = Path.Combine(root, "tools");
+            string candidate = Path.Combine(gen, "tools");
             if (Directory.Exists(candidate)) return candidate;
         }
         return null;
     }
 
-    private static string? InferPython(string? tools, string version)
+    private static string? tdpyhj(string? tools, string version)
     {
         if (tools is null || !Directory.Exists(tools)) return null;
-        string? normalized = version.Length > 0 && version != "未知" ? (version.StartsWith('v') ? version : "v" + version) : null;
+        string? guifanhuaJieguo = version.Length > 0 && version != "未知" ? (version.StartsWith('v') ? version : "v" + version) : null;
         foreach (string folderName in new[] { "python", "python_env" })
         {
             string folder = Path.Combine(tools, folderName);
-            if (normalized is null || !Directory.Exists(folder)) continue;
-            string direct = Path.Combine(folder, normalized, "venv", "Scripts", "python.exe");
+            if (guifanhuaJieguo is null || !Directory.Exists(folder)) continue;
+            string direct = Path.Combine(folder, guifanhuaJieguo, "venv", "Scripts", "python.exe");
             if (File.Exists(direct)) return direct;
         }
         string legacy = Path.Combine(tools, "python_env");
-        if (normalized is not null && Directory.Exists(legacy))
+        if (guifanhuaJieguo is not null && Directory.Exists(legacy))
         {
-            Match match = Regex.Match(normalized, @"^v(\d+)\.(\d+)");
-            if (match.Success)
+            Match pipeiJieguo = Regex.Match(guifanhuaJieguo, @"^v(\d+)\.(\d+)");
+            if (pipeiJieguo.Success)
             {
-                string prefix = $"idf{match.Groups[1].Value}.{match.Groups[2].Value}_";
-                foreach (string directory in Directory.EnumerateDirectories(legacy, prefix + "*").OrderDescending())
+                string qianzhui = $"idf{pipeiJieguo.Groups[1].Value}.{pipeiJieguo.Groups[2].Value}_";
+                foreach (string mulu in Directory.EnumerateDirectories(legacy, qianzhui + "*").OrderDescending())
                 {
-                    string candidate = Path.Combine(directory, "Scripts", "python.exe");
+                    string candidate = Path.Combine(mulu, "Scripts", "python.exe");
                     if (File.Exists(candidate)) return candidate;
                 }
             }
         }
-        if (normalized is null)
+        if (guifanhuaJieguo is null)
         {
             foreach (string folderName in new[] { "python", "python_env" })
             {
@@ -229,16 +229,16 @@ public static class SdkRunner
         return null;
     }
 
-    private static string? InferActivation(string? tools, string version)
+    private static string? tdjhjb(string? tools, string version)
     {
         if (tools is null || version.Length == 0 || version == "未知") return null;
-        string candidate = Path.Combine(tools, $"Microsoft.{version}.PowerShell_profile.ps1");
-        return File.Exists(candidate) ? candidate : null;
+        string houxuanXiang = Path.Combine(tools, $"Microsoft.{version}.PowerShell_profile.ps1");
+        return File.Exists(houxuanXiang) ? houxuanXiang : null;
     }
 
-    private static IEnumerable<Registration> ReadRegistrations()
+    private static IEnumerable<Registration> dqdjjl()
     {
-        var files = new List<string>
+        var wenjianJi = new List<string>
         {
             Path.Combine(EspIdfPaths.ToolsDirectory(EspIdfPaths.DefaultBasePath), "eim_idf.json"),
             Path.Combine(EspIdfPaths.ToolsDirectory(EspIdfPaths.DefaultBasePath), "esp_idf.json"),
@@ -250,34 +250,34 @@ public static class SdkRunner
         string? toolsVariable = EspIdfPaths.Normalize(Environment.GetEnvironmentVariable("IDF_TOOLS_PATH"));
         if (toolsVariable is not null)
         {
-            files.Add(Path.Combine(toolsVariable, "eim_idf.json"));
-            files.Add(Path.Combine(toolsVariable, "esp_idf.json"));
+            wenjianJi.Add(Path.Combine(toolsVariable, "eim_idf.json"));
+            wenjianJi.Add(Path.Combine(toolsVariable, "esp_idf.json"));
         }
-        var results = new List<Registration>();
-        foreach (string file in files.Distinct(StringComparer.OrdinalIgnoreCase))
+        var jieguoJi = new List<Registration>();
+        foreach (string wenjian in wenjianJi.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (!File.Exists(file)) continue;
+            if (!File.Exists(wenjian)) continue;
             try
             {
-                using var document = JsonDocument.Parse(File.ReadAllText(file));
-                if (!document.RootElement.TryGetProperty("idfInstalled", out JsonElement installed)) continue;
-                IEnumerable<JsonElement> entries = installed.ValueKind switch
+                using var wendang = JsonDocument.Parse(File.ReadAllText(wenjian));
+                if (!wendang.RootElement.TryGetProperty("idfInstalled", out JsonElement installed)) continue;
+                IEnumerable<JsonElement> tiaomuJi = installed.ValueKind switch
                 {
                     JsonValueKind.Array => installed.EnumerateArray(),
                     JsonValueKind.Object => installed.EnumerateObject().Select(property => property.Value),
                     _ => []
                 };
-                foreach (JsonElement entry in entries)
+                foreach (JsonElement tiaomu in tiaomuJi)
                 {
-                    if (entry.ValueKind != JsonValueKind.Object) continue;
+                    if (tiaomu.ValueKind != JsonValueKind.Object) continue;
                     string? Text(params string[] names)
                     {
-                        foreach (string name in names)
-                            if (entry.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String)
-                                return value.GetString();
+                        foreach (string mingcheng in names)
+                            if (tiaomu.TryGetProperty(mingcheng, out JsonElement zhi) && zhi.ValueKind == JsonValueKind.String)
+                                return zhi.GetString();
                         return null;
                     }
-                    results.Add(new Registration(Text("path"), Text("idfToolsPath", "idf_tools_path"),
+                    jieguoJi.Add(new Registration(Text("path"), Text("idfToolsPath", "idf_tools_path"),
                         Text("python"), Text("activationScript", "activation_script")));
                 }
             }
@@ -285,10 +285,10 @@ public static class SdkRunner
             catch (UnauthorizedAccessException) { }
             catch (JsonException) { }
         }
-        return results;
+        return jieguoJi;
     }
 
-    private static IEnumerable<string> SearchRoots()
+    private static IEnumerable<string> ssgml()
     {
         var roots = new List<string?>
         {
@@ -298,19 +298,19 @@ public static class SdkRunner
             EspIdfPaths.DefaultBasePath,
             Path.Combine(AppContext.BaseDirectory, "sdks")
         };
-        var result = new List<string>();
-        foreach (string? root in roots)
+        var jieguo = new List<string>();
+        foreach (string? gen in roots)
         {
-            string? normalized = EspIdfPaths.Normalize(root);
-            if (normalized is null || !Directory.Exists(normalized)) continue;
-            if (!result.Contains(normalized, StringComparer.OrdinalIgnoreCase)) result.Add(normalized);
+            string? guifanhuaJieguo = EspIdfPaths.Normalize(gen);
+            if (guifanhuaJieguo is null || !Directory.Exists(guifanhuaJieguo)) continue;
+            if (!jieguo.Contains(guifanhuaJieguo, StringComparer.OrdinalIgnoreCase)) jieguo.Add(guifanhuaJieguo);
         }
-        return result;
+        return jieguo;
     }
 
-    private static Version ParseVersion(string version)
+    private static Version jxbb(string version)
     {
         string clean = version.TrimStart('v', 'V').Split('-')[0];
-        return Version.TryParse(clean, out Version? parsed) ? parsed : new Version(0, 0);
+        return Version.TryParse(clean, out Version? jiexiJieguo) ? jiexiJieguo : new Version(0, 0);
     }
 }

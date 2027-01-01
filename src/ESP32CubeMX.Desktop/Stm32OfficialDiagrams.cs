@@ -43,9 +43,9 @@ internal sealed class Stm32OfficialPackageView : UserControl
     private readonly Stm32OfficialDevice _device;
     private IReadOnlyDictionary<string, string> _assignments;
     private readonly Action<Stm32OfficialPin> _select;
-    private Stm32OfficialPin? _selectedPin;
+    private Stm32OfficialPin? _xuanzhongYinjiao;
     private readonly Stm32PackageCamera _camera;
-    private readonly Action<Stm32OfficialPin, Control>? _context;
+    private readonly Action<Stm32OfficialPin, Control>? _shangxiawen;
     private readonly Canvas _viewport;
     private readonly MatrixTransform _transform = new();
     private readonly PackagePointerGesture _gesture = new();
@@ -53,7 +53,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
     private Size _physicalSize;
     private IPointer? _pointer;
     private Control? _pressedAnchor;
-    private readonly Canvas _canvas;
+    private readonly Canvas _huabu;
     private readonly TextBlock _zoomLabel;
 
     public Stm32OfficialPackageView(
@@ -68,21 +68,21 @@ internal sealed class Stm32OfficialPackageView : UserControl
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _assignments = assignments ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         _select = select ?? throw new ArgumentNullException(nameof(select));
-        IndexPhysicalPositions();
+        sywlwz();
         SetSelection(selected, selectedPosition);
 
         _camera = camera ?? new Stm32PackageCamera();
         _camera.UseDevice(device.Entry.Id);
-        _context = context;
+        _shangxiawen = context;
         _viewport = new Canvas { Background = Ui.Subtle, ClipToBounds = true, MinHeight = 220 };
         Avalonia.Automation.AutomationProperties.SetAutomationId(_viewport, "stm32-pin-viewport");
-        _canvas = new Canvas
+        _huabu = new Canvas
         {
             Background = Brushes.Transparent,
             RenderTransformOrigin = new RelativePoint(0, 0, RelativeUnit.Absolute),
             RenderTransform = _transform
         };
-        _viewport.Children.Add(_canvas);
+        _viewport.Children.Add(_huabu);
 
         _zoomLabel = new TextBlock
         {
@@ -92,30 +92,30 @@ internal sealed class Stm32OfficialPackageView : UserControl
             Margin = new Thickness(8, 0, 0, 0)
         };
 
-        var toolbar = new StackPanel
+        var gongjulan = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             Margin = new Thickness(0, 0, 0, 6)
         };
-        toolbar.Children.Add(MakeZoomButton("缩小", "缩小封装视图", () => ZoomAt(_camera.Zoom / 1.2, Center)));
-        toolbar.Children.Add(MakeZoomButton("放大", "放大封装视图", () => ZoomAt(_camera.Zoom * 1.2, Center)));
-        toolbar.Children.Add(MakeZoomButton("适应", "缩放并居中显示整个芯片", () => { _camera.Reset(); PlaceDrawing(); }));
-        toolbar.Children.Add(_zoomLabel);
-        toolbar.Children.Add(new TextBlock { Text = "左/右键拖动 · 滚轮缩放", FontSize = 11, Foreground = Ui.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
+        gongjulan.Children.Add(cjsfan("缩小", "缩小封装视图", () => ZoomAt(_camera.Zoom / 1.2, Center)));
+        gongjulan.Children.Add(cjsfan("放大", "放大封装视图", () => ZoomAt(_camera.Zoom * 1.2, Center)));
+        gongjulan.Children.Add(cjsfan("适应", "缩放并居中显示整个芯片", () => { _camera.Reset(); fzht(); }));
+        gongjulan.Children.Add(_zoomLabel);
+        gongjulan.Children.Add(new TextBlock { Text = "左/右键拖动 · 滚轮缩放", FontSize = 11, Foreground = Ui.Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
 
-        var root = new DockPanel { Margin = new Thickness(0) };
-        DockPanel.SetDock(toolbar, Dock.Top);
-        root.Children.Add(toolbar);
-        root.Children.Add(_viewport);
-        Content = root;
+        var gen = new DockPanel { Margin = new Thickness(0) };
+        DockPanel.SetDock(gongjulan, Dock.Top);
+        gen.Children.Add(gongjulan);
+        gen.Children.Add(_viewport);
+        Content = gen;
         PrepareInput();
         Rebuild();
     }
 
-    private Button MakeZoomButton(string text, string accessibleName, Action action)
+    private Button cjsfan(string text, string accessibleName, Action action)
     {
-        var button = new Button
+        var anniu = new Button
         {
             Content = text,
             Padding = new Thickness(10, 4),
@@ -125,9 +125,9 @@ internal sealed class Stm32OfficialPackageView : UserControl
             BorderBrush = Ui.Edge,
             BorderThickness = new Thickness(1)
         };
-        button.Click += (_, _) => action();
-        Avalonia.Automation.AutomationProperties.SetName(button, accessibleName);
-        return button;
+        anniu.Click += (_, _) => action();
+        Avalonia.Automation.AutomationProperties.SetName(anniu, accessibleName);
+        return anniu;
     }
 
     public double ZoomFactor => _camera.Zoom;
@@ -143,15 +143,15 @@ internal sealed class Stm32OfficialPackageView : UserControl
     private void ZoomAt(double zoom, Point anchor)
     {
         _camera.ZoomAt(zoom, anchor, _viewport.Bounds.Size);
-        PlaceDrawing();
+        fzht();
     }
 
-    private void PlaceDrawing()
+    private void fzht()
     {
         _zoomLabel.Text = $"{Math.Round(_camera.Zoom * 100)}%";
         if (_viewport.Bounds.Width <= 0 || _viewport.Bounds.Height <= 0 || _physicalSize.Width <= 0) return;
-        var (scale, origin) = _camera.Placement(_viewport.Bounds.Size, _physicalSize);
-        _transform.Matrix = new Matrix(scale, 0, 0, scale, origin.X, origin.Y);
+        var (suofang, origin) = _camera.Placement(_viewport.Bounds.Size, _physicalSize);
+        _transform.Matrix = new Matrix(suofang, 0, 0, suofang, origin.X, origin.Y);
     }
 
     private void PrepareInput()
@@ -164,7 +164,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
         {
             if (e.Pointer == _pointer && e.Pointer.Captured != _viewport) FinishPointer();
         };
-        _viewport.SizeChanged += (_, _) => PlaceDrawing();
+        _viewport.SizeChanged += (_, _) => fzht();
     }
 
     private void ViewportPressed(object? sender, PointerPressedEventArgs e)
@@ -196,7 +196,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
         if (!_gesture.Dragging) return;
         _camera.PanBy(delta);
         _viewport.Cursor = _hand;
-        PlaceDrawing();
+        fzht();
     }
 
     private void ViewportMoved(object? sender, PointerEventArgs e)
@@ -212,14 +212,14 @@ internal sealed class Stm32OfficialPackageView : UserControl
         e.Handled = true;
         if (e.InitialPressMouseButton != _gesture.Button) return;
         MoveCamera(e.GetPosition(_viewport)); // handle release without a final move event
-        var button = _gesture.Button;
+        var anniu = _gesture.Button;
         var hit = _gesture.Dragging ? null : _pressedAnchor;
         if (hit != null && (hit.GetVisualRoot() == null || !new Rect(hit.Bounds.Size).Contains(e.GetPosition(hit)))) hit = null;
         FinishPointer();
         if (e.Pointer.Captured == _viewport) e.Pointer.Capture(null);
-        if (hit is not { Tag: Stm32OfficialPin pin }) return;
-        if (button == MouseButton.Left) { if (hit is Button b) b.Focus(); _select(pin); }
-        else if (button == MouseButton.Right) _context?.Invoke(pin, hit);
+        if (hit is not { Tag: Stm32OfficialPin yinjiao }) return;
+        if (anniu == MouseButton.Left) { if (hit is Button b) b.Focus(); _select(yinjiao); }
+        else if (anniu == MouseButton.Right) _shangxiawen?.Invoke(yinjiao, hit);
     }
 
     private void ViewportWheel(object? sender, PointerWheelEventArgs e)
@@ -245,55 +245,55 @@ internal sealed class Stm32OfficialPackageView : UserControl
 
     private static string? PositionKey(string? position)
     {
-        string text = (position ?? "").Trim().ToUpperInvariant();
-        if (text is "" or "?" or "-" or "N/A") return null; // unknown positions are independent records
-        if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int n))
+        string wenben = (position ?? "").Trim().ToUpperInvariant();
+        if (wenben is "" or "?" or "-" or "N/A") return null; // unknown positions are independent records
+        if (int.TryParse(wenben, NumberStyles.None, CultureInfo.InvariantCulture, out int n))
             return n.ToString(CultureInfo.InvariantCulture);
-        var ball = BallRegex.Match(text);
+        var ball = BallRegex.Match(wenben);
         return ball.Success && int.TryParse(ball.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out n)
             ? ball.Groups[1].Value + n.ToString(CultureInfo.InvariantCulture)
-            : text;
+            : wenben;
     }
 
     internal static bool SamePhysicalPosition(string? left, string? right) =>
-        PositionKey(left) is string key && string.Equals(key, PositionKey(right), StringComparison.Ordinal);
+        PositionKey(left) is string jian && string.Equals(jian, PositionKey(right), StringComparison.Ordinal);
 
-    private void IndexPhysicalPositions()
+    private void sywlwz()
     {
-        foreach (var pin in _device.Pins.Where(p => !p.IsVirtual))
+        foreach (var yinjiao in _device.Pins.Where(p => !p.IsVirtual))
         {
-            var key = PositionKey(pin.Position);
-            if (key is not null && _byPosition.TryGetValue(key, out var group))
+            var jian = PositionKey(yinjiao.Position);
+            if (jian is not null && _byPosition.TryGetValue(jian, out var group))
             {
-                group.Add(pin);
+                group.Add(yinjiao);
                 continue;
             }
-            var singleton = new List<Stm32OfficialPin> { pin };
+            var singleton = new List<Stm32OfficialPin> { yinjiao };
             _physicalGroups.Add(singleton);
-            if (key is not null) _byPosition.Add(key, singleton);
+            if (jian is not null) _byPosition.Add(jian, singleton);
         }
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var group in _physicalGroups)
-            foreach (var name in group.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase))
-                if (!seen.Add(name)) _repeatedNames.Add(name);
+            foreach (var mingcheng in group.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase))
+                if (!seen.Add(mingcheng)) _repeatedNames.Add(mingcheng);
     }
 
     private void SetSelection(string? name, string? position)
     {
         var sameName = _device.Pins.Where(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
-        _selectedPin = sameName.FirstOrDefault(p => SamePhysicalPosition(p.Position, position)) ?? sameName.FirstOrDefault();
+        _xuanzhongYinjiao = sameName.FirstOrDefault(p => SamePhysicalPosition(p.Position, position)) ?? sameName.FirstOrDefault();
     }
 
     private Stm32OfficialPin Representative(List<Stm32OfficialPin> aliases) =>
-        aliases.FirstOrDefault(p => ReferenceEquals(_selectedPin, p))
-        ?? aliases.FirstOrDefault(p => _assignments.TryGetValue(p.Name, out var value) && !string.IsNullOrWhiteSpace(value))
+        aliases.FirstOrDefault(p => ReferenceEquals(_xuanzhongYinjiao, p))
+        ?? aliases.FirstOrDefault(p => _assignments.TryGetValue(p.Name, out var zhi) && !string.IsNullOrWhiteSpace(zhi))
         ?? aliases[0];
 
     private string PinTip(Stm32OfficialPin pin, string? assignment)
     {
         string tip = $"{pin.Name} ({pin.Position}) {pin.Type}" + (!string.IsNullOrWhiteSpace(assignment) ? $" → {assignment}" : "");
-        if (PositionKey(pin.Position) is string k && _byPosition.TryGetValue(k, out var group) && group.Count > 1)
-            tip += "\n同一物理焊盘的官方名称：" + string.Join(" / ", group.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase));
+        if (PositionKey(pin.Position) is string k && _byPosition.TryGetValue(k, out var fenzu) && fenzu.Count > 1)
+            tip += "\n同一物理焊盘的官方名称：" + string.Join(" / ", fenzu.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase));
         return tip;
     }
 
@@ -306,7 +306,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
 
     private void Rebuild()
     {
-        _canvas.Children.Clear();
+        _huabu.Children.Clear();
 
         var physical = _physicalGroups.Select(Representative).ToList();
         var virtualPins = _device.Pins.Where(p => p.IsVirtual).ToList();
@@ -324,40 +324,40 @@ internal sealed class Stm32OfficialPackageView : UserControl
 
         if (isBallPackage)
         {
-            BuildBallGrid(balls);
+            gjqs(balls);
         }
         else if (isTwoSide)
         {
-            BuildTwoSide(numbered);
+            gjlbfz(numbered);
         }
         else if (isNumberedPackage)
         {
-            BuildPerimeter(numbered);
+            gjsbfz(numbered);
         }
         else
         {
-            BuildPadList(physical);
+            gjhplb(physical);
         }
 
-        _physicalSize = new Size(_canvas.Width, _canvas.Height);
+        _physicalSize = new Size(_huabu.Width, _huabu.Height);
         // Preserve physical EP/other named pads with no perimeter ordinal or ball coordinate.
         var supplemental = isBallPackage ? physical.Except(balls).ToList()
             : isTwoSide || isNumberedPackage ? physical.Except(numbered).ToList() : [];
-        if (supplemental.Count > 0) AppendPinList(supplemental, "其他官方焊盘");
-        if (virtualPins.Count > 0) AppendPinList(virtualPins, "虚拟引脚");
-        PlaceDrawing();
+        if (supplemental.Count > 0) zjyjlb(supplemental, "其他官方焊盘");
+        if (virtualPins.Count > 0) zjyjlb(virtualPins, "虚拟引脚");
+        fzht();
     }
 
-    private static List<Stm32OfficialPin> OrderNumberedPins(List<Stm32OfficialPin> pins) => pins
+    private static List<Stm32OfficialPin> pxbhyj(List<Stm32OfficialPin> pins) => pins
         .OrderBy(p => int.TryParse(p.Position.Trim(), out var n) ? n : int.MaxValue)
         .ToList();
 
     // The two- and four-edge drawings share the same body, pin-1 mark and caption.
     // Only pad geometry and the corner radius are package-dependent.
-    private void DrawNumberedPackageBody(double bodyX, double bodyY, double bodyWidth, double bodyHeight,
+    private void hzbhfzbt(double bodyX, double bodyY, double bodyWidth, double bodyHeight,
         int count, double cornerRadius)
     {
-        var body = new Border
+        var zhuti = new Border
         {
             Width = bodyWidth,
             Height = bodyHeight,
@@ -366,9 +366,9 @@ internal sealed class Stm32OfficialPackageView : UserControl
             BorderThickness = new Thickness(1.5),
             CornerRadius = new CornerRadius(cornerRadius)
         };
-        Canvas.SetLeft(body, bodyX);
-        Canvas.SetTop(body, bodyY);
-        _canvas.Children.Add(body);
+        Canvas.SetLeft(zhuti, bodyX);
+        Canvas.SetTop(zhuti, bodyY);
+        _huabu.Children.Add(zhuti);
 
         var pin1 = new Border
         {
@@ -379,9 +379,9 @@ internal sealed class Stm32OfficialPackageView : UserControl
         };
         Canvas.SetLeft(pin1, bodyX + 8);
         Canvas.SetTop(pin1, bodyY + 8);
-        _canvas.Children.Add(pin1);
+        _huabu.Children.Add(pin1);
 
-        var title = new TextBlock
+        var biaoti = new TextBlock
         {
             Text = $"{_device.Entry.Package} · {count} 引脚",
             Foreground = Brushes.White,
@@ -390,17 +390,17 @@ internal sealed class Stm32OfficialPackageView : UserControl
             TextAlignment = TextAlignment.Center,
             Width = bodyWidth - 16
         };
-        Canvas.SetLeft(title, bodyX + 8);
-        Canvas.SetTop(title, bodyY + bodyHeight / 2 - 10);
-        _canvas.Children.Add(title);
+        Canvas.SetLeft(biaoti, bodyX + 8);
+        Canvas.SetTop(biaoti, bodyY + bodyHeight / 2 - 10);
+        _huabu.Children.Add(biaoti);
     }
 
-    private void BuildPerimeter(List<Stm32OfficialPin> pins)
+    private void gjsbfz(List<Stm32OfficialPin> pins)
     {
-        var ordered = OrderNumberedPins(pins);
+        var ordered = pxbhyj(pins);
 
-        int count = ordered.Count;
-        int perSide = (int)Math.Ceiling(count / 4.0);
+        int shuliang = ordered.Count;
+        int perSide = (int)Math.Ceiling(shuliang / 4.0);
         double bodySide = perSide * (PadSize + PadGap) + PadGap;
         double labelBand = LabelWidth + PadSize + 12;
         double totalWidth = bodySide + 2 * (BodyMargin + LabelWidth);
@@ -409,14 +409,14 @@ internal sealed class Stm32OfficialPackageView : UserControl
         double bodyX = BodyMargin + LabelWidth;
         double bodyY = labelBand;
 
-        DrawNumberedPackageBody(bodyX, bodyY, bodySide, bodySide, count, 6);
+        hzbhfzbt(bodyX, bodyY, bodySide, bodySide, shuliang, 6);
 
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < shuliang; i++)
         {
-            var pin = ordered[i];
+            var yinjiao = ordered[i];
             int side = i / perSide;
-            int index = i % perSide;
-            double offset = PadGap + index * (PadSize + PadGap);
+            int suoyin = i % perSide;
+            double pianyi = PadGap + suoyin * (PadSize + PadGap);
 
             double padX, padY;
             double labelX, labelY;
@@ -425,12 +425,12 @@ internal sealed class Stm32OfficialPackageView : UserControl
             {
                 case 0: // left, top to bottom
                     padX = bodyX - PadSize - 2;
-                    padY = bodyY + offset;
+                    padY = bodyY + pianyi;
                     labelX = padX - LabelWidth - 4;
                     labelY = padY + (PadSize - LabelHeight) / 2;
                     break;
                 case 1: // bottom, left to right
-                    padX = bodyX + offset;
+                    padX = bodyX + pianyi;
                     padY = bodyY + bodySide + 2;
                     labelX = padX + PadSize / 2 - LabelWidth / 2;
                     labelY = padY + PadSize + 6 + LabelWidth / 2 - LabelHeight / 2;
@@ -438,12 +438,12 @@ internal sealed class Stm32OfficialPackageView : UserControl
                     break;
                 case 2: // right, bottom to top
                     padX = bodyX + bodySide + 2;
-                    padY = bodyY + bodySide - offset - PadSize;
+                    padY = bodyY + bodySide - pianyi - PadSize;
                     labelX = padX + PadSize + 4;
                     labelY = padY + (PadSize - LabelHeight) / 2;
                     break;
                 default: // top, right to left
-                    padX = bodyX + bodySide - offset - PadSize;
+                    padX = bodyX + bodySide - pianyi - PadSize;
                     padY = bodyY - PadSize - 2;
                     labelX = padX + PadSize / 2 - LabelWidth / 2;
                     labelY = padY - 6 - LabelWidth / 2 - LabelHeight / 2;
@@ -451,28 +451,28 @@ internal sealed class Stm32OfficialPackageView : UserControl
                     break;
             }
 
-            AddPin(pin, padX, padY, labelX, labelY, LabelWidth, labelRotation);
+            AddPin(yinjiao, padX, padY, labelX, labelY, LabelWidth, labelRotation);
         }
 
-        _canvas.Width = totalWidth;
-        _canvas.Height = totalHeight;
+        _huabu.Width = totalWidth;
+        _huabu.Height = totalHeight;
     }
 
-    private void BuildTwoSide(List<Stm32OfficialPin> pins)
+    private void gjlbfz(List<Stm32OfficialPin> pins)
     {
-        var ordered = OrderNumberedPins(pins);
+        var ordered = pxbhyj(pins);
 
-        int count = ordered.Count;
+        int shuliang = ordered.Count;
         // Only apply the conventional two-edge geometry to complete 1..N lead sets.
         // A gap, odd count or numbered exposed pad is not evidence of its physical location.
-        if (count == 0 || count % 2 != 0 || ordered.Where((pin, i) =>
+        if (shuliang == 0 || shuliang % 2 != 0 || ordered.Where((pin, i) =>
                 !int.TryParse(pin.Position.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n != i + 1).Any())
         {
-            BuildPadList(ordered);
+            gjhplb(ordered);
             return;
         }
 
-        int perSide = count / 2;
+        int perSide = shuliang / 2;
         double bodyWidth = 136;
         double bodyHeight = perSide * (PadSize + PadGap) + PadGap;
         double totalWidth = bodyWidth + 2 * (BodyMargin + LabelWidth);
@@ -481,45 +481,45 @@ internal sealed class Stm32OfficialPackageView : UserControl
         double bodyX = BodyMargin + LabelWidth;
         double bodyY = BodyMargin;
 
-        DrawNumberedPackageBody(bodyX, bodyY, bodyWidth, bodyHeight, count, 4);
+        hzbhfzbt(bodyX, bodyY, bodyWidth, bodyHeight, shuliang, 4);
 
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < shuliang; i++)
         {
-            var pin = ordered[i];
+            var yinjiao = ordered[i];
             // Top view (ST DS12992, figures 3 and 5): pin 1 at upper left;
             // left edge counts down, right edge counts up. Opposite leads sum to N + 1.
             bool right = i >= perSide;
-            int row = right ? count - 1 - i : i;
+            int hang = right ? shuliang - 1 - i : i;
             double padX = right ? bodyX + bodyWidth + 2 : bodyX - PadSize - 2;
-            double padY = bodyY + PadGap + row * (PadSize + PadGap);
+            double padY = bodyY + PadGap + hang * (PadSize + PadGap);
             double labelX = right ? padX + PadSize + 4 : padX - LabelWidth - 4;
             double labelY = padY + (PadSize - LabelHeight) / 2;
-            AddPin(pin, padX, padY, labelX, labelY, LabelWidth);
+            AddPin(yinjiao, padX, padY, labelX, labelY, LabelWidth);
         }
 
-        _canvas.Width = totalWidth;
-        _canvas.Height = totalHeight;
+        _huabu.Width = totalWidth;
+        _huabu.Height = totalHeight;
     }
 
-    private void BuildBallGrid(List<Stm32OfficialPin> pins)
+    private void gjqs(List<Stm32OfficialPin> pins)
     {
-        var parsed = new List<(Stm32OfficialPin Pin, string Row, int Column)>();
+        var jiexiJieguo = new List<(Stm32OfficialPin Pin, string Row, int Column)>();
         foreach (var pin in pins)
         {
             var match = BallRegex.Match(pin.Position.Trim());
             if (!match.Success) continue;
             if (!int.TryParse(match.Groups[2].Value, out var column)) continue;
-            parsed.Add((pin, match.Groups[1].Value.ToUpperInvariant(), column));
+            jiexiJieguo.Add((pin, match.Groups[1].Value.ToUpperInvariant(), column));
         }
 
-        if (parsed.Count == 0)
+        if (jiexiJieguo.Count == 0)
         {
-            BuildPadList(pins);
+            gjhplb(pins);
             return;
         }
 
-        var rows = parsed.Select(p => p.Row).Distinct().OrderBy(r => r.Length).ThenBy(r => r, StringComparer.Ordinal).ToList();
-        var columns = parsed.Select(p => p.Column).Distinct().OrderBy(c => c).ToList();
+        var rows = jiexiJieguo.Select(p => p.Row).Distinct().OrderBy(r => r.Length).ThenBy(r => r, StringComparer.Ordinal).ToList();
+        var columns = jiexiJieguo.Select(p => p.Column).Distinct().OrderBy(c => c).ToList();
         var rowIndex = rows.Select((row, i) => (row, i)).ToDictionary(x => x.row, x => x.i, StringComparer.Ordinal);
         var columnIndex = columns.Select((column, i) => (column, i)).ToDictionary(x => x.column, x => x.i);
 
@@ -535,7 +535,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
             return name;
         }
 
-        int maxName = parsed.Max(p => ShortName(p.Pin.Name).Length);
+        int maxName = jiexiJieguo.Max(p => ShortName(p.Pin.Name).Length);
         const double cellWidth = 42;
         const double cellHeight = 42;
         const double cellGap = 6;
@@ -549,7 +549,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
         double gridWidth = columns.Count * strideX - cellGap;
         double gridHeight = rows.Count * strideY - cellGap;
 
-        var body = new Border
+        var zhuti = new Border
         {
             Width = gridWidth + 16,
             Height = gridHeight + 16,
@@ -558,9 +558,9 @@ internal sealed class Stm32OfficialPackageView : UserControl
             BorderThickness = new Thickness(1.5),
             CornerRadius = new CornerRadius(6)
         };
-        Canvas.SetLeft(body, gridX - 8);
-        Canvas.SetTop(body, gridY - 8);
-        _canvas.Children.Add(body);
+        Canvas.SetLeft(zhuti, gridX - 8);
+        Canvas.SetTop(zhuti, gridY - 8);
+        _huabu.Children.Add(zhuti);
 
         // BGA/WLCSP ball labels are displayed inside their own cells.  The
         // previous implementation put a 168px label under every 20px ball,
@@ -570,50 +570,50 @@ internal sealed class Stm32OfficialPackageView : UserControl
             var label = new TextBlock { Text = columns[c].ToString(), FontSize = 10, Foreground = Ui.Muted, Width = cellWidth, TextAlignment = TextAlignment.Center };
             Canvas.SetLeft(label, gridX + c * strideX);
             Canvas.SetTop(label, 2);
-            _canvas.Children.Add(label);
+            _huabu.Children.Add(label);
         }
         for (int r = 0; r < rows.Count; r++)
         {
             var label = new TextBlock { Text = rows[r], FontSize = 10, Foreground = Ui.Muted, Width = leftHeader - 4, TextAlignment = TextAlignment.Right };
             Canvas.SetLeft(label, 0);
             Canvas.SetTop(label, gridY + r * strideY + 6);
-            _canvas.Children.Add(label);
+            _huabu.Children.Add(label);
         }
 
-        foreach (var (pin, row, column) in parsed)
+        foreach (var (pin, hang, column) in jiexiJieguo)
         {
-            int r = rowIndex[row];
+            int r = rowIndex[hang];
             int c = columnIndex[column];
-            bool selected = ReferenceEquals(_selectedPin, pin);
+            bool yiXuanxiang = ReferenceEquals(_xuanzhongYinjiao, pin);
             bool assigned = _assignments.TryGetValue(pin.Name, out var assignment) && !string.IsNullOrWhiteSpace(assignment);
             bool power = IsPowerOrGround(pin);
-            IBrush fill = selected ? Ui.Accent : power ? Brush.Parse("#9AA7B2") : assigned ? Brush.Parse("#2E9E8F") : Brush.Parse("#DCE4EA");
-            IBrush ink = selected || assigned ? Brushes.White : Ui.Ink;
-            var button = new Button
+            IBrush fill = yiXuanxiang ? Ui.Accent : power ? Brush.Parse("#9AA7B2") : assigned ? Brush.Parse("#2E9E8F") : Brush.Parse("#DCE4EA");
+            IBrush ink = yiXuanxiang || assigned ? Brushes.White : Ui.Ink;
+            var anniu = new Button
             {
                 Width = cellWidth, Height = cellHeight, Padding = new Thickness(0), CornerRadius = new CornerRadius(21),
-                Background = fill, BorderBrush = selected ? Ui.BrandYellow : Ui.Muted,
-                BorderThickness = new Thickness(selected ? 2 : 1),
+                Background = fill, BorderBrush = yiXuanxiang ? Ui.BrandYellow : Ui.Muted,
+                BorderThickness = new Thickness(yiXuanxiang ? 2 : 1),
                 HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
                 Content = new TextBlock { Text = ShortName(pin.Name), FontSize = maxName > 5 ? 7.8 : maxName > 4 ? 9 : 10.2, Foreground = ink, TextTrimming = TextTrimming.CharacterEllipsis }
             };
             string accessible = $"引脚 {pin.Name}，位置 {pin.Position}" + (assigned ? $"，已分配 {assignment}" : "");
-            Avalonia.Automation.AutomationProperties.SetName(button, accessible);
-            ToolTip.SetTip(button, PinTip(pin, assignment));
-            RegisterPin(button, pin);
-            button.Click += (_, _) => _select(pin);
-            Canvas.SetLeft(button, gridX + c * strideX);
-            Canvas.SetTop(button, gridY + r * strideY);
-            _canvas.Children.Add(button);
+            Avalonia.Automation.AutomationProperties.SetName(anniu, accessible);
+            ToolTip.SetTip(anniu, PinTip(pin, assignment));
+            RegisterPin(anniu, pin);
+            anniu.Click += (_, _) => _select(pin);
+            Canvas.SetLeft(anniu, gridX + c * strideX);
+            Canvas.SetTop(anniu, gridY + r * strideY);
+            _huabu.Children.Add(anniu);
         }
 
-        _canvas.Width = (gridX + gridWidth + margin + 8);
-        _canvas.Height = (gridY + gridHeight + margin + 8);
+        _huabu.Width = (gridX + gridWidth + margin + 8);
+        _huabu.Height = (gridY + gridHeight + margin + 8);
     }
-    private void BuildPadList(List<Stm32OfficialPin> pins)
+    private void gjhplb(List<Stm32OfficialPin> pins)
     {
-        var panel = new StackPanel { Spacing = 4, Margin = new Thickness(8) };
-        panel.Children.Add(new TextBlock
+        var mianban = new StackPanel { Spacing = 4, Margin = new Thickness(8) };
+        mianban.Children.Add(new TextBlock
         {
             Text = "未识别的封装类型：以下为官方描述符中的真实焊盘/引脚列表",
             Foreground = Ui.Muted,
@@ -621,20 +621,20 @@ internal sealed class Stm32OfficialPackageView : UserControl
             Margin = new Thickness(0, 0, 0, 6)
         });
 
-        foreach (var pin in pins)
+        foreach (var yinjiao in pins)
         {
-            panel.Children.Add(MakePinButton(pin, $"{pin.Name} · {pin.Position} · {pin.Type}"));
+            mianban.Children.Add(cjyjan(yinjiao, $"{yinjiao.Name} · {yinjiao.Position} · {yinjiao.Type}"));
         }
 
-        _canvas.Children.Add(panel);
-        _canvas.Width = 520;
-        _canvas.Height = Math.Max(200, panel.Children.Count * 30);
+        _huabu.Children.Add(mianban);
+        _huabu.Width = 520;
+        _huabu.Height = Math.Max(200, mianban.Children.Count * 30);
     }
 
-    private void AppendPinList(List<Stm32OfficialPin> pins, string title)
+    private void zjyjlb(List<Stm32OfficialPin> pins, string title)
     {
-        var panel = new StackPanel { Spacing = 4, Margin = new Thickness(8) };
-        panel.Children.Add(new TextBlock
+        var mianban = new StackPanel { Spacing = 4, Margin = new Thickness(8) };
+        mianban.Children.Add(new TextBlock
         {
             Text = title,
             Foreground = Ui.Muted,
@@ -643,24 +643,24 @@ internal sealed class Stm32OfficialPackageView : UserControl
             Margin = new Thickness(0, 0, 0, 4)
         });
 
-        foreach (var pin in pins)
+        foreach (var yinjiao in pins)
         {
-            panel.Children.Add(MakePinButton(pin, $"{pin.Name} · {pin.Position}"));
+            mianban.Children.Add(cjyjan(yinjiao, $"{yinjiao.Name} · {yinjiao.Position}"));
         }
 
-        Canvas.SetLeft(panel, 8);
-        Canvas.SetTop(panel, _canvas.Height + 12);
-        _canvas.Children.Add(panel);
-        _canvas.Height += Math.Max(60, panel.Children.Count * 30);
+        Canvas.SetLeft(mianban, 8);
+        Canvas.SetTop(mianban, _huabu.Height + 12);
+        _huabu.Children.Add(mianban);
+        _huabu.Height += Math.Max(60, mianban.Children.Count * 30);
     }
 
     private void AddPin(Stm32OfficialPin pin, double padX, double padY, double labelX, double labelY, double labelWidth, double labelRotation = 0)
     {
-        bool isSelected = ReferenceEquals(_selectedPin, pin);
+        bool shifouXuanzhong = ReferenceEquals(_xuanzhongYinjiao, pin);
         bool assigned = _assignments.TryGetValue(pin.Name, out var assignment) && !string.IsNullOrWhiteSpace(assignment);
         bool power = IsPowerOrGround(pin);
 
-        IBrush fill = isSelected
+        IBrush fill = shifouXuanzhong
             ? Ui.Accent
             : power
                 ? Brush.Parse("#9AA7B2")
@@ -668,7 +668,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
                     ? Brush.Parse("#2E9E8F")
                     : Brush.Parse("#DCE4EA");
 
-        IBrush border = isSelected ? Ui.BrandYellow : Ui.Muted;
+        IBrush border = shifouXuanzhong ? Ui.BrandYellow : Ui.Muted;
 
         var pad = new Button
         {
@@ -677,7 +677,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
             Padding = new Thickness(0),
             Background = fill,
             BorderBrush = border,
-            BorderThickness = new Thickness(isSelected ? 2 : 1),
+            BorderThickness = new Thickness(shifouXuanzhong ? 2 : 1),
             CornerRadius = new CornerRadius(3),
             Content = null
         };
@@ -689,53 +689,53 @@ internal sealed class Stm32OfficialPackageView : UserControl
 
         Canvas.SetLeft(pad, padX);
         Canvas.SetTop(pad, padY);
-        _canvas.Children.Add(pad);
+        _huabu.Children.Add(pad);
 
-        string labelText = assigned ? $"{pin.Name} · {assignment}" : pin.Name;
-        var label = new TextBlock
+        string biaoqianWenzi = assigned ? $"{pin.Name} · {assignment}" : pin.Name;
+        var biaoqian = new TextBlock
         {
-            Text = labelText,
+            Text = biaoqianWenzi,
             Width = labelWidth,
             Height = LabelHeight,
             FontSize = 10,
-            Foreground = isSelected ? Ui.Accent : Ui.Ink,
-            FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Normal,
+            Foreground = shifouXuanzhong ? Ui.Accent : Ui.Ink,
+            FontWeight = shifouXuanzhong ? FontWeight.SemiBold : FontWeight.Normal,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center
         };
-        label.Tag = pin; // label and pad point at the same pin; only the pad owns its automation ID
+        biaoqian.Tag = pin; // label and pad point at the same pin; only the pad owns its automation ID
         if (labelRotation != 0)
         {
-            label.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
-            label.RenderTransform = new RotateTransform(labelRotation);
+            biaoqian.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
+            biaoqian.RenderTransform = new RotateTransform(labelRotation);
         }
-        ToolTip.SetTip(label, PinTip(pin, assignment));
-        Canvas.SetLeft(label, labelX);
-        Canvas.SetTop(label, labelY);
-        _canvas.Children.Add(label);
+        ToolTip.SetTip(biaoqian, PinTip(pin, assignment));
+        Canvas.SetLeft(biaoqian, labelX);
+        Canvas.SetTop(biaoqian, labelY);
+        _huabu.Children.Add(biaoqian);
     }
 
-    private Button MakePinButton(Stm32OfficialPin pin, string text)
+    private Button cjyjan(Stm32OfficialPin pin, string text)
     {
-        bool isSelected = ReferenceEquals(_selectedPin, pin);
+        bool shifouXuanzhong = ReferenceEquals(_xuanzhongYinjiao, pin);
         bool assigned = _assignments.TryGetValue(pin.Name, out var assignment) && !string.IsNullOrWhiteSpace(assignment);
-        var button = new Button
+        var anniu = new Button
         {
             Content = text + (assigned ? $" → {assignment}" : ""),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(8, 4),
             FontSize = 12,
-            Background = isSelected ? Ui.Accent : assigned ? Brush.Parse("#E3F4F1") : Ui.Panel,
-            Foreground = isSelected ? Brushes.White : Ui.Ink,
+            Background = shifouXuanzhong ? Ui.Accent : assigned ? Brush.Parse("#E3F4F1") : Ui.Panel,
+            Foreground = shifouXuanzhong ? Brushes.White : Ui.Ink,
             BorderBrush = Ui.Edge,
             BorderThickness = new Thickness(1)
         };
-        Avalonia.Automation.AutomationProperties.SetName(button, $"引脚 {pin.Name}，位置 {pin.Position}");
-        RegisterPin(button, pin);
-        ToolTip.SetTip(button, PinTip(pin, assignment));
-        button.Click += (_, _) => _select(pin);
-        return button;
+        Avalonia.Automation.AutomationProperties.SetName(anniu, $"引脚 {pin.Name}，位置 {pin.Position}");
+        RegisterPin(anniu, pin);
+        ToolTip.SetTip(anniu, PinTip(pin, assignment));
+        anniu.Click += (_, _) => _select(pin);
+        return anniu;
     }
 
     private static bool IsPowerOrGround(Stm32OfficialPin pin)

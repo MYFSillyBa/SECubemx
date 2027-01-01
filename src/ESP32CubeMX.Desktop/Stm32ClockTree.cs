@@ -23,15 +23,15 @@ internal sealed class Stm32ClockTree : UserControl
     public Stm32ClockTree(Stm32ProjectConfig project,Action<Stm32ClockConfig> commit)
     {
         this.project=project;this.commit=commit;
-        var cfg=project.Clock;var clock=Stm32Clock.Calculate(cfg);
-        var canvas=new Canvas{Width=W,Height=H,Background=Brush.Parse("#F7FAFC")};
-        canvas.Children.Add(new Stm32ClockConnections(cfg,clock));
+        var cfg=project.Clock;var shizhong=Stm32Clock.Calculate(cfg);
+        var huabu=new Canvas{Width=W,Height=H,Background=Brush.Parse("#F7FAFC")};
+        huabu.Children.Add(new Stm32ClockConnections(cfg,shizhong));
         string F(double v)=>v.ToString("0.###",CultureInfo.InvariantCulture);
         TextBox Box(double value,double width=48)=>new(){Text=F(value),Width=width,MinHeight=26,FontSize=12,Padding=new Thickness(4,2),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center};
         var hse=Box(cfg.HseMHz,56);var m=Box(cfg.PllM);var n=Box(cfg.PllN);var p=Box(cfg.PllP);var q=Box(cfg.PllQ);
-        string originalTarget=(clock.SysClkHz/1e6).ToString("0.#########",CultureInfo.InvariantCulture);
-        var target=new TextBox{Text=originalTarget,Width=88,MinHeight=26,FontSize=12,Padding=new Thickness(4,2)};
-        AutomationProperties.SetAutomationId(target,"F407SysclkTargetMHz");
+        string originalTarget=(shizhong.SysClkHz/1e6).ToString("0.#########",CultureInfo.InvariantCulture);
+        var mubiao=new TextBox{Text=originalTarget,Width=88,MinHeight=26,FontSize=12,Padding=new Thickness(4,2)};
+        AutomationProperties.SetAutomationId(mubiao,"F407SysclkTargetMHz");
         AutomationProperties.SetAutomationId(n,"F407PllN");AutomationProperties.SetAutomationId(m,"F407PllM");
         var ahb=Box(cfg.AhbDiv);var apb1=Box(cfg.Apb1Div);var apb2=Box(cfg.Apb2Div);var adc=Box(cfg.AdcPrescaler);var rtcDiv=Box(cfg.RtcHseDivider);
         var pllHsi=new RadioButton{Content="HSI",GroupName="stm32pllsource",IsChecked=cfg.PllSource=="HSI",FontSize=12};
@@ -46,7 +46,7 @@ internal sealed class Stm32ClockTree : UserControl
 
         TextBlock Label(string text,double size=12,bool bold=false,IBrush? color=null)=>new(){Text=text,FontSize=size,FontWeight=bold?FontWeight.SemiBold:FontWeight.Normal,Foreground=color??Ui.Ink,VerticalAlignment=VerticalAlignment.Center};
         TextBlock Hint(string text)=>new(){Text=text,FontSize=10.5,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap};
-        StackPanel Row(params Control[] kids){var row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};foreach(var kid in kids)row.Children.Add(kid);return row;}
+        StackPanel Row(params Control[] kids){var hang=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4};foreach(var kid in kids)hang.Children.Add(kid);return hang;}
         StackPanel Line(string label,Control input,string suffix="")=>Row(Label(label),input,suffix.Length>0?Label(suffix,12,false,Ui.Muted):new Border());
         Border Card(double x,double y,double width,double? height,string? title,params Control[] content)
         {
@@ -54,11 +54,11 @@ internal sealed class Stm32ClockTree : UserControl
             if(title is not null)stack.Children.Add(Label(title,12.5,true,Ui.Accent));
             foreach(var c in content)stack.Children.Add(c);
             var card=new Border{Width=width,Height=height??double.NaN,Background=Brush.Parse("#ECF6FB"),BorderBrush=Brush.Parse("#9FBFCE"),BorderThickness=new Thickness(1.2),CornerRadius=new CornerRadius(5),Padding=new Thickness(9,6),Child=stack};
-            Canvas.SetLeft(card,x);Canvas.SetTop(card,y);canvas.Children.Add(card);return card;
+            Canvas.SetLeft(card,x);Canvas.SetTop(card,y);huabu.Children.Add(card);return card;
         }
-        string Rate(double hz)=>clock.Rate(hz);
-        string RtcRate()=>Stm32Clock.RtcHz(cfg) is double r?clock.Rate(r):"未选择";
-        double adcHz=clock.Apb2Hz/Math.Max(1,cfg.AdcPrescaler);
+        string Rate(double hz)=>shizhong.Rate(hz);
+        string RtcRate()=>Stm32Clock.RtcHz(cfg) is double r?shizhong.Rate(r):"未选择";
+        double adcHz=shizhong.Apb2Hz/Math.Max(1,cfg.AdcPrescaler);
 
         // ----- high-speed oscillators -----
         Card(12,26,194,54,"HSI RC",Label("16 MHz",19,true,Ui.Ink),Hint("内部 RC 振荡器 · 固定频率"));
@@ -69,26 +69,26 @@ internal sealed class Stm32ClockTree : UserControl
         // ----- PLL input and PLL -----
         Card(246,26,245,82,"PLL Source Mux",Row(Label("输入源",12,false,Ui.Muted),pllHsi,pllHse),Hint("PLL 输入 0.95–2.10 MHz（由 PLLM 分频后得到）"));
         var pllCard=Card(246,122,245,218,"PLL",Row(Label("PLLM ÷"),m,Label("PLLN ×"),n),Row(Label("PLLP ÷"),p,Label("PLLQ ÷"),q),
-            Label($"VCO 输入 {(clock.PllInputHz>0?Rate(clock.PllInputHz):"—")}  ·  VCO 输出 {(clock.VcoHz>0?Rate(clock.VcoHz):"—")}",11.5,true),
-            Hint($"PLLCLK {Rate(clock.PllOutputHz)} → SYSCLK MUX"),Hint($"PLLQCLK {Rate(clock.PllQHz)} → PLL48CLK / USB / SDIO / RNG"));
+            Label($"VCO 输入 {(shizhong.PllInputHz>0?Rate(shizhong.PllInputHz):"—")}  ·  VCO 输出 {(shizhong.VcoHz>0?Rate(shizhong.VcoHz):"—")}",11.5,true),
+            Hint($"PLLCLK {Rate(shizhong.PllOutputHz)} → SYSCLK MUX"),Hint($"PLLQCLK {Rate(shizhong.PllQHz)} → PLL48CLK / USB / SDIO / RNG"));
         Card(246,352,245,58,"IWDG 独立看门狗",Label("32 kHz · 直接来自 LSI",14,true));
 
         // ----- SYSCLK and high-speed outputs -----
-        Card(530,26,214,128,"System Clock Mux",Row(sysHsi,sysHse,sysPll),Line("SYSCLK",target,"MHz"),Hint("回车自动推算 PLL 和下游分频；来源："+clock.SourceLabel));
-        Card(530,170,214,76,"PLL48CLK",Label(Rate(clock.PllQHz),17,true),Hint("USB OTG FS / SDIO / RNG · VCO ÷ PLLQ"));
-        var ahbCard=Card(784,26,190,112,"AHB Prescaler",Line("÷",ahb),Label($"HCLK / FCLK  {Rate(clock.HclkHz)}",15,true),Hint("Cortex-M4 内核、存储器、DMA · 最高 168 MHz"));
+        Card(530,26,214,128,"System Clock Mux",Row(sysHsi,sysHse,sysPll),Line("SYSCLK",mubiao,"MHz"),Hint("回车自动推算 PLL 和下游分频；来源："+shizhong.SourceLabel));
+        Card(530,170,214,76,"PLL48CLK",Label(Rate(shizhong.PllQHz),17,true),Hint("USB OTG FS / SDIO / RNG · VCO ÷ PLLQ"));
+        var ahbCard=Card(784,26,190,112,"AHB Prescaler",Line("÷",ahb),Label($"HCLK / FCLK  {Rate(shizhong.HclkHz)}",15,true),Hint("Cortex-M4 内核、存储器、DMA · 最高 168 MHz"));
         // A small "core clock summary" block keeps the AHB output readable like CubeMX's output pins.
-        Card(784,160,190,66,"内核 / 总线时钟",Label($"CPU {Rate(clock.HclkHz)}",13,true),Hint($"AHB ÷{cfg.AhbDiv} · Flash 等待 {clock.FlashWaitStates} 周期"));
-        Card(530,262,214,92,"Flash 等待周期",Label($"{clock.FlashWaitStates} WS",18,true),Hint($"按 HCLK {Rate(clock.HclkHz)}、3.3 V 计算"));
+        Card(784,160,190,66,"内核 / 总线时钟",Label($"CPU {Rate(shizhong.HclkHz)}",13,true),Hint($"AHB ÷{cfg.AhbDiv} · Flash 等待 {shizhong.FlashWaitStates} 周期"));
+        Card(530,262,214,92,"Flash 等待周期",Label($"{shizhong.FlashWaitStates} WS",18,true),Hint($"按 HCLK {Rate(shizhong.HclkHz)}、3.3 V 计算"));
         // APB and peripheral branches
-        Card(1004,22,185,116,"APB1 Prescaler",Line("÷",apb1),Label($"PCLK1  {Rate(clock.Apb1Hz)}",15,true),Hint($"TIMxCLK {Rate(clock.Apb1TimerHz)} · TIM2–7 / 12–14 · PCLK1 ≤42 MHz"));
-        Card(1004,148,185,116,"APB2 Prescaler",Line("÷",apb2),Label($"PCLK2  {Rate(clock.Apb2Hz)}",15,true),Hint($"TIMxCLK {Rate(clock.Apb2TimerHz)} · TIM1 / 8–11 · PCLK2 ≤84 MHz"));
+        Card(1004,22,185,116,"APB1 Prescaler",Line("÷",apb1),Label($"PCLK1  {Rate(shizhong.Apb1Hz)}",15,true),Hint($"TIMxCLK {Rate(shizhong.Apb1TimerHz)} · TIM2–7 / 12–14 · PCLK1 ≤42 MHz"));
+        Card(1004,148,185,116,"APB2 Prescaler",Line("÷",apb2),Label($"PCLK2  {Rate(shizhong.Apb2Hz)}",15,true),Hint($"TIMxCLK {Rate(shizhong.Apb2TimerHz)} · TIM1 / 8–11 · PCLK2 ≤84 MHz"));
         Card(1004,274,185,96,"ADC 时钟",Line("÷",adc),Label($"ADCCLK {Rate(adcHz)}",15,true),Hint("ADC1/2/3 · 最多 36 MHz"));
         var rtcCard=Card(1004,382,185,178,"RTC 时钟源",new WrapPanel{Width=166,Children={rtcNone,rtcLsi,rtcLse,rtcHse}},
             Row(Label("HSE 分频 ÷"),rtcDiv,Label("(2–31)",11,false,Ui.Muted)),Label($"RTCCLK  {RtcRate()}",14,true),Hint("低速域：LSE 32.768 kHz / LSI 32 kHz / HSE÷2–31"));
         // Decorative input/output labels
-        var note=new TextBlock{Text="可在 SYSCLK 框填目标频率并按回车反算；也可直接改 PLL 或分频，回车重算下游。明确填写的总线分频不会被覆盖。",FontSize=11,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap};
-        Canvas.SetLeft(note,12);Canvas.SetTop(note,H-18);note.Width=W-24;canvas.Children.Add(note);
+        var shuoming=new TextBlock{Text="可在 SYSCLK 框填目标频率并按回车反算；也可直接改 PLL 或分频，回车重算下游。明确填写的总线分频不会被覆盖。",FontSize=11,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap};
+        Canvas.SetLeft(shuoming,12);Canvas.SetTop(shuoming,H-18);shuoming.Width=W-24;huabu.Children.Add(shuoming);
 
         void Apply()
         {
@@ -114,33 +114,33 @@ internal sealed class Stm32ClockTree : UserControl
                 RtcSource=rtcLsi.IsChecked==true?"LSI":rtcLse.IsChecked==true?"LSE":rtcHse.IsChecked==true?"HSE":"None",RtcHseDivider=ird
             };
             bool fixedApb1=i1!=cfg.Apb1Div,fixedApb2=i2!=cfg.Apb2Div,fixedAdc=iadc!=cfg.AdcPrescaler;
-            if(!string.Equals(target.Text?.Trim(),originalTarget,StringComparison.Ordinal)){
+            if(!string.Equals(mubiao.Text?.Trim(),originalTarget,StringComparison.Ordinal)){
                 if(im!=cfg.PllM||inn!=cfg.PllN||ip!=cfg.PllP||iq!=cfg.PllQ){
                     localError.Text="本次同时改了 SYSCLK 目标及 PLL 参数。请先提交其中一种，避免覆盖手动值。";return;}
-                if(!Stm32Clock.TrySystemTarget(next,target.Text??"",out var solved,out var reason,!fixedApb1,!fixedApb2,!fixedAdc)){
-                    localError.Text=reason;return;}
+                if(!Stm32Clock.TrySystemTarget(next,mubiao.Text??"",out var solved,out var yuanyin,!fixedApb1,!fixedApb2,!fixedAdc)){
+                    localError.Text=yuanyin;return;}
                 next=solved;
             }else{
                 Stm32Clock.AdjustDependentDividers(next,!fixedApb1,!fixedApb2,!fixedAdc);
             }
-            var result=Stm32Clock.Calculate(next);
-            if(!result.Valid){localError.Text=string.Join("；",result.Errors);return;}
+            var jieguo=Stm32Clock.Calculate(next);
+            if(!jieguo.Valid){localError.Text=string.Join("；",jieguo.Errors);return;}
             commit(next);
         }
         var apply=ActionButton("应用时钟设置（回车）",Apply);var defaults=ActionButton("填入 F407 常用 168 MHz 配置",()=>commit(Stm32Clock.Preset("HSE",8,168)));
-        var buttons=new WrapPanel{Margin=new Thickness(0,8,0,0)};buttons.Children.Add(apply);buttons.Children.Add(defaults);
-        var root=new StackPanel{Spacing=4};
-        root.Children.Add(new ScrollViewer{Content=canvas,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,VerticalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled});
-        root.Children.Add(buttons);root.Children.Add(localError);
-        Content=root;
-        foreach(var box in new[]{target,hse,m,n,p,q,ahb,apb1,apb2,adc,rtcDiv})
+        var anniuJi=new WrapPanel{Margin=new Thickness(0,8,0,0)};anniuJi.Children.Add(apply);anniuJi.Children.Add(defaults);
+        var gen=new StackPanel{Spacing=4};
+        gen.Children.Add(new ScrollViewer{Content=huabu,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,VerticalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled});
+        gen.Children.Add(anniuJi);gen.Children.Add(localError);
+        Content=gen;
+        foreach(var box in new[]{mubiao,hse,m,n,p,q,ahb,apb1,apb2,adc,rtcDiv})
             box.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){Apply();e.Handled=true;}};
     }
 
     private Button ActionButton(string label,Action action)
     {
-        var button=new Button{Content=label,Padding=new Thickness(11,6),CornerRadius=new CornerRadius(7),Background=Ui.Panel,BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),Foreground=Ui.Ink,FontSize=12.5,Margin=new Thickness(0,0,7,0)};
-        button.Click+=(_,_)=>action();return button;
+        var anniu=new Button{Content=label,Padding=new Thickness(11,6),CornerRadius=new CornerRadius(7),Background=Ui.Panel,BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),Foreground=Ui.Ink,FontSize=12.5,Margin=new Thickness(0,0,7,0)};
+        anniu.Click+=(_,_)=>action();return anniu;
     }
 }
 

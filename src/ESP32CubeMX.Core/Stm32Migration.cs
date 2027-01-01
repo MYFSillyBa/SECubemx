@@ -27,58 +27,58 @@ public static class Stm32Migration
 
     public static Stm32MigrationResult Plan(ProjectConfig project)
     {
-        var pins=new List<Stm32PinMap>();var buses=new List<Stm32BusMap>();var mappings=new List<MigrationMapping>();
+        var yinjiaoJi=new List<Stm32PinMap>();var buses=new List<Stm32BusMap>();var mappings=new List<MigrationMapping>();
         var usedPins=new HashSet<string>();var usedBuses=new HashSet<string>();
         void Note(string item,string before,string after,string state,string detail)=>mappings.Add(new(item,before,after,state,detail));
         void Add(PinAssignment source,string pin,string function,int af)
         {
-            usedPins.Add(pin);pins.Add(new(source.Pin,pin,function,af,source.Label,source.PullUp,source.PullDown,source.InitialHigh,source.InterruptMode));
+            usedPins.Add(pin);yinjiaoJi.Add(new(source.Pin,pin,function,af,source.Label,source.PullUp,source.PullDown,source.InitialHigh,source.InterruptMode));
             Note("GPIO"+source.Pin,source.Function,pin+" / "+function,"重新布线","STM32F407VG 复用引脚。");
             if(source.Locked)Note("锁定引脚",source.Pin.ToString(),pin,"待处理","跨封装必须重新确认接线。");
         }
         Note("CPU",project.Target+" "+project.CpuFrequencyMHz+" MHz",Target+" 84 MHz","重新配置","内部 HSI 经 PLL 生成 CPU 84 MHz；APB1 42 MHz / APB2 84 MHz。");
-        foreach(var peripheral in ConfigValidator.EffectivePeripherals(project).Where(p=>p.Kind!="ADC"))
+        foreach(var waishe in ConfigValidator.EffectivePeripherals(project).Where(p=>p.Kind!="ADC"))
         {
-            var signals=project.Pins.Where(p=>p.Function.StartsWith(peripheral.Instance+"_")).ToArray();
-            BusOption[] options=peripheral.Kind switch{"UART"=>Uarts,"I2C"=>I2cs,"SPI"=>Spis,"LEDC"=>Pwms,_=>[]};
-            int N(string key,int fallback)=>ConfigValidator.Number(peripheral,key,fallback);
-            if(options.Length==0||(peripheral.Kind is "I2C" or "SPI")&&N("Role",0)!=0||peripheral.Kind=="LEDC"&&(N("FrequencyHz",1000)<16||N("FrequencyHz",1000)>1000000))
-            {Note("外设",peripheral.Instance,"无","待处理","当前 STM32 导出适配不支持该模式。");continue;}
-            var selected=options.FirstOrDefault(o=>!usedBuses.Contains(o.Name)&&o.Pins.All(p=>!usedPins.Contains(p)));
-            if(selected is null){Note("外设",peripheral.Instance,"无","待处理","没有空闲兼容的复用组合。");continue;}
+            var xinhaoJi=project.Pins.Where(p=>p.Function.StartsWith(waishe.Instance+"_")).ToArray();
+            BusOption[] xuanxiang=waishe.Kind switch{"UART"=>Uarts,"I2C"=>I2cs,"SPI"=>Spis,"LEDC"=>Pwms,_=>[]};
+            int N(string key,int fallback)=>ConfigValidator.Number(waishe,key,fallback);
+            if(xuanxiang.Length==0||(waishe.Kind is "I2C" or "SPI")&&N("Role",0)!=0||waishe.Kind=="LEDC"&&(N("FrequencyHz",1000)<16||N("FrequencyHz",1000)>1000000))
+            {Note("外设",waishe.Instance,"无","待处理","当前 STM32 导出适配不支持该模式。");continue;}
+            var yiXuanxiang=xuanxiang.FirstOrDefault(o=>!usedBuses.Contains(o.Name)&&o.Pins.All(p=>!usedPins.Contains(p)));
+            if(yiXuanxiang is null){Note("外设",waishe.Instance,"无","待处理","没有空闲兼容的复用组合。");continue;}
             var mapped=new Dictionary<string,string>();
-            foreach(var source in signals)
+            foreach(var source in xinhaoJi)
             {
-                string role=source.Function[(peripheral.Instance.Length+1)..];
-                int index=Array.IndexOf(selected.Signals,role);
-                if(index>=0){Add(source,selected.Pins[index],selected.Name+"_"+role,selected.Alternate);mapped[role]=selected.Pins[index];}
-                else if(peripheral.Kind=="SPI"&&role.StartsWith("CS"))
+                string role=source.Function[(waishe.Instance.Length+1)..];
+                int suoyin=Array.IndexOf(yiXuanxiang.Signals,role);
+                if(suoyin>=0){Add(source,yiXuanxiang.Pins[suoyin],yiXuanxiang.Name+"_"+role,yiXuanxiang.Alternate);mapped[role]=yiXuanxiang.Pins[suoyin];}
+                else if(waishe.Kind=="SPI"&&role.StartsWith("CS"))
                 {
-                    string? gpio=Gpios.FirstOrDefault(p=>!usedPins.Contains(p)&&!selected.Pins.Contains(p));
+                    string? gpio=Gpios.FirstOrDefault(p=>!usedPins.Contains(p)&&!yiXuanxiang.Pins.Contains(p));
                     if(gpio is not null){Add(source,gpio,"GPIO_Output",0);mapped[role]=gpio;continue;}
                     Note("信号",source.Function,"无","待处理","没有可用片选 GPIO。");
                 }
                 else Note("信号",source.Function,"无","待处理","额外信号需重新适配。");
             }
-            if(mapped.Count==0){Note("外设",peripheral.Instance,"无","待处理","没有可迁移的实际信号。");continue;}
-            usedBuses.Add(selected.Name);buses.Add(new(peripheral.Instance,selected.Name,peripheral.Kind,mapped,new(peripheral.Parameters)));
-            Note("外设",peripheral.Instance,selected.Name,"已迁移","使用 STM32 HAL 基础驱动。");
-            if(N("Rs485",0)>0)Note("RS485",peripheral.Instance,selected.Name,"待处理","STM32F407 需要独立方向控制 GPIO。");
-            if(peripheral.Kind=="SPI")
+            if(mapped.Count==0){Note("外设",waishe.Instance,"无","待处理","没有可迁移的实际信号。");continue;}
+            usedBuses.Add(yiXuanxiang.Name);buses.Add(new(waishe.Instance,yiXuanxiang.Name,waishe.Kind,mapped,new(waishe.Parameters)));
+            Note("外设",waishe.Instance,yiXuanxiang.Name,"已迁移","使用 STM32 HAL 基础驱动。");
+            if(N("Rs485",0)>0)Note("RS485",waishe.Instance,yiXuanxiang.Name,"待处理","STM32F407 需要独立方向控制 GPIO。");
+            if(waishe.Kind=="SPI")
             {
-                int clock=selected.Name=="SPI1"?84000000:42000000;
-                int divisor=new[]{2,4,8,16,32,64,128,256}.FirstOrDefault(x=>clock/x<=N("ClockHz",1000000),256);
-                Note("SPI 时钟",N("ClockHz",1000000)+" Hz",clock/divisor+" Hz","重新配置","按 APB 来源和合法预分频器重新计算。");
+                int shizhong=yiXuanxiang.Name=="SPI1"?84000000:42000000;
+                int divisor=new[]{2,4,8,16,32,64,128,256}.FirstOrDefault(x=>shizhong/x<=N("ClockHz",1000000),256);
+                Note("SPI 时钟",N("ClockHz",1000000)+" Hz",shizhong/divisor+" Hz","重新配置","按 APB 来源和合法预分频器重新计算。");
             }
-            if(peripheral.Kind=="I2C"&&peripheral.Devices.Count>0)
+            if(waishe.Kind=="I2C"&&waishe.Devices.Count>0)
             {
-                int hz=Math.Min(N("SpeedHz",100000),peripheral.Devices.Min(d=>d.SpeedHz));
+                int hz=Math.Min(N("SpeedHz",100000),waishe.Devices.Min(d=>d.SpeedHz));
                 buses[^1].Parameters["SpeedHz"]=hz.ToString();
                 Note("I²C 时钟",N("SpeedHz",100000)+" Hz",hz+" Hz","重新配置","STM32 总线采用共同支持的最低速率。");
-                if(peripheral.Devices.Any(d=>d.TenBitAddress))Note("I²C 设备地址","10 位","需适配","待处理","当前跨平台寄存器接口使用 7 位地址。");
+                if(waishe.Devices.Any(d=>d.TenBitAddress))Note("I²C 设备地址","10 位","需适配","待处理","当前跨平台寄存器接口使用 7 位地址。");
             }
-            if(N("InterruptPriority",0)>0)Note("中断 "+peripheral.Instance,"ESP Level "+N("InterruptPriority",0),"NVIC "+Stm32Resources.IrqPriority(N("InterruptPriority",0)),"重新配置","按 Cortex-M 优先级方向与 RTOS 安全范围适配。");
-            if(peripheral.Kind=="UART"&&N("DataBits",8)<8)Note("UART 位宽",peripheral.Instance,selected.Name,"待处理","F407 不支持所有原 UART 数据位宽。");
+            if(N("InterruptPriority",0)>0)Note("中断 "+waishe.Instance,"ESP Level "+N("InterruptPriority",0),"NVIC "+Stm32Resources.IrqPriority(N("InterruptPriority",0)),"重新配置","按 Cortex-M 优先级方向与 RTOS 安全范围适配。");
+            if(waishe.Kind=="UART"&&N("DataBits",8)<8)Note("UART 位宽",waishe.Instance,yiXuanxiang.Name,"待处理","F407 不支持所有原 UART 数据位宽。");
         }
         foreach(var source in project.Pins.Where(p=>p.Function.StartsWith("ADC")))
         {
@@ -88,7 +88,7 @@ public static class Stm32Migration
         }
         foreach(var adc in ConfigValidator.EffectivePeripherals(project).Where(p=>p.Kind=="ADC"&&ConfigValidator.Number(p,"Continuous",0)==1))
             Note("ADC 连续 DMA",adc.Instance,"ADC1 单次采样","待处理","连续采样率、触发源和 DMA 数据池需要独立适配；当前目标驱动只提供单次读取。");
-        if(pins.Any(p=>p.Function.StartsWith("ADC1_IN")))buses.Add(new("ADC","ADC1","ADC",new Dictionary<string,string>(),new()));
+        if(yinjiaoJi.Any(p=>p.Function.StartsWith("ADC1_IN")))buses.Add(new("ADC","ADC1","ADC",new Dictionary<string,string>(),new()));
         var extiLines=new HashSet<int>();
         foreach(var source in project.Pins.Where(p=>p.Function.StartsWith("GPIO_")).OrderByDescending(p=>p.Function=="GPIO_Interrupt"))
         {
@@ -96,39 +96,39 @@ public static class Stm32Migration
             string? gpio=Gpios.FirstOrDefault(p=>!usedPins.Contains(p)&&(source.Function!="GPIO_Interrupt"||!extiLines.Contains(int.Parse(p[2..]))));
             if(gpio is null){Note("GPIO"+source.Pin,source.Function,"无","待处理","目标空闲 GPIO 不足。");continue;}
             Add(source,gpio,source.Function,0);
-            if(source.Function=="GPIO_Interrupt"){int line=int.Parse(gpio[2..]);extiLines.Add(line);Note("EXTI",$"GPIO{source.Pin}",$"{gpio} / EXTI{line}","重新配置","独占 EXTI 线路，生成 NVIC 和处理函数。");}
+            if(source.Function=="GPIO_Interrupt"){int hangWenben=int.Parse(gpio[2..]);extiLines.Add(hangWenben);Note("EXTI",$"GPIO{source.Pin}",$"{gpio} / EXTI{hangWenben}","重新配置","独占 EXTI 线路，生成 NVIC 和处理函数。");}
         }
         foreach(var source in project.Pins.Where(p=>DedicatedPinFunctions.IsDedicated(p.Function)))Note("专用引脚",source.Function,"待配置","待处理","目标晶振和 USB 需重新接线。");
-        var tasks=Stm32Resources.Tasks(project,mappings);
+        var renwuJi=Stm32Resources.Tasks(project,mappings);
         var dma=Stm32Resources.Allocate(buses,mappings);
         if(project.EnableWifi||project.EnableBluetooth)Note("无线","ESP32 内置","外部模块","待处理","STM32F407VG 无原生无线控制器。");
         if(project.EnablePsram||project.Power.SleepMode!="None"||project.Kconfig.Count>0)Note("系统配置","ESP-IDF 专用","需适配","待处理","存储、电源与 Kconfig 需要独立适配。");
-        foreach(var action in project.ApplicationActions)Note("业务动作",action.Name,"可移植业务任务","重新配置","迁移原动作和设备依赖；采样值可通过 mx_logic_variable 读取，目标日志输出由用户扩展。");
+        foreach(var caozuo in project.ApplicationActions)Note("业务动作",caozuo.Name,"可移植业务任务","重新配置","迁移原动作和设备依赖；采样值可通过 mx_logic_variable 读取，目标日志输出由用户扩展。");
         if(project.Firmware is not null||project.ApplicationActions.Count>0)
         {
-            foreach(var device in project.BoardDevices)
+            foreach(var qijian in project.BoardDevices)
             {
-                bool mapped=device.Pins.Values.All(n=>pins.Any(p=>p.SourceGpio==n))&&(device.BusInstance.Length==0||buses.Any(b=>b.Source==device.BusInstance)||device.Kind=="Analog"&&buses.Any(b=>b.Kind=="ADC"));
-                if(!mapped)Note("业务设备 "+device.Name,device.Kind,"未迁移","待处理","可移植逻辑需目标端设备接口。");
+                bool mapped=qijian.Pins.Values.All(n=>yinjiaoJi.Any(p=>p.SourceGpio==n))&&(qijian.BusInstance.Length==0||buses.Any(b=>b.Source==qijian.BusInstance)||qijian.Kind=="Analog"&&buses.Any(b=>b.Kind=="ADC"));
+                if(!mapped)Note("业务设备 "+qijian.Name,qijian.Kind,"未迁移","待处理","可移植逻辑需目标端设备接口。");
             }
             Note("可移植业务","ESP 平台无关 C 代码","STM32 同一份 C 代码","已迁移","保留业务逻辑、手册寄存器和仿真场景，重新生成 HAL 设备接口。");
         }
-        return new(project.Name+"_stm32",pins,buses,mappings){DmaRoutes=dma,Tasks=tasks};
+        return new(project.Name+"_stm32",yinjiaoJi,buses,mappings){DmaRoutes=dma,Tasks=renwuJi};
     }
 
     public static void Export(ProjectConfig source,Stm32MigrationResult plan,string directory)
     {
         source=LegacyBusinessMigration.Convert(source);
-        var errors=FirmwareProgramRules.Validate(source).Where(d=>d.Severity=="错误").ToArray();
-        if(errors.Length>0)throw new InvalidOperationException(string.Join("\n",errors.Select(d=>d.Message)));
+        var cuowuJi=FirmwareProgramRules.Validate(source).Where(d=>d.Severity=="错误").ToArray();
+        if(cuowuJi.Length>0)throw new InvalidOperationException(string.Join("\n",cuowuJi.Select(d=>d.Message)));
         directory=Path.GetFullPath(directory);Directory.CreateDirectory(directory);
         if(Directory.EnumerateFileSystemEntries(directory).Any())throw new IOException("请为 STM32 迁移选择空目录。");
-        ProjectStore.WriteAtomically(Path.Combine(directory,"main.c"),RenderMain(source,plan));
+        ProjectStore.WriteAtomically(Path.Combine(directory,"main.c"),sczcx(source,plan));
         string cmake=CMake;
         if(source.Firmware is not null)
         {
             var portable=PortableFirmwareGenerator.RenderPortable(source);
-            foreach(var file in portable)ProjectStore.WriteAtomically(Path.Combine(directory,file.Key),BilingualHeader+file.Value);
+            foreach(var wenjian in portable)ProjectStore.WriteAtomically(Path.Combine(directory,wenjian.Key),BilingualHeader+wenjian.Value);
             ProjectStore.WriteAtomically(Path.Combine(directory,"mx_logic_port.c"),BilingualHeader+Stm32FirmwarePort.Render(source,plan));
             cmake=cmake.Replace("main.c \"","main.c mx_logic.c mx_logic_port.c "+(portable.ContainsKey("mx_logic_extension.c")?"mx_logic_extension.c ":"")+"\"");
             cmake=cmake.Replace("target_include_directories(mx_stm32.elf PRIVATE ","target_include_directories(mx_stm32.elf PRIVATE \""+ "$" + "{CMAKE_CURRENT_SOURCE_DIR}\" ");
@@ -156,50 +156,50 @@ public static class Stm32Migration
 
     private const string BilingualHeader="/* Generated by ESP32CubeMX / 由 ESP32CubeMX 生成 · Portable firmware / 可移植业务固件 */\n";
 
-    private static string RenderMain(ProjectConfig source,Stm32MigrationResult plan)
+    private static string sczcx(ProjectConfig source,Stm32MigrationResult plan)
     {
         var declarations=new StringBuilder("#include \"stm32f4xx_hal.h\"\n"+(source.Firmware is not null?"#include \"mx_logic_port.h\"\n":"")+(plan.Tasks.Count>0?"#include \"FreeRTOS.h\"\n#include \"task.h\"\n":"")+"\n/* USER CODE BEGIN Includes */\n/* USER CODE END Includes */\n");
         var init=new StringBuilder();
         string Gpio(string pin)=>"GPIO"+pin[1];
         string Mask(string pin)=>"GPIO_PIN_"+pin[2..];
-        foreach(string port in plan.Pins.Select(p=>Gpio(p.TargetPin)).Distinct())init.AppendLine($"    __HAL_RCC_{port}_CLK_ENABLE();");
-        foreach(var pin in plan.Pins)
+        foreach(string duankou in plan.Pins.Select(p=>Gpio(p.TargetPin)).Distinct())init.AppendLine($"    __HAL_RCC_{duankou}_CLK_ENABLE();");
+        foreach(var yinjiao in plan.Pins)
         {
-            bool gpio=pin.Function.StartsWith("GPIO_"),output=pin.Function is "GPIO_Output" or "GPIO_OpenDrain";
-            string name=pin.TargetPin.ToLowerInvariant(),mode=pin.Function.StartsWith("ADC1_IN")?"GPIO_MODE_ANALOG":pin.Function=="GPIO_Interrupt"?pin.InterruptMode switch{"Rising"=>"GPIO_MODE_IT_RISING","Falling"=>"GPIO_MODE_IT_FALLING",_=>"GPIO_MODE_IT_RISING_FALLING"}:gpio?output?pin.Function=="GPIO_OpenDrain"?"GPIO_MODE_OUTPUT_OD":"GPIO_MODE_OUTPUT_PP":"GPIO_MODE_INPUT":pin.Function.StartsWith("I2C")?"GPIO_MODE_AF_OD":"GPIO_MODE_AF_PP";
-            bool initial=pin.InitialHigh||plan.Buses.Any(b=>b.Kind=="SPI"&&b.Pins.Any(p=>p.Key.StartsWith("CS")&&p.Value==pin.TargetPin));
-            if(gpio&&output)init.AppendLine($"    HAL_GPIO_WritePin({Gpio(pin.TargetPin)}, {Mask(pin.TargetPin)}, GPIO_PIN_{(initial?"SET":"RESET")});");
-            init.AppendLine($"    GPIO_InitTypeDef g_{name} = {{ .Pin={Mask(pin.TargetPin)}, .Mode={mode}, .Pull={(pin.PullUp?"GPIO_PULLUP":pin.PullDown?"GPIO_PULLDOWN":"GPIO_NOPULL")}, .Speed={(gpio?"GPIO_SPEED_FREQ_LOW":"GPIO_SPEED_FREQ_VERY_HIGH")}, .Alternate={pin.Alternate} }};");
-            init.AppendLine($"    HAL_GPIO_Init({Gpio(pin.TargetPin)}, &g_{name});");
+            bool gpio=yinjiao.Function.StartsWith("GPIO_"),output=yinjiao.Function is "GPIO_Output" or "GPIO_OpenDrain";
+            string mingcheng=yinjiao.TargetPin.ToLowerInvariant(),moshi=yinjiao.Function.StartsWith("ADC1_IN")?"GPIO_MODE_ANALOG":yinjiao.Function=="GPIO_Interrupt"?yinjiao.InterruptMode switch{"Rising"=>"GPIO_MODE_IT_RISING","Falling"=>"GPIO_MODE_IT_FALLING",_=>"GPIO_MODE_IT_RISING_FALLING"}:gpio?output?yinjiao.Function=="GPIO_OpenDrain"?"GPIO_MODE_OUTPUT_OD":"GPIO_MODE_OUTPUT_PP":"GPIO_MODE_INPUT":yinjiao.Function.StartsWith("I2C")?"GPIO_MODE_AF_OD":"GPIO_MODE_AF_PP";
+            bool initial=yinjiao.InitialHigh||plan.Buses.Any(b=>b.Kind=="SPI"&&b.Pins.Any(p=>p.Key.StartsWith("CS")&&p.Value==yinjiao.TargetPin));
+            if(gpio&&output)init.AppendLine($"    HAL_GPIO_WritePin({Gpio(yinjiao.TargetPin)}, {Mask(yinjiao.TargetPin)}, GPIO_PIN_{(initial?"SET":"RESET")});");
+            init.AppendLine($"    GPIO_InitTypeDef g_{mingcheng} = {{ .Pin={Mask(yinjiao.TargetPin)}, .Mode={moshi}, .Pull={(yinjiao.PullUp?"GPIO_PULLUP":yinjiao.PullDown?"GPIO_PULLDOWN":"GPIO_NOPULL")}, .Speed={(gpio?"GPIO_SPEED_FREQ_LOW":"GPIO_SPEED_FREQ_VERY_HIGH")}, .Alternate={yinjiao.Alternate} }};");
+            init.AppendLine($"    HAL_GPIO_Init({Gpio(yinjiao.TargetPin)}, &g_{mingcheng});");
         }
-        foreach(var group in plan.Pins.Where(p=>p.Function=="GPIO_Interrupt").GroupBy(p=>{int n=int.Parse(p.TargetPin[2..]);return n<5?"EXTI"+n:n<10?"EXTI9_5":"EXTI15_10";}))
+        foreach(var fenzu in plan.Pins.Where(p=>p.Function=="GPIO_Interrupt").GroupBy(p=>{int n=int.Parse(p.TargetPin[2..]);return n<5?"EXTI"+n:n<10?"EXTI9_5":"EXTI15_10";}))
         {
-            init.AppendLine($"    HAL_NVIC_SetPriority({group.Key}_IRQn, {Stm32Resources.IrqPriority(source.GpioInterruptPriority)}, 0); HAL_NVIC_EnableIRQ({group.Key}_IRQn);");
-            declarations.AppendLine($"void {group.Key}_IRQHandler(void) {{ {string.Join(" ",group.Select(p=>$"HAL_GPIO_EXTI_IRQHandler({Mask(p.TargetPin)});"))} }}");
+            init.AppendLine($"    HAL_NVIC_SetPriority({fenzu.Key}_IRQn, {Stm32Resources.IrqPriority(source.GpioInterruptPriority)}, 0); HAL_NVIC_EnableIRQ({fenzu.Key}_IRQn);");
+            declarations.AppendLine($"void {fenzu.Key}_IRQHandler(void) {{ {string.Join(" ",fenzu.Select(p=>$"HAL_GPIO_EXTI_IRQHandler({Mask(p.TargetPin)});"))} }}");
         }
         foreach(var bus in plan.Buses)
         {
-            string id="mx_"+bus.Target.ToLowerInvariant();int N(string key,int fallback)=>bus.Parameters.TryGetValue(key,out string? value)&&int.TryParse(value,out int n)?n:fallback;
+            string biaoshi="mx_"+bus.Target.ToLowerInvariant();int N(string key,int fallback)=>bus.Parameters.TryGetValue(key,out string? zhi)&&int.TryParse(zhi,out int n)?n:fallback;
             init.AppendLine($"    __HAL_RCC_{bus.Target}_CLK_ENABLE();");
             switch(bus.Kind)
             {
                 case "UART":
-                    declarations.AppendLine($"UART_HandleTypeDef {id};");init.AppendLine($"    {id}.Instance={bus.Target};");
+                    declarations.AppendLine($"UART_HandleTypeDef {biaoshi};");init.AppendLine($"    {biaoshi}.Instance={bus.Target};");
                     string parity=N("Parity",0) switch{1=>"UART_PARITY_EVEN",2=>"UART_PARITY_ODD",_=>"UART_PARITY_NONE"};
                     string word=N("DataBits",8)+(parity=="UART_PARITY_NONE"?0:1)>=9?"UART_WORDLENGTH_9B":"UART_WORDLENGTH_8B";
-                    init.AppendLine($"    {id}.Init=(UART_InitTypeDef){{.BaudRate={N("BaudRate",115200)},.WordLength={word},.StopBits=UART_STOPBITS_{N("StopBits",1)},.Parity={parity},.Mode=UART_MODE_TX_RX,.HwFlowCtl=UART_HWCONTROL_NONE,.OverSampling=UART_OVERSAMPLING_16}}; if (HAL_UART_Init(&{id}) != HAL_OK) Error_Handler();");break;
+                    init.AppendLine($"    {biaoshi}.Init=(UART_InitTypeDef){{.BaudRate={N("BaudRate",115200)},.WordLength={word},.StopBits=UART_STOPBITS_{N("StopBits",1)},.Parity={parity},.Mode=UART_MODE_TX_RX,.HwFlowCtl=UART_HWCONTROL_NONE,.OverSampling=UART_OVERSAMPLING_16}}; if (HAL_UART_Init(&{biaoshi}) != HAL_OK) Error_Handler();");break;
                 case "I2C":
-                    declarations.AppendLine($"I2C_HandleTypeDef {id};");init.AppendLine($"    {id}.Instance={bus.Target};");
-                    init.AppendLine($"    {id}.Init=(I2C_InitTypeDef){{.ClockSpeed={N("SpeedHz",100000)},.DutyCycle=I2C_DUTYCYCLE_2,.AddressingMode=I2C_ADDRESSINGMODE_7BIT,.DualAddressMode=I2C_DUALADDRESS_DISABLE,.GeneralCallMode=I2C_GENERALCALL_DISABLE,.NoStretchMode=I2C_NOSTRETCH_DISABLE}}; if (HAL_I2C_Init(&{id}) != HAL_OK) Error_Handler();");break;
+                    declarations.AppendLine($"I2C_HandleTypeDef {biaoshi};");init.AppendLine($"    {biaoshi}.Instance={bus.Target};");
+                    init.AppendLine($"    {biaoshi}.Init=(I2C_InitTypeDef){{.ClockSpeed={N("SpeedHz",100000)},.DutyCycle=I2C_DUTYCYCLE_2,.AddressingMode=I2C_ADDRESSINGMODE_7BIT,.DualAddressMode=I2C_DUALADDRESS_DISABLE,.GeneralCallMode=I2C_GENERALCALL_DISABLE,.NoStretchMode=I2C_NOSTRETCH_DISABLE}}; if (HAL_I2C_Init(&{biaoshi}) != HAL_OK) Error_Handler();");break;
                 case "SPI":
-                    declarations.AppendLine($"SPI_HandleTypeDef {id};");init.AppendLine($"    {id}.Instance={bus.Target};");
-                    int clock=bus.Target=="SPI1"?84000000:42000000;int divisor=new[]{2,4,8,16,32,64,128,256}.FirstOrDefault(x=>clock/x<=N("ClockHz",1000000),256),modeNumber=N("Mode",0);
-                    init.AppendLine($"    {id}.Init=(SPI_InitTypeDef){{.Mode=SPI_MODE_MASTER,.Direction=SPI_DIRECTION_2LINES,.DataSize=SPI_DATASIZE_8BIT,.CLKPolarity=SPI_POLARITY_{(modeNumber>=2?"HIGH":"LOW")},.CLKPhase=SPI_PHASE_{(modeNumber%2==1?"2EDGE":"1EDGE")},.NSS=SPI_NSS_SOFT,.BaudRatePrescaler=SPI_BAUDRATEPRESCALER_{divisor},.FirstBit=SPI_FIRSTBIT_MSB,.TIMode=SPI_TIMODE_DISABLE,.CRCCalculation=SPI_CRCCALCULATION_DISABLE}}; if (HAL_SPI_Init(&{id}) != HAL_OK) Error_Handler();");break;
+                    declarations.AppendLine($"SPI_HandleTypeDef {biaoshi};");init.AppendLine($"    {biaoshi}.Instance={bus.Target};");
+                    int shizhong=bus.Target=="SPI1"?84000000:42000000;int divisor=new[]{2,4,8,16,32,64,128,256}.FirstOrDefault(x=>shizhong/x<=N("ClockHz",1000000),256),modeNumber=N("Mode",0);
+                    init.AppendLine($"    {biaoshi}.Init=(SPI_InitTypeDef){{.Mode=SPI_MODE_MASTER,.Direction=SPI_DIRECTION_2LINES,.DataSize=SPI_DATASIZE_8BIT,.CLKPolarity=SPI_POLARITY_{(modeNumber>=2?"HIGH":"LOW")},.CLKPhase=SPI_PHASE_{(modeNumber%2==1?"2EDGE":"1EDGE")},.NSS=SPI_NSS_SOFT,.BaudRatePrescaler=SPI_BAUDRATEPRESCALER_{divisor},.FirstBit=SPI_FIRSTBIT_MSB,.TIMode=SPI_TIMODE_DISABLE,.CRCCalculation=SPI_CRCCALCULATION_DISABLE}}; if (HAL_SPI_Init(&{biaoshi}) != HAL_OK) Error_Handler();");break;
                 case "LEDC":
-                    declarations.AppendLine($"TIM_HandleTypeDef {id};");init.AppendLine($"    {id}.Instance={bus.Target};");
-                    int period=Math.Max(1,1000000/N("FrequencyHz",1000))-1;
-                    init.AppendLine($"    {id}.Init=(TIM_Base_InitTypeDef){{.Prescaler=83,.CounterMode=TIM_COUNTERMODE_UP,.Period={period},.ClockDivision=TIM_CLOCKDIVISION_DIV1}}; if (HAL_TIM_PWM_Init(&{id}) != HAL_OK) Error_Handler();");
-                    init.AppendLine($"    TIM_OC_InitTypeDef oc_{id}={{.OCMode=TIM_OCMODE_PWM1,.Pulse={(period+1L)*N("DutyPercent",50)/100},.OCPolarity=TIM_OCPOLARITY_HIGH,.OCFastMode=TIM_OCFAST_DISABLE}}; if (HAL_TIM_PWM_ConfigChannel(&{id}, &oc_{id}, TIM_CHANNEL_1) != HAL_OK || HAL_TIM_PWM_Start(&{id}, TIM_CHANNEL_1) != HAL_OK) Error_Handler();");break;
+                    declarations.AppendLine($"TIM_HandleTypeDef {biaoshi};");init.AppendLine($"    {biaoshi}.Instance={bus.Target};");
+                    int zhouqi=Math.Max(1,1000000/N("FrequencyHz",1000))-1;
+                    init.AppendLine($"    {biaoshi}.Init=(TIM_Base_InitTypeDef){{.Prescaler=83,.CounterMode=TIM_COUNTERMODE_UP,.Period={zhouqi},.ClockDivision=TIM_CLOCKDIVISION_DIV1}}; if (HAL_TIM_PWM_Init(&{biaoshi}) != HAL_OK) Error_Handler();");
+                    init.AppendLine($"    TIM_OC_InitTypeDef oc_{biaoshi}={{.OCMode=TIM_OCMODE_PWM1,.Pulse={(zhouqi+1L)*N("DutyPercent",50)/100},.OCPolarity=TIM_OCPOLARITY_HIGH,.OCFastMode=TIM_OCFAST_DISABLE}}; if (HAL_TIM_PWM_ConfigChannel(&{biaoshi}, &oc_{biaoshi}, TIM_CHANNEL_1) != HAL_OK || HAL_TIM_PWM_Start(&{biaoshi}, TIM_CHANNEL_1) != HAL_OK) Error_Handler();");break;
                 case "ADC":
                     declarations.AppendLine("ADC_HandleTypeDef mx_adc1;");init.AppendLine("    mx_adc1.Instance=ADC1;");
                     init.AppendLine("    mx_adc1.Init=(ADC_InitTypeDef){.ClockPrescaler=ADC_CLOCK_SYNC_PCLK_DIV4,.Resolution=ADC_RESOLUTION_12B,.ScanConvMode=DISABLE,.ContinuousConvMode=DISABLE,.ExternalTrigConvEdge=ADC_EXTERNALTRIGCONVEDGE_NONE,.DataAlign=ADC_DATAALIGN_RIGHT,.NbrOfConversion=1,.EOCSelection=ADC_EOC_SINGLE_CONV}; if (HAL_ADC_Init(&mx_adc1) != HAL_OK) Error_Handler();");break;
@@ -208,20 +208,20 @@ public static class Stm32Migration
         Stm32Resources.RenderDma(plan,declarations,init);
         var logic=new StringBuilder();
         var local=new StringBuilder();
-        foreach(var action in source.ApplicationActions.Where(a=>a.Kind is "Blink" or "ButtonToLed"))
+        foreach(var caozuo in source.ApplicationActions.Where(a=>a.Kind is "Blink" or "ButtonToLed"))
         {
-            var device=source.BoardDevices.FirstOrDefault(d=>d.Name==action.Device);
-            if(device is null||!device.Pins.TryGetValue("Signal",out int gpio)||plan.Pins.FirstOrDefault(p=>p.SourceGpio==gpio) is not { } mapped)continue;
-            if(action.Kind=="Blink")
+            var qijian=source.BoardDevices.FirstOrDefault(d=>d.Name==caozuo.Device);
+            if(qijian is null||!qijian.Pins.TryGetValue("Signal",out int gpio)||plan.Pins.FirstOrDefault(p=>p.SourceGpio==gpio) is not { } mapped)continue;
+            if(caozuo.Kind=="Blink")
             {
-                local.AppendLine($"    uint32_t last_{action.Name}=HAL_GetTick();");
-                logic.AppendLine($"        if ((uint32_t)(HAL_GetTick() - last_{action.Name}) >= {action.PeriodMs}u) {{ last_{action.Name}=HAL_GetTick(); HAL_GPIO_TogglePin({Gpio(mapped.TargetPin)}, {Mask(mapped.TargetPin)}); }}");
+                local.AppendLine($"    uint32_t last_{caozuo.Name}=HAL_GetTick();");
+                logic.AppendLine($"        if ((uint32_t)(HAL_GetTick() - last_{caozuo.Name}) >= {caozuo.PeriodMs}u) {{ last_{caozuo.Name}=HAL_GetTick(); HAL_GPIO_TogglePin({Gpio(mapped.TargetPin)}, {Mask(mapped.TargetPin)}); }}");
             }
             else
             {
-                var output=source.BoardDevices.FirstOrDefault(d=>d.Name==action.OutputDevice);
-                if(output is null||!output.Pins.TryGetValue("Signal",out int outPin)||plan.Pins.FirstOrDefault(p=>p.SourceGpio==outPin) is not { } target)continue;
-                logic.AppendLine($"        HAL_GPIO_WritePin({Gpio(target.TargetPin)}, {Mask(target.TargetPin)}, (HAL_GPIO_ReadPin({Gpio(mapped.TargetPin)}, {Mask(mapped.TargetPin)}) == GPIO_PIN_{(device.ActiveLow?"RESET":"SET")}) ? GPIO_PIN_{(output.ActiveLow?"RESET":"SET")} : GPIO_PIN_{(output.ActiveLow?"SET":"RESET")});");
+                var output=source.BoardDevices.FirstOrDefault(d=>d.Name==caozuo.OutputDevice);
+                if(output is null||!output.Pins.TryGetValue("Signal",out int outPin)||plan.Pins.FirstOrDefault(p=>p.SourceGpio==outPin) is not { } mubiao)continue;
+                logic.AppendLine($"        HAL_GPIO_WritePin({Gpio(mubiao.TargetPin)}, {Mask(mubiao.TargetPin)}, (HAL_GPIO_ReadPin({Gpio(mapped.TargetPin)}, {Mask(mapped.TargetPin)}) == GPIO_PIN_{(qijian.ActiveLow?"RESET":"SET")}) ? GPIO_PIN_{(output.ActiveLow?"RESET":"SET")} : GPIO_PIN_{(output.ActiveLow?"SET":"RESET")});");
             }
         }
         declarations.AppendLine("static void Error_Handler(void) { __disable_irq(); for (;;) {} }"+(plan.Tasks.Count==0?"\nvoid SysTick_Handler(void) { HAL_IncTick(); }":""));
@@ -249,11 +249,11 @@ public static class Stm32Migration
                 if (HAL_RCC_ClockConfig(&clocks,FLASH_LATENCY_2)!=HAL_OK) Error_Handler();
             }
             """);
-        string body=logic+(source.Firmware is null?"":"        mx_logic_poll(HAL_GetTick());\n");
-        if(plan.Tasks.Count>0)return BilingualHeader+declarations+Stm32RtosGenerator.Render(plan,local.ToString(),body,init.ToString(),source.Firmware is not null);
+        string zhuti=logic+(source.Firmware is null?"":"        mx_logic_poll(HAL_GetTick());\n");
+        if(plan.Tasks.Count>0)return BilingualHeader+declarations+Stm32RtosGenerator.Render(plan,local.ToString(),zhuti,init.ToString(),source.Firmware is not null);
         return BilingualHeader+declarations+
             "\nint main(void)\n{\n    HAL_Init(); configure_clock();\n"+init+local+(source.Firmware is null?"":"    mx_logic_reset();\n")+
-            "\n    /* USER CODE BEGIN BeforeLoop */\n    /* USER CODE END BeforeLoop */\n    for (;;) {\n"+body+
+            "\n    /* USER CODE BEGIN BeforeLoop */\n    /* USER CODE END BeforeLoop */\n    for (;;) {\n"+zhuti+
             "        /* USER CODE BEGIN Application */\n        /* USER CODE END Application */\n        HAL_Delay(1);\n    }\n}\n";
     }
 

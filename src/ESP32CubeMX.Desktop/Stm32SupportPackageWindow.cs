@@ -42,37 +42,37 @@ internal sealed class Stm32SupportPackageWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false; Background = Ui.Page; Foreground = Ui.Ink;
         FontFamily = new("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI");
-        var root = new Grid { Margin = new Thickness(14), RowDefinitions = new("Auto,Auto,*,Auto,Auto"), RowSpacing = 10 };
+        var gen = new Grid { Margin = new Thickness(14), RowDefinitions = new("Auto,Auto,*,Auto,Auto"), RowSpacing = 10 };
         var intro = new StackPanel { Spacing = 3 };
         intro.Children.Add(Id(Text("STM32 支持包管理", true), "SupportPackPageTitle"));
         intro.Children.Add(Text("在同一入口管理设备资料和固件支持包。内置、外部识别包不可从此处卸载；安装状态不代表每种外设都支持代码生成。"));
-        root.Children.Add(intro);
+        gen.Children.Add(intro);
         var bar = new Grid { ColumnDefinitions = new("*,Auto,Auto,Auto,Auto"), ColumnSpacing = 8 };
         bar.Children.Add(search);
         foreach (var (c, i) in new (Control, int)[] { (filter, 1), (refresh, 2), (expand, 3), (collapse, 4) })
         { Grid.SetColumn(c, i); bar.Children.Add(c); }
-        Grid.SetRow(bar, 1); root.Children.Add(bar);
+        Grid.SetRow(bar, 1); gen.Children.Add(bar);
         var left = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 8 };
         left.Children.Add(summary); Grid.SetRow(tree, 1); left.Children.Add(tree);
         var right = new Grid { RowDefinitions = new("Auto,*,Auto"), RowSpacing = 10 };
         right.Children.Add(heading);
         var detailScroll = new ScrollViewer { Content = details, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
         Grid.SetRow(detailScroll, 1); right.Children.Add(detailScroll);
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
-        buttons.Children.Add(install); buttons.Children.Add(remove);
-        Grid.SetRow(buttons, 2); right.Children.Add(buttons);
-        var body = new Grid { ColumnDefinitions = new("1.3*,*"), ColumnSpacing = 10 };
-        body.Children.Add(Card(left)); var detailCard = Card(right); Grid.SetColumn(detailCard, 1); body.Children.Add(detailCard);
-        Grid.SetRow(body, 2); root.Children.Add(body);
+        var anniuJi = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
+        anniuJi.Children.Add(install); anniuJi.Children.Add(remove);
+        Grid.SetRow(anniuJi, 2); right.Children.Add(anniuJi);
+        var zhuti = new Grid { ColumnDefinitions = new("1.3*,*"), ColumnSpacing = 10 };
+        zhuti.Children.Add(Card(left)); var detailCard = Card(right); Grid.SetColumn(detailCard, 1); zhuti.Children.Add(detailCard);
+        Grid.SetRow(zhuti, 2); gen.Children.Add(zhuti);
         var import = new Grid { ColumnDefinitions = new("Auto,*,Auto"), ColumnSpacing = 8 };
         import.Children.Add(importFile); Grid.SetColumn(url, 1); import.Children.Add(url);
         Grid.SetColumn(importUrl, 2); import.Children.Add(importUrl);
-        var importCard = Card(import); Grid.SetRow(importCard, 3); root.Children.Add(importCard);
+        var importCard = Card(import); Grid.SetRow(importCard, 3); gen.Children.Add(importCard);
         var feedback = new Grid { ColumnDefinitions = new("*,Auto,Auto"), ColumnSpacing = 8 };
         var statusArea = new StackPanel { Spacing = 6, Children = { status, progress } }; feedback.Children.Add(statusArea);
         Grid.SetColumn(cancel, 1); feedback.Children.Add(cancel); Grid.SetColumn(close, 2); feedback.Children.Add(close);
-        Grid.SetRow(feedback, 4); root.Children.Add(feedback);
-        Content = root;
+        Grid.SetRow(feedback, 4); gen.Children.Add(feedback);
+        Content = gen;
 
         search.TextChanged += (_, _) => Rebuild();
         filter.SelectionChanged += (_, _) => Rebuild();
@@ -107,31 +107,31 @@ internal sealed class Stm32SupportPackageWindow : Window
         {
             if (operation is not null || confirming) return;
             confirming = true; SetEnabled();
-            string? file = null;
+            string? wenjian = null;
             try
             {
-                if (this.localFilePicker is not null) file = await this.localFilePicker();
+                if (this.localFilePicker is not null) wenjian = await this.localFilePicker();
                 else
                 {
-                    var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                    var wenjianJi = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                     {
                         Title = "导入 STM32 支持包", AllowMultiple = false,
                         FileTypeFilter = [new("支持包归档") { Patterns = ["*.zip", "*.pack"] }]
                     });
-                    file = files.FirstOrDefault()?.TryGetLocalPath();
+                    wenjian = wenjianJi.FirstOrDefault()?.TryGetLocalPath();
                 }
             }
             catch (Exception ex) { SetStatus("打开文件失败：" + ex.Message, true); }
             finally { confirming = false; SetEnabled(); }
-            if (!string.IsNullOrWhiteSpace(file))
-                await ExecuteAsync("正在校验并导入文件…", (p, ct) => this.manager.ImportFileAsync(file, p, ct), "本地支持包已导入");
+            if (!string.IsNullOrWhiteSpace(wenjian))
+                await ExecuteAsync("正在校验并导入文件…", (p, ct) => this.manager.ImportFileAsync(wenjian, p, ct), "本地支持包已导入");
         };
         importUrl.Click += async (_, _) =>
         {
-            if (!Uri.TryCreate(url.Text?.Trim(), UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(address.UserInfo))
+            if (!Uri.TryCreate(url.Text?.Trim(), UriKind.Absolute, out var dizhi) || dizhi.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(dizhi.UserInfo))
             { SetStatus("请输入有效的 HTTPS 支持包下载地址。", true); return; }
             await ExecuteAsync("正在校验并导入下载包…",
-                (p, ct) => this.manager.ImportUrlAsync(address.AbsoluteUri, p, ct), "URL 支持包已导入");
+                (p, ct) => this.manager.ImportUrlAsync(dizhi.AbsoluteUri, p, ct), "URL 支持包已导入");
         };
         url.TextChanged += (_, _) => SetEnabled();
         cancel.Click += (_, _) => { operation?.Cancel(); SetStatus("正在取消，等待包管理器结束操作…"); SetEnabled(); };
@@ -187,32 +187,32 @@ internal sealed class Stm32SupportPackageWindow : Window
         if (row.Installed) return "已安装";
         return row.State switch { "在线可下载" => "在线可下载", "官方链接当前不可用" => "链接不可用", var s when s.Contains("离线索引", StringComparison.Ordinal) => "离线索引 · 待验证", _ => row.Available ? "可安装" : "不可用" };
     }
-    private static Version? NumericVersion(string version) => Version.TryParse(version.TrimStart('v', 'V'), out var parsed) ? parsed : null;
+    private static Version? NumericVersion(string version) => Version.TryParse(version.TrimStart('v', 'V'), out var jiexiJieguo) ? jiexiJieguo : null;
     private void Rebuild()
     {
         if (rebuilding || closed) return;
         rebuilding = true;
         try
         {
-            var previous = selected;
+            var shangyiZhi = selected;
             tree.Items.Clear();
             selected = null;
             TreeViewItem? selectedNode = null;
             var visible = rows.Where(Matches).ToArray();
             foreach (var f in visible.GroupBy(x => x.Family, StringComparer.OrdinalIgnoreCase).OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             {
-                var family = new TreeViewItem { Header = $"{f.Key}  ·  {f.Count(x => x.Installed || x.Bundled)}/{f.Count()} 个版本", IsExpanded = true };
-                tree.Items.Add(family);
+                var xilie = new TreeViewItem { Header = $"{f.Key}  ·  {f.Count(x => x.Installed || x.Bundled)}/{f.Count()} 个版本", IsExpanded = true };
+                tree.Items.Add(xilie);
                 foreach (var p in f.GroupBy(x => x.Id, StringComparer.OrdinalIgnoreCase).OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
                 {
                     var pack = new TreeViewItem { Header = p.Key, IsExpanded = p.Any(x => x.Installed || x.Bundled) || visible.Length <= 15 };
-                    family.Items.Add(pack);
-                    foreach (var row in p.OrderByDescending(x => NumericVersion(x.Version)).ThenByDescending(x => x.Version, StringComparer.OrdinalIgnoreCase))
+                    xilie.Items.Add(pack);
+                    foreach (var hang in p.OrderByDescending(x => NumericVersion(x.Version)).ThenByDescending(x => x.Version, StringComparer.OrdinalIgnoreCase))
                     {
-                        var version = new TreeViewItem { Header = row.Version + "   " + Label(row), Tag = row };
-                        pack.Items.Add(version);
-                        if (previous is not null && row.Id == previous.Id && row.Version == previous.Version)
-                        { selectedNode = version; pack.IsExpanded = true; }
+                        var banben = new TreeViewItem { Header = hang.Version + "   " + Label(hang), Tag = hang };
+                        pack.Items.Add(banben);
+                        if (shangyiZhi is not null && hang.Id == shangyiZhi.Id && hang.Version == shangyiZhi.Version)
+                        { selectedNode = banben; pack.IsExpanded = true; }
                     }
                 }
             }
@@ -231,17 +231,17 @@ internal sealed class Stm32SupportPackageWindow : Window
     }
     private void SetExpanded(bool expanded)
     {
-        foreach (var family in tree.Items.OfType<TreeViewItem>())
-        { family.IsExpanded = expanded; foreach (var pack in family.Items.OfType<TreeViewItem>()) pack.IsExpanded = expanded; }
+        foreach (var xilie in tree.Items.OfType<TreeViewItem>())
+        { xilie.IsExpanded = expanded; foreach (var pack in xilie.Items.OfType<TreeViewItem>()) pack.IsExpanded = expanded; }
     }
     private void ShowSelection()
     {
-        if (selected is { } row)
+        if (selected is { } hang)
         {
-            heading.Text = row.Family + " · " + row.Id;
-            var size = row.Size is {} n ? n.ToString("N0", CultureInfo.InvariantCulture) + " 字节" : "未报告";
-            details.Text = $"版本：{row.Version}\n状态：{Label(row)}\n类别：{(row.Kind == "Firmware" ? "固件支持包" : row.Kind == "DFP" ? "器件描述包（DFP）" : row.Kind)}\n大小：{size}\n来源：{(row.Source == "Local archive" ? "本地归档" : row.Source)}\n\n{NoteText(row.Notes)}\n\n管理器状态：{row.State}" +
-                (row.Bundled ? "\n该包由软件或外部官方安装提供，本窗口不修改该包。" : "");
+            heading.Text = hang.Family + " · " + hang.Id;
+            var daxiao = hang.Size is {} n ? n.ToString("N0", CultureInfo.InvariantCulture) + " 字节" : "未报告";
+            details.Text = $"版本：{hang.Version}\n状态：{Label(hang)}\n类别：{(hang.Kind == "Firmware" ? "固件支持包" : hang.Kind == "DFP" ? "器件描述包（DFP）" : hang.Kind)}\n大小：{daxiao}\n来源：{(hang.Source == "Local archive" ? "本地归档" : hang.Source)}\n\n{NoteText(hang.Notes)}\n\n管理器状态：{hang.State}" +
+                (hang.Bundled ? "\n该包由软件或外部官方安装提供，本窗口不修改该包。" : "");
         }
         else { heading.Text = "选择一个支持包版本"; details.Text = "展开 STM32 系列，查看版本、来源和安装状态。"; }
         SetEnabled();
@@ -282,18 +282,18 @@ internal sealed class Stm32SupportPackageWindow : Window
     }
     private async Task<bool> ConfirmRemoveAsync(Stm32SupportPackageVersion row)
     {
-        var dialog = new Window
+        var duihuakuang = new Window
         {
             Title = "卸载支持包", Icon = Ui.AppIcon, Width = 485, SizeToContent = SizeToContent.Height, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Ui.Page, ShowInTaskbar = false
         };
-        var controls = new StackPanel { Margin = new Thickness(18), Spacing = 14 };
-        controls.Children.Add(Text("卸载 " + row.Id + " " + row.Version + "？", true));
-        controls.Children.Add(Text("仅移除 SECubemx 管理的这个支持包版本。不会删除工程、其他版本或 STM32CubeMX 的官方安装。依赖该版本的工程可能需要重新安装。"));
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
+        var kongjianJi = new StackPanel { Margin = new Thickness(18), Spacing = 14 };
+        kongjianJi.Children.Add(Text("卸载 " + row.Id + " " + row.Version + "？", true));
+        kongjianJi.Children.Add(Text("仅移除 SECubemx 管理的这个支持包版本。不会删除工程、其他版本或 STM32CubeMX 的官方安装。依赖该版本的工程可能需要重新安装。"));
+        var anniuJi = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
         var no = Action("取消", "SupportPackRemoveCancel"); var yes = Action("确认卸载", "SupportPackRemoveConfirm", true);
-        no.Click += (_, _) => dialog.Close(false); yes.Click += (_, _) => dialog.Close(true); buttons.Children.Add(no); buttons.Children.Add(yes);
-        controls.Children.Add(buttons); dialog.Content = controls;
-        return await dialog.ShowDialog<bool>(this);
+        no.Click += (_, _) => duihuakuang.Close(false); yes.Click += (_, _) => duihuakuang.Close(true); anniuJi.Children.Add(no); anniuJi.Children.Add(yes);
+        kongjianJi.Children.Add(anniuJi); duihuakuang.Content = kongjianJi;
+        return await duihuakuang.ShowDialog<bool>(this);
     }
 }

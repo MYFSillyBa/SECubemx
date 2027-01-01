@@ -8,7 +8,7 @@ public static class ClockHardwareRules
     private const string Cpu = "ESP_DEFAULT_CPU_FREQ_MHZ_";
     private const string Xtal = "CONFIG_XTAL_FREQ_", Rtc = "CONFIG_RTC_CLK_SRC_";
 
-    private static bool Enabled(ProjectConfig p,string name) => p.Kconfig.TryGetValue("CONFIG_"+name,out var value) && value=="y";
+    private static bool Enabled(ProjectConfig p,string name) => p.Kconfig.TryGetValue("CONFIG_"+name,out var zhi) && zhi=="y";
     // Only evaluate the small set of conditions used by supported Kconfig.cpu files.
     // Never enable an unknown dependency, even under a negation.
     private static bool Condition(ProjectConfig p,string expression)
@@ -30,28 +30,28 @@ public static class ClockHardwareRules
 
     public static int[] CpuFrequencies(ProjectConfig p)
     {
-        var chip=ChipCatalog.Get(p.Target);
+        var xinpian=ChipCatalog.Get(p.Target);
         if(p.Framework==ProjectFrameworks.EspIdf && !string.IsNullOrWhiteSpace(p.SdkPath)
            && IdfVersionSupport.SupportsTarget(SdkRunner.ReadVersion(p.SdkPath),p.Target))
         {
-            string path=Path.Combine(p.SdkPath,"components","esp_system","port","soc",p.Target,"Kconfig.cpu");
-            if(File.Exists(path))
+            string lujing=Path.Combine(p.SdkPath,"components","esp_system","port","soc",p.Target,"Kconfig.cpu");
+            if(File.Exists(lujing))
             {
                 try
                 {
-                    var accepted=new SortedSet<int>();int value=0;bool valid=true,sawChoice=false;
-                    void Finish(){if(value!=0 && valid)accepted.Add(value);}
-                    foreach(var raw in File.ReadLines(path))
+                    var accepted=new SortedSet<int>();int zhi=0;bool youxiao=true,sawChoice=false;
+                    void Finish(){if(zhi!=0 && youxiao)accepted.Add(zhi);}
+                    foreach(var yuanshiZhi in File.ReadLines(lujing))
                     {
-                        var line=raw.Split('#',2)[0].Trim();
-                        if(line.StartsWith("config ",StringComparison.Ordinal)||line=="endchoice"||line.StartsWith("choice ",StringComparison.Ordinal))
+                        var hangWenben=yuanshiZhi.Split('#',2)[0].Trim();
+                        if(hangWenben.StartsWith("config ",StringComparison.Ordinal)||hangWenben=="endchoice"||hangWenben.StartsWith("choice ",StringComparison.Ordinal))
                         {
-                            Finish();value=0;valid=true;
-                            if(line.StartsWith("config "+Cpu,StringComparison.Ordinal)
-                               && int.TryParse(line.AsSpan(7+Cpu.Length),NumberStyles.None,CultureInfo.InvariantCulture,out int candidate) && candidate>0)
-                            { value=candidate;sawChoice=true; }
+                            Finish();zhi=0;youxiao=true;
+                            if(hangWenben.StartsWith("config "+Cpu,StringComparison.Ordinal)
+                               && int.TryParse(hangWenben.AsSpan(7+Cpu.Length),NumberStyles.None,CultureInfo.InvariantCulture,out int houxuanXiang) && houxuanXiang>0)
+                            { zhi=houxuanXiang;sawChoice=true; }
                         }
-                        else if(value!=0 && line.StartsWith("depends on ",StringComparison.Ordinal))valid &= Condition(p,line[11..]);
+                        else if(zhi!=0 && hangWenben.StartsWith("depends on ",StringComparison.Ordinal))youxiao &= Condition(p,hangWenben[11..]);
                     }
                     Finish();
                     if(sawChoice)return [..accepted];
@@ -62,15 +62,15 @@ public static class ClockHardwareRules
         // Offline snapshot from the shipped target database, with the matching Kconfig conditions.
         if(p.Target=="esp32p4" && Enabled(p,"ESP32P4_SELECTS_REV_LESS_V3"))
             return [360];
-        return chip.CpuFrequenciesMHz.Where(f=>!(p.Target=="esp32c2" && f==40) && !(p.Target=="esp32c5" && f==240 && Enabled(p,"SECURE_FLASH_ENC_ENABLED"))).ToArray();
+        return xinpian.CpuFrequenciesMHz.Where(f=>!(p.Target=="esp32c2" && f==40) && !(p.Target=="esp32c5" && f==240 && Enabled(p,"SECURE_FLASH_ENC_ENABLED"))).ToArray();
     }
 
     public static bool TryValidateCpu(ProjectConfig p,int mhz,out string error)
     {
-        var values=CpuFrequencies(p);
-        if(values.Contains(mhz)){error="";return true;}
-        error=values.Length>0
-            ? $"当前 {ChipCatalog.Get(p.Target).Name} 和 SDK 配置不支持 {mhz} MHz 启动频率；可用：{string.Join("、",values)} MHz。"
+        var zhiJi=CpuFrequencies(p);
+        if(zhiJi.Contains(mhz)){error="";return true;}
+        error=zhiJi.Length>0
+            ? $"当前 {ChipCatalog.Get(p.Target).Name} 和 SDK 配置不支持 {mhz} MHz 启动频率；可用：{string.Join("、",zhiJi)} MHz。"
             : "当前 SDK 未提供可验证的量产芯片 CPU 启动频率。";
         return false;
     }
@@ -78,9 +78,9 @@ public static class ClockHardwareRules
     internal static bool AllowsRtc(ProjectConfig p,string symbol)
     {
         if(p.Target!="esp32c6" || symbol!="RTC_CLK_SRC_INT_RC32K")return true;
-        var version=p.Framework==ProjectFrameworks.PlatformIO?ProjectFrameworks.PlatformIoIdfVersion:
+        var banben=p.Framework==ProjectFrameworks.PlatformIO?ProjectFrameworks.PlatformIoIdfVersion:
             !string.IsNullOrWhiteSpace(p.SdkPath)?SdkRunner.ReadVersion(p.SdkPath):null;
-        return (!IdfVersionSupport.TryParse(version,out var v)||v.Major<6)
+        return (!IdfVersionSupport.TryParse(banben,out var v)||v.Major<6)
             && Enabled(p,"RTC_CLK_SRC_USE_DANGEROUS_RC32K_ALLOWED");
     }
     internal static bool IsRtcGate(string symbol)=>symbol.EndsWith("_ALLOWED",StringComparison.Ordinal);
@@ -94,10 +94,10 @@ public static class ClockHardwareRules
             _=>DedicatedPinFunctions.CrystalPair(p.Target) is { } pair?[pair.Positive]:[]
         };
         if(pads.Length==0){error="未核实该芯片的外部低速时钟输入焊盘。";return false;}
-        foreach(int gpio in pads)
+        foreach(int tongyongYinjiao in pads)
         {
-            if(!PackageCatalog.IsExposed(p,gpio) || p.Pins.Any(x=>x.Pin==gpio))
-            {error=$"外部低速时钟需要 GPIO{gpio}，该焊盘未引出或已被占用。";return false;}
+            if(!PackageCatalog.IsExposed(p,tongyongYinjiao) || p.Pins.Any(x=>x.Pin==tongyongYinjiao))
+            {error=$"外部低速时钟需要 GPIO{tongyongYinjiao}，该焊盘未引出或已被占用。";return false;}
         }
         error="";return true;
     }
@@ -114,7 +114,7 @@ public static class ClockHardwareRules
 
     internal static void Validate(ProjectConfig p,Action<string> error)
     {
-        if(!TryValidateCpu(p,p.CpuFrequencyMHz,out var message))error(message);
+        if(!TryValidateCpu(p,p.CpuFrequencyMHz,out var xiaoxi))error(xiaoxi);
         EspClockEngineering.Validate(p,error);
         if(ConfigValidator.EffectivePeripherals(p).Any(x=>x.Kind=="GPTimer"))
         {
@@ -134,16 +134,16 @@ public static class ClockHardwareRules
             error("请选择 RTC 外部晶振并分配两个专用焊盘。");
         void CheckChoices(string prefix,Func<string[]> options,string name)
         {
-            var keys=p.Kconfig.Where(k=>k.Key.StartsWith(prefix,StringComparison.Ordinal) && !IsRtcGate(k.Key)).ToArray();
-            if(keys.Length==0)return;
-            var selected=keys.Where(k=>k.Value=="y").Select(k=>k.Key).ToArray();
-            if(keys.Any(k=>k.Value is not ("y" or "n")))error($"{name}选项必须使用 y 或 n。");
-            if(selected.Length>1)error($"{name}不能同时启用多个选项：{string.Join("、",selected)}。");
-            if(selected.Length>0)
+            var jianJi=p.Kconfig.Where(k=>k.Key.StartsWith(prefix,StringComparison.Ordinal) && !IsRtcGate(k.Key)).ToArray();
+            if(jianJi.Length==0)return;
+            var yiXuanxiang=jianJi.Where(k=>k.Value=="y").Select(k=>k.Key).ToArray();
+            if(jianJi.Any(k=>k.Value is not ("y" or "n")))error($"{name}选项必须使用 y 或 n。");
+            if(yiXuanxiang.Length>1)error($"{name}不能同时启用多个选项：{string.Join("、",yiXuanxiang)}。");
+            if(yiXuanxiang.Length>0)
             {
                 var supported=options();
-                foreach(string key in selected)
-                    if(!supported.Contains(key,StringComparer.Ordinal))error($"{name}选项 {key} 不适用于当前芯片或 SDK 配置。");
+                foreach(string jian in yiXuanxiang)
+                    if(!supported.Contains(jian,StringComparer.Ordinal))error($"{name}选项 {jian} 不适用于当前芯片或 SDK 配置。");
             }
         }
     }

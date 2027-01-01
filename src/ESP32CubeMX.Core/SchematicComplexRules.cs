@@ -17,8 +17,8 @@ public static partial class SchematicRecognizer
                 .Where(e=>e.Component.Reference==component.Reference).Select(e=>(Pin:p,Endpoint:e))).ToArray();
             ConnectedPin? Get(params string[] roles)
             {
-                var matches=endpoints.Where(e=>roles.Contains(Normalize(e.Endpoint.Pin.Name))).Select(e=>e.Pin).DistinctBy(p=>p.Gpio).ToArray();
-                return matches.Length==1?matches[0]:null;
+                var pipeiJieguoJi=endpoints.Where(e=>roles.Contains(Normalize(e.Endpoint.Pin.Name))).Select(e=>e.Pin).DistinctBy(p=>p.Gpio).ToArray();
+                return pipeiJieguoJi.Length==1?pipeiJieguoJi[0]:null;
             }
             var tx=Get("DI","D","TXD");var rx=Get("RO","R","RXD");
             if(tx is null||rx is null||tx.Gpio==rx.Gpio)continue;
@@ -27,12 +27,12 @@ public static partial class SchematicRecognizer
             bool receiverAlwaysOn=component.Pins.Any(p=>(Normalize(p.Name) is "RE" or "RECEIVERENABLE")&&p.Net is not null&&IsGroundNet(p.Net));
             string evidence=$"{component.Reference} RS-485 收发器：{tx.Net} → DI，{rx.Net} ← RO";
             if(!TryAddUart(tx,rx,null,SchematicConfidence.Confirmed,evidence,warnings,pins,chip,target,used,addPeripheral,addPin))continue;
-            string instance=pins[tx.Gpio].Function.Split('_')[0];
-            var peripheral=proposals.First(p=>p.IsPeripheral&&p.Instance==instance);
-            if(de is not null&&de.Gpio!=tx.Gpio&&de.Gpio!=rx.Gpio&&(re?.Gpio==de.Gpio||receiverAlwaysOn)&&de.Definition.Functions.Contains(instance+"_RTS"))
+            string shili=pins[tx.Gpio].Function.Split('_')[0];
+            var waishe=proposals.First(p=>p.IsPeripheral&&p.Instance==shili);
+            if(de is not null&&de.Gpio!=tx.Gpio&&de.Gpio!=rx.Gpio&&(re?.Gpio==de.Gpio||receiverAlwaysOn)&&de.Definition.Functions.Contains(shili+"_RTS"))
             {
-                if(addPin(de,instance+"_RTS",SchematicConfidence.Confirmed,$"{component.Reference}.DE 及接收使能连接 {de.Net}","RS-485 半双工方向控制，由 UART RTS 管理。",false,false))
-                {peripheral.Parameters["Rs485"]="1";peripheral.Detail+=" 已识别半双工方向控制。";}
+                if(addPin(de,shili+"_RTS",SchematicConfidence.Confirmed,$"{component.Reference}.DE 及接收使能连接 {de.Net}","RS-485 半双工方向控制，由 UART RTS 管理。",false,false))
+                {waishe.Parameters["Rs485"]="1";waishe.Detail+=" 已识别半双工方向控制。";}
             }
             else
             {
@@ -56,35 +56,35 @@ public static partial class SchematicRecognizer
             var external=ExternalPull(cp,nets);
             if(analog is not null&&adc is not null&&(external.Up||external.Down||analog.Component.Pins.Count>=3))
             {
-                string instance=adc.Split('_')[0];
-                if(PeripheralCatalog.IsAvailable(target,"ADC",instance))
+                string shili=adc.Split('_')[0];
+                if(PeripheralCatalog.IsAvailable(target,"ADC",shili))
                 {
                     string evidence=$"{analog.Path}（{analog.Component.Name}），GPIO{cp.Gpio} 支持 {adc}";
-                    addPeripheral("ADC",instance,$"{instance} 模拟采样","检测到电阻式传感器或电位器，采样参数需按量程确认。",evidence,SchematicConfidence.Probable);
+                    addPeripheral("ADC",shili,$"{shili} 模拟采样","检测到电阻式传感器或电位器，采样参数需按量程确认。",evidence,SchematicConfidence.Probable);
                     addPin(cp,adc,SchematicConfidence.Probable,evidence,"建议 ADC 采样，确认传感器实际用途和电压范围。",false,false);
                     continue;
                 }
             }
 
             // Named device interrupt/reset/enable pins establish the direction independently of generic net names.
-            var input=endpoints.FirstOrDefault(e=>Regex.IsMatch(Normalize(e.Pin.Name),@"^(?:INT[0-9]?|IRQ[0-9]?|DRDY|DATARDY|ALERT|BUSY|FAULT|PGOOD|PWRGOOD)N?$")&&
+            var shuru=endpoints.FirstOrDefault(e=>Regex.IsMatch(Normalize(e.Pin.Name),@"^(?:INT[0-9]?|IRQ[0-9]?|DRDY|DATARDY|ALERT|BUSY|FAULT|PGOOD|PWRGOOD)N?$")&&
                 !IsSwitch(e.Component)&&!IsResistor(e.Component));
-            if(input is not null&&Regex.IsMatch(cp.Net,@"(?:INT|IRQ|DRDY|DATARDY|ALERT|BUSY|FAULT|PGOOD|PWRGOOD)",RegexOptions.IgnoreCase))
+            if(shuru is not null&&Regex.IsMatch(cp.Net,@"(?:INT|IRQ|DRDY|DATARDY|ALERT|BUSY|FAULT|PGOOD|PWRGOOD)",RegexOptions.IgnoreCase))
             {
-                bool activeLow=Regex.IsMatch(cp.Net,@"(?:^~|^/|[_-]N$|[_-]B$|[_-]L$)",RegexOptions.IgnoreCase)||Regex.IsMatch(input.Pin.Name,@"(?:^~|^/|#$|_N$)");
+                bool activeLow=Regex.IsMatch(cp.Net,@"(?:^~|^/|[_-]N$|[_-]B$|[_-]L$)",RegexOptions.IgnoreCase)||Regex.IsMatch(shuru.Pin.Name,@"(?:^~|^/|#$|_N$)");
                 if(activeLow&&external.Up&&cp.Definition.Functions.Contains("GPIO_Interrupt"))
                 {
-                    if(addPin(cp,"GPIO_Interrupt",SchematicConfidence.Confirmed,input.Path,"有外部上拉的低有效中断信号，使用下降沿触发。",false,false))pins[cp.Gpio].InterruptMode="Falling";
+                    if(addPin(cp,"GPIO_Interrupt",SchematicConfidence.Confirmed,shuru.Path,"有外部上拉的低有效中断信号，使用下降沿触发。",false,false))pins[cp.Gpio].InterruptMode="Falling";
                 }
-                else addPin(cp,"GPIO_Input",SchematicConfidence.Probable,input.Path,"器件状态/中断输出接 MCU，默认输入；可按器件协议设置触发方式。",false,false);
+                else addPin(cp,"GPIO_Input",SchematicConfidence.Probable,shuru.Path,"器件状态/中断输出接 MCU，默认输入；可按器件协议设置触发方式。",false,false);
                 continue;
             }
-            var output=endpoints.FirstOrDefault(e=>Regex.IsMatch(Normalize(e.Pin.Name),@"^(?:RST|RESET|RESETN|RSTN|EN|ENABLE|SHDN|SHUTDOWN|STBY|SLEEP|CE|CSN)$")&&
+            var shuchu=endpoints.FirstOrDefault(e=>Regex.IsMatch(Normalize(e.Pin.Name),@"^(?:RST|RESET|RESETN|RSTN|EN|ENABLE|SHDN|SHUTDOWN|STBY|SLEEP|CE|CSN)$")&&
                 !IsSwitch(e.Component)&&!IsMux(e.Component)&&!IsResistor(e.Component));
-            if(output is not null&&Regex.IsMatch(cp.Net,@"(?:RST|RESET|ENABLE|(?:^|[_-])EN(?:$|[_-])|SHDN|STBY|SLEEP)",RegexOptions.IgnoreCase))
+            if(shuchu is not null&&Regex.IsMatch(cp.Net,@"(?:RST|RESET|ENABLE|(?:^|[_-])EN(?:$|[_-])|SHDN|STBY|SLEEP)",RegexOptions.IgnoreCase))
             {
                 bool? initial=external.Up&&!external.Down?true:external.Down&&!external.Up?false:null;
-                if(addPin(cp,"GPIO_Output",SchematicConfidence.Probable,output.Path,"器件控制输入，沿用外部默认电平；请核对使能或复位极性。",false,false)&&initial.HasValue)pins[cp.Gpio].InitialHigh=initial.Value;
+                if(addPin(cp,"GPIO_Output",SchematicConfidence.Probable,shuchu.Path,"器件控制输入，沿用外部默认电平；请核对使能或复位极性。",false,false)&&initial.HasValue)pins[cp.Gpio].InitialHigh=initial.Value;
                 continue;
             }
             var gate=endpoints.FirstOrDefault(e=>Regex.IsMatch(Normalize(e.Pin.Name),@"^(?:G|GATE|B|BASE)$")&&

@@ -55,8 +55,8 @@ public sealed record Stm32ClockResult(
     public string Rate(double hz) => hz<=0?"—":ClockTreeCatalog.FormatFrequency(hz);
     public double TimerHzFor(string instance)
     {
-        var timer = int.TryParse(instance.AsSpan(3), out int n) ? n : 0;
-        return timer is 1 or 8 or 9 or 10 or 11 ? Apb2TimerHz : Apb1TimerHz;
+        var dingshiqi = int.TryParse(instance.AsSpan(3), out int n) ? n : 0;
+        return dingshiqi is 1 or 8 or 9 or 10 or 11 ? Apb2TimerHz : Apb1TimerHz;
     }
 }
 
@@ -65,14 +65,14 @@ public static class Stm32ProjectStore
     public static Stm32ProjectConfig Load(string file)
     {
         Stm32ProjectFileFormat.Require(file,Stm32ProjectFormat.Legacy);
-        var project = JsonSerializer.Deserialize<Stm32ProjectConfig>(File.ReadAllText(file), ProjectStore.Json)
+        var gongcheng = JsonSerializer.Deserialize<Stm32ProjectConfig>(File.ReadAllText(file), ProjectStore.Json)
             ?? throw new InvalidDataException("STM32 工程文件内容为空。");
-        if (project.FormatVersion != 1) throw new InvalidDataException("STM32 工程文件格式版本不受支持。");
-        _ = Stm32Catalog.Get(project.Target);
-        project.Clock ??= new();
-        project.Pins ??= [];
-        project.Peripherals ??= [];
-        return project;
+        if (gongcheng.FormatVersion != 1) throw new InvalidDataException("STM32 工程文件格式版本不受支持。");
+        _ = Stm32Catalog.Get(gongcheng.Target);
+        gongcheng.Clock ??= new();
+        gongcheng.Pins ??= [];
+        gongcheng.Peripherals ??= [];
+        return gongcheng;
     }
 
     public static void Save(Stm32ProjectConfig project, string file)

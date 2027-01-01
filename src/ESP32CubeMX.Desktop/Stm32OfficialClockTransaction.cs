@@ -26,10 +26,10 @@ internal sealed partial class Stm32OfficialWindow
 
     private string ClockNoteText()
     {
-        string state=IsVerified
+        string zhuangtai=IsVerified
             ?"本地 C# 时钟树。修改输入或在可调输出中输入目标频率，按回车后自动计算；— 表示当前未算出，只读。"
             :"有待校验修改；现在显示上次保存的快照，未求得的频率不推测。";
-        return ReferenceEquals(_clockNoticeProject,project)&&_clockNotice.Length>0?_clockNotice+"\n"+state:state;
+        return ReferenceEquals(_clockNoticeProject,project)&&_clockNotice.Length>0?_clockNotice+"\n"+zhuangtai:zhuangtai;
     }
 
     private void ClockStatus(string message)
@@ -85,38 +85,38 @@ internal sealed partial class Stm32OfficialWindow
             if(ip!=null)await ApplyPeripheralModeAsync(ip,action.Name);
             return;
         }
-        var source=project;
-        var snapshot=Stm32OfficialProjectStore.Clone(source);
-        var before=Stm32OfficialProjectStore.Fingerprint(source);
-        var locks=(source.PinEditLocks??[]).ToArray();
+        var laiyuan=project;
+        var kuaizhao=Stm32OfficialProjectStore.Clone(laiyuan);
+        var before=Stm32OfficialProjectStore.Fingerprint(laiyuan);
+        var locks=(laiyuan.PinEditLocks??[]).ToArray();
         using var cts=new CancellationTokenSource();operation=cts;
-        string label=action.Kind==Stm32OfficialActionKind.ClockResolve?"解析时钟":
+        string biaoqian=action.Kind==Stm32OfficialActionKind.ClockResolve?"解析时钟":
             action.Name.Length>0?action.Name:action.Target;
-        string message="";
+        string xiaoxi="";
         selectedClock=action.Target;
         SetBusy(true,true);
         PauseClockEditors();
-        ClockStatus($"正在本地计算 {label} 及关联时钟，请等待；当前仍显示上一次计算结果。");
+        ClockStatus($"正在本地计算 {biaoqian} 及关联时钟，请等待；当前仍显示上一次计算结果。");
         try
         {
-            Action<string> progress=line=>SetStatus(Trim(line));
-            var result=await RunClockChangeAsync(snapshot,action,progress,cts.Token);
+            Action<string> jindu=line=>SetStatus(Trim(line));
+            var jieguo=await RunClockChangeAsync(kuaizhao,action,jindu,cts.Token);
             cts.Token.ThrowIfCancellationRequested();
-            if(!ClockSourceUnchanged(source,before,locks))
-                message="工程已变化，未应用先前的时钟结果。";
-            else if(!AdoptClockResult(source,result,out var error))
-                message="时钟配置未更改："+error;
+            if(!ClockSourceUnchanged(laiyuan,before,locks))
+                xiaoxi="工程已变化，未应用先前的时钟结果。";
+            else if(!AdoptClockResult(laiyuan,jieguo,out var cuowu))
+                xiaoxi="时钟配置未更改："+cuowu;
             else
-                message=$"{label} 已通过本地校验，关联时钟全部重新绑定。";
+                xiaoxi=$"{biaoqian} 已通过本地校验，关联时钟全部重新绑定。";
         }
-        catch(OperationCanceledException){message="已取消时钟计算，工程未更改。";}
-        catch(Exception ex){lastErrors=[ex.Message];lastLog=ex.ToString();message="时钟计算失败，工程未更改："+ex.Message;}
+        catch(OperationCanceledException){xiaoxi="已取消时钟计算，工程未更改。";}
+        catch(Exception ex){lastErrors=[ex.Message];lastLog=ex.ToString();xiaoxi="时钟计算失败，工程未更改："+ex.Message;}
         finally
         {
             operation=null;SetBusy(false);
-            _clockNoticeProject=project;_clockNotice=message;_clockRestoreFocusId=focusId;
+            _clockNoticeProject=project;_clockNotice=xiaoxi;_clockRestoreFocusId=focusId;
             RefreshWorkspace();
-            ClockStatus(message);
+            ClockStatus(xiaoxi);
         }
     }
 }

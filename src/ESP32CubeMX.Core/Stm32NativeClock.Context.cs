@@ -16,7 +16,7 @@ public static partial class Stm32NativeClock
     {
         var k=(profile,File.GetLastWriteTimeUtc(profile).Ticks,graph,File.GetLastWriteTimeUtc(graph).Ticks);
         return Schemas.GetOrAdd(k,_=>new(()=> {
-            var flags=new Dictionary<string,List<FlagRef>>(CI);var signals=new Dictionary<string,string>(CI);
+            var flags=new Dictionary<string,List<FlagRef>>(CI);var xinhaoJi=new Dictionary<string,string>(CI);
             // XDocument.Load(path) prohibits external entities. Read only the two installed descriptors.
             var p=XDocument.Load(profile);
             foreach(var f in p.Descendants().Where(x=>x.Name.LocalName=="RefParameter"))
@@ -24,23 +24,23 @@ public static partial class Stm32NativeClock
             foreach(var flag in ((string?)v.Attribute("Semaphore")??"").Split([',',';',' '],StringSplitOptions.RemoveEmptyEntries))
             {
                 if(!flags.TryGetValue(flag,out var refs))flags[flag]=refs=[];
-                var item=new FlagRef((string?)f.Attribute("Name")??"",(string?)v.Attribute("Value")??"");
-                if(!refs.Contains(item))refs.Add(item);
+                var xiangmuXiang=new FlagRef((string?)f.Attribute("Name")??"",(string?)v.Attribute("Value")??"");
+                if(!refs.Contains(xiangmuXiang))refs.Add(xiangmuXiang);
             }
             foreach(var s in XDocument.Load(graph).Descendants().Where(x=>x.Name.LocalName=="Signal"))
             {
-                var id=(string?)s.Attribute("id");var field=(string?)s.Attribute("refParameter");
+                var biaoshi=(string?)s.Attribute("id");var field=(string?)s.Attribute("refParameter");
                 // Old F4 artwork used literal "null" as a second unused binding.
                 // Retain a single real field only, never treat a composite expression as one key.
                 var single=(field??"").Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
                     .Where(x=>!CI.Equals(x,"null")).Distinct(CI).ToArray();
-                if(!string.IsNullOrEmpty(id)&&single.Length==1)signals[id]=single[0];
+                if(!string.IsNullOrEmpty(biaoshi)&&single.Length==1)xinhaoJi[biaoshi]=single[0];
             }
             var disabled=new HashSet<string>(CI);
             foreach(var rp in p.Descendants().Where(x=>x.Name.LocalName=="RefParameter"))
                 foreach(var pv in rp.Elements().Where(x=>x.Name.LocalName=="PossibleValue"&&(CI.Equals((string?)x.Attribute("Action"),"Disable")||CI.Equals((string?)x.Attribute("Action"),"Remove"))))
                     disabled.Add((string?)rp.Attribute("Name")+"|"+(string?)rp.Attribute("DefaultValue")+"|"+(string?)pv.Attribute("Value")+"|"+((string?)pv.Attribute("Condition")??pv.Elements().FirstOrDefault(x=>x.Name.LocalName=="Condition")?.Attribute("Expression")?.Value??""));
-            return new Schema(flags,signals,disabled);
+            return new Schema(flags,xinhaoJi,disabled);
         })).Value;
     }
 
@@ -83,9 +83,9 @@ public static partial class Stm32NativeClock
                 if(Eat('!'))return new(PredicateKind.Not,Left:Atom());
                 if(Eat('(')){var a=Or();if(!Eat(')'))throw new FormatException();return a;}
                 var l=Word();if(l.Length==0)throw new FormatException();
-                Ws();int start=p;while(p<s.Length&&"!<>=".Contains(s[p]))p++;
-                if(start==p)return new(PredicateKind.Flag,l);
-                string op=s[start..p];var r=Word();if(r.Length==0)throw new FormatException();
+                Ws();int qidian=p;while(p<s.Length&&"!<>=".Contains(s[p]))p++;
+                if(qidian==p)return new(PredicateKind.Flag,l);
+                string op=s[qidian..p];var r=Word();if(r.Length==0)throw new FormatException();
                 return new(PredicateKind.Compare,l,r,op);
             }finally{depth--;}
         }

@@ -14,16 +14,16 @@ internal static class AppIntegration
         var updateGate=new SemaphoreSlim(1,1);
         bool settingsOpen=false;
         string? notifiedTag=null;
-        var version=Assembly.GetExecutingAssembly().GetName().Version??new Version(0,1,0);
-        var updater=new UpdateManager(version,dataDirectory:ProductIdentity.UpdatesHome);
+        var banben=Assembly.GetExecutingAssembly().GetName().Version??new Version(0,1,0);
+        var updater=new UpdateManager(banben,dataDirectory:ProductIdentity.UpdatesHome);
         // This is a lightweight heartbeat only. The persisted updater due time
         // controls network checks and backs off after rate limits or failures.
-        var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(5)};
-        timer.Tick+=async (_,_)=>await CheckAutomaticUpdate(window,false);
+        var dingshiqi=new DispatcherTimer{Interval=TimeSpan.FromSeconds(5)};
+        dingshiqi.Tick+=async (_,_)=>await CheckAutomaticUpdate(window,false);
         window.SettingsRequested+=w=>OpenSettings(w);
         window.AiSettingsRequested+=w=>OpenSettings(w,true);
-        window.Opened+=async (_,_)=>{timer.Start();await CheckAutomaticUpdate(window,true);};
-        window.Closed+=(_,_)=>{timer.Stop();lifetime.Cancel();updater.Dispose();lifetime.Dispose();};
+        window.Opened+=async (_,_)=>{dingshiqi.Start();await CheckAutomaticUpdate(window,true);};
+        window.Closed+=(_,_)=>{dingshiqi.Stop();lifetime.Cancel();updater.Dispose();lifetime.Dispose();};
 
         async Task OpenSettings(MainWindow w,bool openAi=false)
         {
@@ -31,13 +31,13 @@ internal static class AppIntegration
             settingsOpen=true;
             try
             {
-                var dialog=new SettingsDialog(updater,version,w,CheckManualUpdate,lifetimeToken,openAi);
-                var request=await dialog.ShowForResultAsync(w);
-                if(request is not null)await InstallDownloadedUpdate(w,request.Release,request.InstallerPath,request.InstallAuthorized);
+                var dialog=new SettingsDialog(updater,banben,w,CheckManualUpdate,lifetimeToken,openAi);
+                var qingqiu=await dialog.ShowForResultAsync(w);
+                if(qingqiu is not null)await InstallDownloadedUpdate(w,qingqiu.Release,qingqiu.InstallerPath,qingqiu.InstallAuthorized);
             }
-            catch(Exception error)
+            catch(Exception cuowu)
             {
-                if(!lifetimeToken.IsCancellationRequested)await new UpdateNotesDialog("更新失败","更新未完成",error.Message,null,false).ShowForOwnerAsync(w);
+                if(!lifetimeToken.IsCancellationRequested)await new UpdateNotesDialog("更新失败","更新未完成",cuowu.Message,null,false).ShowForOwnerAsync(w);
             }
             finally{settingsOpen=false;}
         }
@@ -73,7 +73,7 @@ internal static class AppIntegration
             {
                 if(startup&&updater.HasCompletedUpdate)
                 {
-                    await new UpdateNotesDialog("更新完成","SECubemx 已升级至 "+version.ToString(3),updater.CompletedUpdateNotes??"",updater.CompletedUpdateTag,true).ShowForOwnerAsync(w);
+                    await new UpdateNotesDialog("更新完成","SECubemx 已升级至 "+banben.ToString(3),updater.CompletedUpdateNotes??"",updater.CompletedUpdateTag,true).ShowForOwnerAsync(w);
                     updater.AcknowledgeCompletedUpdate();
                 }
                 bool scheduled=startup&&updater.Scheduled is not null;
@@ -83,20 +83,20 @@ internal static class AppIntegration
                 if(!startup&&notifiedTag==release.Tag)return; // no repeated offers after Later/Cancel
                 notifiedTag=release.Tag;
                 presented=true;
-                var dialog=new UpdateDialog(updater,release,version,lifetimeToken,scheduled);
-                var result=await dialog.ShowForResultAsync(w);
-                if(result.Choice==UpdateChoice.Cancel)
+                var dialog=new UpdateDialog(updater,release,banben,lifetimeToken,scheduled);
+                var jieguo=await dialog.ShowForResultAsync(w);
+                if(jieguo.Choice==UpdateChoice.Cancel)
                 {
                     if(updater.Scheduled?.Version==release.Version)updater.ClearScheduled();
                     return;
                 }
-                if(result.InstallerPath is null){await new UpdateNotesDialog("更新失败","更新未完成","安装包未下载完成。",null,false).ShowForOwnerAsync(w);return;}
-                if(result.Choice==UpdateChoice.InstallLater)
+                if(jieguo.InstallerPath is null){await new UpdateNotesDialog("更新失败","更新未完成","安装包未下载完成。",null,false).ShowForOwnerAsync(w);return;}
+                if(jieguo.Choice==UpdateChoice.InstallLater)
                 {
                     updater.Schedule(release);
                     return;
                 }
-                await InstallDownloadedUpdate(w,release,result.InstallerPath,result.InstallAuthorized);
+                await InstallDownloadedUpdate(w,release,jieguo.InstallerPath,jieguo.InstallAuthorized);
             }
             catch(OperationCanceledException) when(lifetimeToken.IsCancellationRequested){}
             catch(Exception e){if(!lifetimeToken.IsCancellationRequested&&!settingsOpen&&(presented||startup&&updater.Scheduled is not null))await new UpdateNotesDialog("更新失败","更新未完成",e.Message,null,false).ShowForOwnerAsync(w);}

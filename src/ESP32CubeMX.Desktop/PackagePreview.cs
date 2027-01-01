@@ -54,20 +54,20 @@ internal sealed class PackagePreview : StackPanel
         documentation=package.Documentation.Length>0?package.Documentation:package.IsModule?"https://www.espressif.com/en/products/modules":"https://www.espressif.com/en/products/socs/";
         docs.IsVisible=true;
         diagram.SetProject(new ProjectConfig{Target=package.Target,PackageId=package.Id},null,"");
-        var (url,reference)=PhotoFor(package);
-        if(url is null)return;
-        if(cache.TryGetValue(url,out var existing)){DisplayPhoto(existing,reference);return;}
-        var request=new CancellationTokenSource();pending=request;
+        var (dizhiLianjie,reference)=PhotoFor(package);
+        if(dizhiLianjie is null)return;
+        if(cache.TryGetValue(dizhiLianjie,out var existing)){DisplayPhoto(existing,reference);return;}
+        var qingqiu=new CancellationTokenSource();pending=qingqiu;
         try
         {
-            var data=await Client.GetByteArrayAsync(url,request.Token);
-            if(request.IsCancellationRequested||currentId!=package.Id||data.Length>4*1024*1024)return;
-            using var stream=new MemoryStream(data);
-            var bitmap=new Bitmap(stream);cache[url]=bitmap;DisplayPhoto(bitmap,reference);
+            var shuju=await Client.GetByteArrayAsync(dizhiLianjie,qingqiu.Token);
+            if(qingqiu.IsCancellationRequested||currentId!=package.Id||shuju.Length>4*1024*1024)return;
+            using var shujuliu=new MemoryStream(shuju);
+            var bitmap=new Bitmap(shujuliu);cache[dizhiLianjie]=bitmap;DisplayPhoto(bitmap,reference);
         }
         catch(OperationCanceledException){}
         catch(Exception ex){System.Diagnostics.Debug.WriteLine($"Package photo unavailable: {ex.Message}");}
-        finally { if(ReferenceEquals(pending,request)){pending=null;request.Dispose();} }
+        finally { if(ReferenceEquals(pending,qingqiu)){pending=null;qingqiu.Dispose();} }
     }
 
     private void DisplayPhoto(Bitmap bitmap,bool reference)
@@ -78,20 +78,20 @@ internal sealed class PackagePreview : StackPanel
 
     private static (string? Url,bool Reference) PhotoFor(DevicePackage package)
     {
-        string name=package.Name switch{"ESP32-P4 rev 3.x"=>"ESP32-P4 (Chip revision v3.x)","ESP32-WROOM-E"=>"ESP32-WROOM-32E",_=>package.Name};
-        if(Photos.TryGetValue(name,out var url))return (url,false);
+        string mingcheng=package.Name switch{"ESP32-P4 rev 3.x"=>"ESP32-P4 (Chip revision v3.x)","ESP32-WROOM-E"=>"ESP32-WROOM-32E",_=>package.Name};
+        if(Photos.TryGetValue(mingcheng,out var url))return (url,false);
         var variant=HardwareDatabase.Variants.FirstOrDefault(v=>v.Name==package.Name);
         if(variant is not null&&PackageCatalog.All.FirstOrDefault(p=>p.Id==variant.Template) is {} template)
         {
-            name=template.Name=="ESP32-P4 rev 3.x"?"ESP32-P4 (Chip revision v3.x)":template.Name;
-            if(Photos.TryGetValue(name,out url))return (url,true);
+            mingcheng=template.Name=="ESP32-P4 rev 3.x"?"ESP32-P4 (Chip revision v3.x)":template.Name;
+            if(Photos.TryGetValue(mingcheng,out url))return (url,true);
         }
         return (null,false);
     }
 
     private static IReadOnlyDictionary<string,string> ReadPhotos()
     {
-        using var stream=AssetLoader.Open(new Uri("avares://ESP32CubeMX/Assets/package-photos.json"));
-        return JsonSerializer.Deserialize<Dictionary<string,string>>(stream)??new Dictionary<string,string>();
+        using var shujuliu=AssetLoader.Open(new Uri("avares://ESP32CubeMX/Assets/package-photos.json"));
+        return JsonSerializer.Deserialize<Dictionary<string,string>>(shujuliu)??new Dictionary<string,string>();
     }
 }

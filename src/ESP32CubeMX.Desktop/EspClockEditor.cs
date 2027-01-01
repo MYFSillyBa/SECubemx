@@ -26,7 +26,7 @@ public sealed partial class MainWindow
     private readonly Dictionary<string,(TextBlock Source,TextBlock Rate)> clockPreviewBranches=[];
     private HashSet<string>? clockBaselineErrors;
     private string lastGoodPreview="";
-    private void QueueClockPreview()
+    private void pdszyl()
     {
         if(clockPreviewTimer==null){clockPreviewTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(220)};clockPreviewTimer.Tick+=(_,_)=>PreviewClockDraft();}
         clockPreviewTimer.Stop();clockPreviewTimer.Start();
@@ -35,18 +35,18 @@ public sealed partial class MainWindow
     {
         clockPreviewTimer?.Stop();
         if(clockPreviewChart==null||clockFeedback==null)return;
-        if(!TryClockCandidate(out var next,out var error,out _))
+        if(!TryClockCandidate(out var next,out var cuowu,out _))
         {
             clockFeedback.Foreground=Brush.Parse("#A83A39");
-            clockFeedback.Text="未采用本次输入："+error+" 图中保留"+(lastGoodPreview.Length>0?"上一组有效预览。":"已应用配置。");return;
+            clockFeedback.Text="未采用本次输入："+cuowu+" 图中保留"+(lastGoodPreview.Length>0?"上一组有效预览。":"已应用配置。");return;
         }
         bool preview=clockDraft.Count>0;
         var tree=ClockTreeCatalog.Describe(next,showDisabledClockBranches);clockPreviewChart(tree,preview);
         foreach(var b in tree.Branches.Where(x=>x.Enabled))
-            if(clockPreviewBranches.TryGetValue(b.Peripheral.Instance,out var row))
+            if(clockPreviewBranches.TryGetValue(b.Peripheral.Instance,out var hang))
             {
-                row.Source.Text=b.SourceHz is double hz?b.Source+" · "+ClockTreeCatalog.FormatFrequency(hz):b.Source;
-                row.Rate.Text=b.Rate+"\n"+b.Divider;ToolTip.SetTip(row.Rate,"推导值，非实测："+row.Rate.Text);
+                hang.Source.Text=b.SourceHz is double hz?b.Source+" · "+ClockTreeCatalog.FormatFrequency(hz):b.Source;
+                hang.Rate.Text=b.Rate+"\n"+b.Divider;ToolTip.SetTip(hang.Rate,"推导值，非实测："+hang.Rate.Text);
             }
         // Mirror solved values into untouched fields without making them separate user constraints.
         void Echo(string id,string value)
@@ -77,14 +77,14 @@ public sealed partial class MainWindow
         clockFields[id]=new(tb,setter,current);
         string lastDisplayedText=tb.Text??"";
         tb.TextChanged+=(_,_)=>{
-            if(!clockFields.TryGetValue(id,out var active)||!ReferenceEquals(active.Input,tb))return;
-            string raw=tb.Text??"";
-            if(string.Equals(raw,lastDisplayedText,StringComparison.Ordinal))return;
-            lastDisplayedText=raw;
-            if(clockEcho.Remove(id,out var expected)&&string.Equals(expected,raw,StringComparison.Ordinal))return;
+            if(!clockFields.TryGetValue(id,out var huodongXiang)||!ReferenceEquals(huodongXiang.Input,tb))return;
+            string yuanshiZhi=tb.Text??"";
+            if(string.Equals(yuanshiZhi,lastDisplayedText,StringComparison.Ordinal))return;
+            lastDisplayedText=yuanshiZhi;
+            if(clockEcho.Remove(id,out var yuqiZhi)&&string.Equals(yuqiZhi,yuanshiZhi,StringComparison.Ordinal))return;
             if(tb.Classes.Remove("clock-invalid")){tb.ClearValue(TemplatedControl.BorderBrushProperty);ToolTip.SetTip(tb,hint);}
-            if(string.Equals(raw,current,StringComparison.Ordinal))clockDraft.Remove(id);else clockDraft[id]=raw;
-            if(clockFeedback!=null){clockFeedback.Foreground=Ui.Muted;clockFeedback.Text=clockDraft.Count>0?"正在重算下游…":"";}QueueClockPreview();
+            if(string.Equals(yuanshiZhi,current,StringComparison.Ordinal))clockDraft.Remove(id);else clockDraft[id]=yuanshiZhi;
+            if(clockFeedback!=null){clockFeedback.Foreground=Ui.Muted;clockFeedback.Text=clockDraft.Count>0?"正在重算下游…":"";}pdszyl();
         };
         tb.KeyDown+=(_,e)=>{
             if(e.Key==Key.Enter){
@@ -112,14 +112,14 @@ public sealed partial class MainWindow
         next=JsonSerializer.Deserialize<ProjectConfig>(SerializeProject())!;
          foreach(var id in clockDraft.Keys.Where(k=>k.StartsWith("EspClockExtra",StringComparison.Ordinal)&&k.EndsWith(".Prescaler",StringComparison.Ordinal)))
         {
-            string instance=id["EspClockExtra".Length..^".Prescaler".Length];
-            if(clockDraft.ContainsKey("EspClock"+instance+"Rate"))
-            {error=instance+" 的目标频率和预分频是同一设置的两种输入，请撤销其中一项后再应用。";invalid=clockFields.GetValueOrDefault(id)?.Input;return false;}
+            string shili=id["EspClockExtra".Length..^".Prescaler".Length];
+            if(clockDraft.ContainsKey("EspClock"+shili+"Rate"))
+            {error=shili+" 的目标频率和预分频是同一设置的两种输入，请撤销其中一项后再应用。";invalid=clockFields.GetValueOrDefault(id)?.Input;return false;}
         }
         foreach(var (id,field) in clockFields)
         {
-            if(!clockDraft.TryGetValue(id,out var raw))continue;
-            if(!field.Change(next,raw,out error)){invalid=field.Input;return false;}
+            if(!clockDraft.TryGetValue(id,out var yuanshiZhi))continue;
+            if(!field.Change(next,yuanshiZhi,out error)){invalid=field.Input;return false;}
         }
         // A refresh may remove a branch while its text is pending. Never commit an orphan silently.
         if(clockDraft.Keys.Any(id=>!clockFields.ContainsKey(id))){error="已编辑的外设不再启用。请撤销输入后重新填写。";return false;}
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
     private bool ApplyClockEdits()
     {
         clockPreviewTimer?.Stop();if(clockDraft.Count==0)return true;
-        if(!TryClockCandidate(out var next,out var error,out var invalid)){ClockError(error,invalid);return false;}
+        if(!TryClockCandidate(out var next,out var cuowu,out var invalid)){ClockError(cuowu,invalid);return false;}
         // The candidate was validated as one batch. Commit only clock-owned state and refresh all dependent views.
         project.CpuFrequencyMHz=next.CpuFrequencyMHz;project.Kconfig=next.Kconfig;
         project.Pins=next.Pins;project.Peripherals=next.Peripherals;project.Power=next.Power;
@@ -195,7 +195,7 @@ public sealed partial class MainWindow
         }
         clocks.Children.Add(fields);
         var apply=new Button{Content="应用时钟配置"};AutomationProperties.SetAutomationId(apply,"EspClockApply");apply.Click+=(_,_)=>ApplyClockEdits();
-        var revert=new Button{Content="撤销输入"};AutomationProperties.SetAutomationId(revert,"EspClockRevert");revert.Click+=(_,_)=>{clockDraft.Clear();clockNotice="";DrawClocks();};
+        var revert=new Button{Content="撤销输入"};AutomationProperties.SetAutomationId(revert,"EspClockRevert");revert.Click+=(_,_)=>{clockDraft.Clear();clockNotice="";hzsz();};
         clocks.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,Spacing=8,Children={apply,revert}});
         clocks.Children.Add(clockFeedback!);
     }
@@ -203,27 +203,27 @@ public sealed partial class MainWindow
     private Control ClockSourceInput(ClockBranch b)
     {
         if(b.Choices.Length==0)return new TextBlock{Text=b.Source is "外部 SCLK" or "外部 SCL"?b.Source+"（从机）":b.Selected,Foreground=Ui.Muted,VerticalAlignment=VerticalAlignment.Center};
-        string[] options=[ClockTreeCatalog.Automatic,..b.Choices];
+        string[] xuanxiang=[ClockTreeCatalog.Automatic,..b.Choices];
         string hint="支持完整符号或唯一短名，例如支持 XTAL 时可直接填 XTAL。SDK 默认 / "+string.Join(" / ",b.Choices);
-        string current=b.Peripheral.ClockSource.Length>0?b.Peripheral.ClockSource:"SDK 默认";
-        string id=b.Peripheral.Instance;
-        return ClockInput("EspClock"+id+"Source",id+" 时钟源",current,hint,(ProjectConfig p,string text,out string error)=>{
-            string? key=ClockValueEditor.PeripheralChoice(text,options);
-            if(key==null){error=id+" 时钟源不受支持。可输入："+hint;return false;}
-            var c=p.Peripherals.FirstOrDefault(x=>x.Instance==id);
-            if(c==null){c=new(){Kind=b.Peripheral.Kind,Instance=id};p.Peripherals.Add(c);}
-            c.ClockSource=key==ClockTreeCatalog.Automatic?"":key;error="";return true;
+        string dangqianZhi=b.Peripheral.ClockSource.Length>0?b.Peripheral.ClockSource:"SDK 默认";
+        string biaoshi=b.Peripheral.Instance;
+        return ClockInput("EspClock"+biaoshi+"Source",biaoshi+" 时钟源",dangqianZhi,hint,(ProjectConfig p,string text,out string error)=>{
+            string? jian=ClockValueEditor.PeripheralChoice(text,xuanxiang);
+            if(jian==null){error=biaoshi+" 时钟源不受支持。可输入："+hint;return false;}
+            var c=p.Peripherals.FirstOrDefault(x=>x.Instance==biaoshi);
+            if(c==null){c=new(){Kind=b.Peripheral.Kind,Instance=biaoshi};p.Peripherals.Add(c);}
+            c.ClockSource=jian==ClockTreeCatalog.Automatic?"":jian;error="";return true;
         });
     }
     private Control ClockRateInput(ClockBranch b)
     {
         if(ClockValueEditor.RateField(b.Peripheral) is not {} field)return new TextBlock{Text=b.Peripheral.Kind=="I2C"&&ConfigValidator.Number(b.Peripheral,"Role",0)==1?"外部 SCL（从机）":b.Rate,Foreground=Ui.Muted,VerticalAlignment=VerticalAlignment.Center};
-        var (spec,unit)=field;string id=b.Peripheral.Instance;
-        int value=ConfigValidator.Number(b.Peripheral,spec.Key,spec.Default);
+        var (spec,unit)=field;string biaoshi=b.Peripheral.Instance;
+        int zhi=ConfigValidator.Number(b.Peripheral,spec.Key,spec.Default);
         string hint=$"{spec.Label}：{spec.Minimum} 至 {spec.Maximum} {unit}";
-        var panel=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=4};
-        var box=ClockInput("EspClock"+id+"Rate",id+" "+spec.Label,value.ToString(CultureInfo.InvariantCulture),hint,
-            (ProjectConfig p,string raw,out string error)=>ClockValueEditor.TryRate(p,id,raw,out error));
-        var badge=new TextBlock{Text=unit,FontSize=11,VerticalAlignment=VerticalAlignment.Center,Foreground=Ui.Muted};Grid.SetColumn(badge,1);panel.Children.Add(box);panel.Children.Add(badge);return panel;
+        var mianban=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=4};
+        var box=ClockInput("EspClock"+biaoshi+"Rate",biaoshi+" "+spec.Label,zhi.ToString(CultureInfo.InvariantCulture),hint,
+            (ProjectConfig p,string raw,out string error)=>ClockValueEditor.TryRate(p,biaoshi,raw,out error));
+        var badge=new TextBlock{Text=unit,FontSize=11,VerticalAlignment=VerticalAlignment.Center,Foreground=Ui.Muted};Grid.SetColumn(badge,1);mianban.Children.Add(box);mianban.Children.Add(badge);return mianban;
     }
 }

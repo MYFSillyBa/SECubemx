@@ -13,20 +13,20 @@ public static partial class Stm32NativeProjectGenerator
 
     private static Model ReadModel(Spec spec,Stm32OfficialDevice device,IReadOnlyDictionary<string,string> values,string ioc)
     {
-        var pins=new List<PinUse>();
+        var yinjiaoJi=new List<PinUse>();
         bool f1=spec.Family=="F1";
-        var active=Stm32IocDocument.ActivePins(ioc);
+        var huodongXiang=Stm32IocDocument.ActivePins(ioc);
         // SYS-STM32F10x_sys_v1_0 defines No_Debug as the exact VS_ND virtual
         // signal / NoJTAGConfig. Honor this mode, not physically unrelated pins.
         bool f1NoDebug=f1 &&
-            active.TryGetValue("VP_SYS_VS_ND",out var noDebugSignal) &&
+            huodongXiang.TryGetValue("VP_SYS_VS_ND",out var noDebugSignal) &&
             noDebugSignal=="SYS_VS_ND" && Read(values,"VP_SYS_VS_ND.Mode")=="No_Debug";
-        if(f1NoDebug && active.Any(p=>!p.Key.StartsWith("VP_",StringComparison.Ordinal)&&
+        if(f1NoDebug && huodongXiang.Any(p=>!p.Key.StartsWith("VP_",StringComparison.Ordinal)&&
             (p.Value.StartsWith("SYS_",StringComparison.Ordinal)||p.Value.StartsWith("DEBUG_",StringComparison.Ordinal))&&
             new[]{"SWDIO","SWCLK","JTMS","JTCK","JTDI","JTDO","NJTRST","TRACESWO"}.Any(v=>p.Value.Contains(v,StringComparison.OrdinalIgnoreCase))))
             throw Bad("F1 SYS No Debug conflicts with allocated physical JTAG/SWD/trace pins.");
         bool defaultH7Memory=spec.Family=="H7" &&
-            active.TryGetValue("VP_MEMORYMAP_VS_MEMORYMAP",out string? memorySignal) &&
+            huodongXiang.TryGetValue("VP_MEMORYMAP_VS_MEMORYMAP",out string? memorySignal) &&
             memorySignal=="MEMORYMAP_VS_MEMORYMAP" &&
             Read(values,"VP_MEMORYMAP_VS_MEMORYMAP.Mode")=="CurAppReg";
         if(spec.Family=="H7" && (values.Any(p=>
@@ -37,12 +37,12 @@ public static partial class Stm32NativeProjectGenerator
                 !string.IsNullOrWhiteSpace(p.Value))))
             throw Bad("Custom Cortex-M7 or MEMORYMAP/MPU/cache settings are not implemented by the standalone linker profile.");
         bool g4NoBattery=spec.Family=="G4" &&
-            active.TryGetValue("VP_SYS_VS_DBSignals",out var batterySignal) &&
+            huodongXiang.TryGetValue("VP_SYS_VS_DBSignals",out var batterySignal) &&
             batterySignal=="SYS_VS_DBSignals" &&
             Read(values,"VP_SYS_VS_DBSignals.Mode")=="DisableDeadBatterySignals";
-        foreach(var (pad,signal) in active)
+        foreach(var (pad,xinhao) in huodongXiang)
         {
-            var sig=signal.Trim();
+            var sig=xinhao.Trim();
             if(pad=="VP_SYS_VS_DBSignals"||sig=="SYS_VS_DBSignals")
             {
                 if(g4NoBattery&&pad=="VP_SYS_VS_DBSignals"&&sig=="SYS_VS_DBSignals")continue;
@@ -78,17 +78,17 @@ public static partial class Stm32NativeProjectGenerator
             }
             var pinCandidates=device.Pins.Where(p=>Eq.Equals(p.Name,pad)).ToArray();
             if(pinCandidates.Length!=1 || !pinCandidates[0].IsIo)throw Bad($"Pin '{pad}' is not an unambiguous physical GPIO of {spec.Reference}.");
-            var pin=pinCandidates[0];
+            var yinjiao=pinCandidates[0];
             // For the G071 LQFP64 two reset-map XML pad labels name the alternative
             // function of the physical pad in brackets. Never treat the reversed
             // PINREMAP variants as equivalent: they require SYSCFG remapping.
-            var padName=pin.Name;
-            if(spec.Reference=="STM32G071RBTx" && string.IsNullOrEmpty(pin.Variant))
+            var padName=yinjiao.Name;
+            if(spec.Reference=="STM32G071RBTx" && string.IsNullOrEmpty(yinjiao.Variant))
                 padName=padName switch {"PA11 [PA9]"=>"PA11","PA12 [PA10]"=>"PA12",_=>padName};
             var m=Regex.Match(padName,@"^P([A-K])(1[0-5]|[0-9])(?=$|[-_(/.])",RegexOptions.CultureInvariant);
             if(!m.Success)throw Bad($"Unsupported pad '{pad}'.");
-            string port=m.Groups[1].Value;int bit=int.Parse(m.Groups[2].Value,CultureInfo.InvariantCulture);
-            if(pins.Any(p=>p.Port==port&&p.Bit==bit))throw Bad($"GPIO port/bit alias is ambiguous for '{pad}'.");
+            string duankou=m.Groups[1].Value;int bit=int.Parse(m.Groups[2].Value,CultureInfo.InvariantCulture);
+            if(yinjiaoJi.Any(p=>p.Port==duankou&&p.Bit==bit))throw Bad($"GPIO port/bit alias is ambiguous for '{pad}'.");
             string? field(params string[] names)=>Read(values,names.Select(n=>pad+"."+n).ToArray());
             var supportedGpioFields=new HashSet<string>(["GPIO_Label","GPIO_PuPd","GPIO_Pull","GPIO_Pu","GPIO_Speed","GPIO_ModeDefaultInput",
                 "GPIO_Mode","GPIO_ModeDefaultOutputPP","GPIO_ModeDefaultOutputOD","GPIO_ModeDefaultAFPP","GPIO_ModeDefaultAFOD","GPIO_ModeDefaultAlternateFunctionPP","GPIO_ModeDefaultAlternateFunctionOD","PinState"],Eq);
@@ -121,13 +121,13 @@ public static partial class Stm32NativeProjectGenerator
                         "USART1_TX"=>"A9","USART1_RX"=>"A10","USART2_TX"=>"A2","USART2_RX"=>"A3",
                         "USART3_TX"=>"B10","USART3_RX"=>"B11",_=>""
                     };
-                    if(expected!=port+bit.ToString(CultureInfo.InvariantCulture))
+                    if(expected!=duankou+bit.ToString(CultureInfo.InvariantCulture))
                         throw Bad($"F1 alternate/remapped pin '{pad}' for '{sig}' is not implemented.");
                     mode=sig.EndsWith("_RX",StringComparison.Ordinal)?"GPIO_MODE_INPUT":"GPIO_MODE_AF_PP";
                 }
                 else
                 {
-                    var choices=pin.Signals.Where(s=>Eq.Equals(s.Name,sig)).Select(s=>s.Alternate).Distinct().ToArray();
+                    var choices=yinjiao.Signals.Where(s=>Eq.Equals(s.Name,sig)).Select(s=>s.Alternate).Distinct().ToArray();
                     if(choices.Length!=1||choices[0] is null||choices[0]<0||choices[0]>15)
                         throw Bad($"No verified alternate-function number for {pad}/{sig}.");
                     af=choices[0];mode="GPIO_MODE_AF_PP";
@@ -148,13 +148,13 @@ public static partial class Stm32NativeProjectGenerator
                         "SPI2_SCK"=>"B13","SPI2_MISO"=>"B14","SPI2_MOSI"=>"B15",
                         "I2C1_SCL"=>"B6","I2C1_SDA"=>"B7","I2C2_SCL"=>"B10","I2C2_SDA"=>"B11",_=>""
                     };
-                    if(expected!=port+bit.ToString(CultureInfo.InvariantCulture))
+                    if(expected!=duankou+bit.ToString(CultureInfo.InvariantCulture))
                         throw Bad($"F1 alternate/remapped pin '{pad}' for '{sig}' requires an additional AFIO renderer.");
                     mode=i2c?"GPIO_MODE_AF_OD":sig.EndsWith("_MISO",StringComparison.Ordinal)?"GPIO_MODE_INPUT":"GPIO_MODE_AF_PP";
                 }
                 else
                 {
-                    var choices=pin.Signals.Where(s=>Eq.Equals(s.Name,sig)).Select(s=>s.Alternate).Distinct().ToArray();
+                    var choices=yinjiao.Signals.Where(s=>Eq.Equals(s.Name,sig)).Select(s=>s.Alternate).Distinct().ToArray();
                     if(choices.Length!=1||choices[0] is null||choices[0]<0||choices[0]>15)
                         throw Bad($"No verified alternate-function number for {pad}/{sig}.");
                     af=choices[0];mode=i2c?"GPIO_MODE_AF_OD":"GPIO_MODE_AF_PP";
@@ -164,35 +164,35 @@ public static partial class Stm32NativeProjectGenerator
                 if(field("GPIO_Speed") is null) speed="GPIO_SPEED_FREQ_HIGH";
             }
             else throw Bad($"Native HAL renderer does not implement signal '{sig}' on '{pad}'.");
-            var label=field("GPIO_Label")??"";
-            if(label.Length>0 && !Regex.IsMatch(label,@"^[A-Za-z_][A-Za-z0-9_]*$",RegexOptions.CultureInvariant))
-                throw Bad($"GPIO label '{label}' cannot be emitted as a C identifier.");
-            if(label.Length>0&&pins.Any(p=>p.Label==label))throw Bad($"Duplicate GPIO label '{label}'.");
-            if(active.Values.Count(v=>Eq.Equals(v,sig))>1&&!sig.StartsWith("GPIO_",StringComparison.Ordinal))
+            var biaoqian=field("GPIO_Label")??"";
+            if(biaoqian.Length>0 && !Regex.IsMatch(biaoqian,@"^[A-Za-z_][A-Za-z0-9_]*$",RegexOptions.CultureInvariant))
+                throw Bad($"GPIO label '{biaoqian}' cannot be emitted as a C identifier.");
+            if(biaoqian.Length>0&&yinjiaoJi.Any(p=>p.Label==biaoqian))throw Bad($"Duplicate GPIO label '{biaoqian}'.");
+            if(huodongXiang.Values.Count(v=>Eq.Equals(v,sig))>1&&!sig.StartsWith("GPIO_",StringComparison.Ordinal))
                 throw Bad($"Duplicate peripheral signal '{sig}'.");
-            pins.Add(new(pad,sig,port,bit,mode,pull,speed,initial,label,af));
+            yinjiaoJi.Add(new(pad,sig,duankou,bit,mode,pull,speed,initial,biaoqian,af));
         }
 
         var uarts=new List<UartUse>();
-        var groups=pins.Where(p=>p.Signal.StartsWith("USART",StringComparison.Ordinal)||p.Signal.StartsWith("UART",StringComparison.Ordinal))
+        var fenzuJi=yinjiaoJi.Where(p=>p.Signal.StartsWith("USART",StringComparison.Ordinal)||p.Signal.StartsWith("UART",StringComparison.Ordinal))
             .GroupBy(p=>p.Signal.Split('_')[0],Eq);
-        foreach(var group in groups)
+        foreach(var fenzu in fenzuJi)
         {
-            var inst=group.Key;
+            var inst=fenzu.Key;
             if(!device.Peripherals.Any(ip=>Eq.Equals(ip.Instance,inst)))throw Bad($"Unknown UART instance {inst}.");
             string? get(string key)=>Read(values,inst+"."+key);
             string? mode=get("VirtualMode");
             if(mode is not (null or "VM_ASYNC" or "Asynchronous"))throw Bad($"Unsupported {inst} mode '{mode}'.");
-            var pMode=Read(values,group.First().Pad+".Mode");
+            var pMode=Read(values,fenzu.First().Pad+".Mode");
             if(pMode is not (null or "Asynchronous"))throw Bad($"Unsupported {inst} pin mode '{pMode}'.");
-            bool tx=group.Any(p=>p.Signal.EndsWith("_TX",StringComparison.Ordinal)),rx=group.Any(p=>p.Signal.EndsWith("_RX",StringComparison.Ordinal));
+            bool tx=fenzu.Any(p=>p.Signal.EndsWith("_TX",StringComparison.Ordinal)),rx=fenzu.Any(p=>p.Signal.EndsWith("_RX",StringComparison.Ordinal));
             string expected=tx&&rx?"TX_RX":tx?"TX":"RX";
             var uartMode=get("Mode");
             if(uartMode is not null&&uartMode!="MODE_"+expected&&uartMode!="UART_MODE_"+expected)
                 throw Bad($"{inst} mode does not match its active TX/RX pins.");
             string hw=Pick(get("HwFlowCtl"),"UART_HWCONTROL_NONE","UART_HWCONTROL_NONE","HWCONTROL_NONE");
             if(hw.EndsWith("NONE",StringComparison.Ordinal)==false)throw Bad($"{inst} hardware flow control is not implemented.");
-            int baud=ReadInt(values,300,12_000_000,115200,inst+".BaudRate");
+            int baud=dqzs(values,300,12_000_000,115200,inst+".BaudRate");
             string strip(string? value,string fallback,string prefix,params string[] allowed)
             {
                 string v=value??fallback;if(v.StartsWith("UART_",StringComparison.Ordinal))v=v[5..];
@@ -220,14 +220,14 @@ public static partial class Stm32NativeProjectGenerator
             uarts.Add(new(inst,baud,word,stop,parity,"UART_MODE_"+expected,over,"h"+inst.ToLowerInvariant()));
         }
 
-        var clock=ReadClock(spec,values);
-        var buses=ReadBasicBuses(spec,device,values,pins,clock);
+        var shizhong=dqsz(spec,values);
+        var buses=ReadBasicBuses(spec,device,values,yinjiaoJi,shizhong);
         var core=new HashSet<string>(["RCC","SYS","NVIC","GPIO","DEBUG","PWR"],Eq);
         bool counted=int.TryParse(Read(values,"Mcu.IPNb"),NumberStyles.None,CultureInfo.InvariantCulture,out int num);
         foreach(var (k,v) in values)
         {
-            var match=Regex.Match(k,@"^Mcu\.IP([0-9]+)$",RegexOptions.CultureInvariant);
-            if(!match.Success||counted&&int.Parse(match.Groups[1].Value,CultureInfo.InvariantCulture)>=num)continue;
+            var pipeiJieguo=Regex.Match(k,@"^Mcu\.IP([0-9]+)$",RegexOptions.CultureInvariant);
+            if(!pipeiJieguo.Success||counted&&int.Parse(pipeiJieguo.Groups[1].Value,CultureInfo.InvariantCulture)>=num)continue;
             if(core.Contains(v)||uarts.Any(u=>Eq.Equals(u.Instance,v))||buses.Any(b=>Eq.Equals(b.Instance,v)))continue;
             if(spec.Family=="H7"&&(v=="CORTEX_M7"||v=="MEMORYMAP"&&defaultH7Memory))continue;
             throw Bad($"Active peripheral '{v}' needs a native HAL renderer; it was not silently skipped.");
@@ -240,25 +240,25 @@ public static partial class Stm32NativeProjectGenerator
         foreach(var uart in uarts)
         {
             bool apb2=uart.Instance is "USART1" or "USART6" or "UART9" or "USART10" or "USART9" or "UART10";
-            long bus=apb2?clock.Apb2:clock.Apb1;
+            long bus=apb2?shizhong.Apb2:shizhong.Apb1;
             int factor=uart.OverSampling=="UART_OVERSAMPLING_8"?8:16;
             if((long)uart.Baud*factor>bus)throw Bad($"{uart.Instance} baud rate is not possible at the confirmed bus clock.");
         }
-        return new(clock,pins.ToArray(),uarts.ToArray(),buses,modules,
-            f1&&active.Values.Any(v=>v.Contains("SWDIO",StringComparison.OrdinalIgnoreCase))&&
-            !active.Values.Any(v=>v.Contains("JTDI",StringComparison.OrdinalIgnoreCase)),f1NoDebug,g4NoBattery);
+        return new(shizhong,yinjiaoJi.ToArray(),uarts.ToArray(),buses,modules,
+            f1&&huodongXiang.Values.Any(v=>v.Contains("SWDIO",StringComparison.OrdinalIgnoreCase))&&
+            !huodongXiang.Values.Any(v=>v.Contains("JTDI",StringComparison.OrdinalIgnoreCase)),f1NoDebug,g4NoBattery);
     }
 
-    private static ClockPlan ReadClock(Spec spec,IReadOnlyDictionary<string,string> v)
+    private static ClockPlan dqsz(Spec spec,IReadOnlyDictionary<string,string> v)
     {
         if(IsModern(spec))return ReadModernClock(spec,v);
         bool f1=spec.Family=="F1",h7=spec.Family=="H7";
         long hsi=f1?8_000_000:h7?64_000_000:16_000_000;
-        long hse=ReadInt(v,1_000_000,50_000_000,f1?8_000_000:25_000_000,"RCC.HSE_VALUE");
-        long lse=ReadInt(v,1,1_000_000,32768,"RCC.LSE_VALUE");
-        long lsi=ReadInt(v,1,100_000,f1?40000:32000,"RCC.LSI_VALUE");
-        int hseTimeout=ReadInt(v,1,60000,100,"RCC.HSE_Timout","RCC.HSETimeout");
-        int lseTimeout=ReadInt(v,1,120000,5000,"RCC.LSE_Timout","RCC.LSETimeout");
+        long hse=dqzs(v,1_000_000,50_000_000,f1?8_000_000:25_000_000,"RCC.HSE_VALUE");
+        long lse=dqzs(v,1,1_000_000,32768,"RCC.LSE_VALUE");
+        long lsi=dqzs(v,1,100_000,f1?40000:32000,"RCC.LSI_VALUE");
+        int hseTimeout=dqzs(v,1,60000,100,"RCC.HSE_Timout","RCC.HSETimeout");
+        int lseTimeout=dqzs(v,1,120000,5000,"RCC.LSE_Timout","RCC.LSETimeout");
         int vddMv=3300;
         if(Read(v,"PCC.Vdd") is string vdd)
         {
@@ -279,14 +279,14 @@ public static partial class Stm32NativeProjectGenerator
         }
         int number(int lo,int hi,params string[] keys)
         {
-            int n=ReadInt(v,lo,hi,-1,keys.Select(k=>"RCC."+k).ToArray());
+            int n=dqzs(v,lo,hi,-1,keys.Select(k=>"RCC."+k).ToArray());
             if(n<lo)throw Bad($"Missing confirmed RCC field {keys[0]}.");
             return n;
         }
-        string source=Pick(field("SYSCLKSource"),"RCC_SYSCLKSOURCE_HSI",
+        string laiyuan=Pick(field("SYSCLKSource"),"RCC_SYSCLKSOURCE_HSI",
             h7?["RCC_SYSCLKSOURCE_HSI","RCC_SYSCLKSOURCE_HSE","RCC_SYSCLKSOURCE_CSI","RCC_SYSCLKSOURCE_PLLCLK"]:
             ["RCC_SYSCLKSOURCE_HSI","RCC_SYSCLKSOURCE_HSE","RCC_SYSCLKSOURCE_PLLCLK"]);
-        bool pll=source.EndsWith("_PLLCLK",StringComparison.Ordinal);
+        bool pll=laiyuan.EndsWith("_PLLCLK",StringComparison.Ordinal);
         if(!pll&&(field("PLLState")=="RCC_PLL_ON"||IsOn(field("PLLUsed"))))
             throw Bad("A secondary enabled PLL not used as SYSCLK needs an additional renderer.");
         if(v.TryGetValue("RCC.RTCClockSelection",out string? explicitRtc)&&!string.IsNullOrWhiteSpace(explicitRtc)&&explicitRtc!="RCC_RTCCLKSOURCE_NO_CLK")
@@ -314,9 +314,9 @@ public static partial class Stm32NativeProjectGenerator
         // Some extended snapshots describe the enabled oscillator as HSI_ON instead
         // of its separate divider; the H7 divider key is authoritative when present.
         long hsiRate=hsi/hsiDiv;
-        bool needHse=source.EndsWith("_HSE",StringComparison.Ordinal)||pll&&pllSrc.EndsWith("_HSE",StringComparison.Ordinal);
-        bool needHsi=source.EndsWith("_HSI",StringComparison.Ordinal)||pll&&pllSrc.Contains("HSI",StringComparison.Ordinal);
-        bool needCsi=h7&&(source.EndsWith("_CSI",StringComparison.Ordinal)||pll&&pllSrc.EndsWith("_CSI",StringComparison.Ordinal));
+        bool needHse=laiyuan.EndsWith("_HSE",StringComparison.Ordinal)||pll&&pllSrc.EndsWith("_HSE",StringComparison.Ordinal);
+        bool needHsi=laiyuan.EndsWith("_HSI",StringComparison.Ordinal)||pll&&pllSrc.Contains("HSI",StringComparison.Ordinal);
+        bool needCsi=h7&&(laiyuan.EndsWith("_CSI",StringComparison.Ordinal)||pll&&pllSrc.EndsWith("_CSI",StringComparison.Ordinal));
         string hseState=field("HSEState")??(needHse?"RCC_HSE_ON":"RCC_HSE_OFF");
         if(hseState is not ("RCC_HSE_ON" or "RCC_HSE_BYPASS" or "RCC_HSE_OFF") || needHse&&hseState=="RCC_HSE_OFF")
             throw Bad("HSE clock selection is inconsistent.");
@@ -376,10 +376,10 @@ public static partial class Stm32NativeProjectGenerator
         if(enableLsi){osc.Add("RCC_OSCILLATORTYPE_LSI");sb.AppendLine("  osc.LSIState = "+lsiState+";");}
         sb.AppendLine("  osc.OscillatorType = "+string.Join(" | ",osc)+";");
         sb.AppendLine("  osc.PLL.PLLState = "+(pll?"RCC_PLL_ON":"RCC_PLL_OFF")+";");
-        double pllQHz=0;double sys=source switch{"RCC_SYSCLKSOURCE_HSE"=>hse,"RCC_SYSCLKSOURCE_CSI"=>4_000_000,_=>hsiRate};
+        double pllQHz=0;double sys=laiyuan switch{"RCC_SYSCLKSOURCE_HSE"=>hse,"RCC_SYSCLKSOURCE_CSI"=>4_000_000,_=>hsiRate};
         if(pll)
         {
-            double input=pllSrc.EndsWith("_HSE",StringComparison.Ordinal)?hse:pllSrc=="RCC_PLLSOURCE_CSI"?4_000_000:f1?hsiRate/2.0:hsiRate;
+            double shuru=pllSrc.EndsWith("_HSE",StringComparison.Ordinal)?hse:pllSrc=="RCC_PLLSOURCE_CSI"?4_000_000:f1?hsiRate/2.0:hsiRate;
             sb.AppendLine("  osc.PLL.PLLSource = "+pllSrc+";");
             if(f1)
             {
@@ -388,15 +388,15 @@ public static partial class Stm32NativeProjectGenerator
                 if(!mt.Success||!int.TryParse(mt.Groups[1].Value,out int mul)||mul is <2 or >16)
                     throw Bad("Missing or unsupported F103 PLL multiplication.");
                 int div=divide(field("HSEPredivValue","HSEPrediv"),1,1,2);
-                if(pllSrc=="RCC_PLLSOURCE_HSE"){sb.AppendLine($"  osc.HSEPredivValue = RCC_HSE_PREDIV_DIV{div};");input/=div;}
+                if(pllSrc=="RCC_PLLSOURCE_HSE"){sb.AppendLine($"  osc.HSEPredivValue = RCC_HSE_PREDIV_DIV{div};");shuru/=div;}
                 sb.AppendLine($"  osc.PLL.PLLMUL = RCC_PLL_MUL{mul};");
-                sys=input*mul;
+                sys=shuru*mul;
             }
             else if(h7)
             {
                 int m=number(1,63,"DIVM1","PLLM"),n=number(4,512,"DIVN1","PLLN"),p=number(1,128,"DIVP1","PLLP"),
-                    q=number(1,128,"DIVQ1","PLLQ"),r=number(1,128,"DIVR1","PLLR"),frac=ReadInt(v,0,8191,0,"RCC.PLLFRACN","RCC.FRACN1");
-                double vi=input/m,vco=vi*(n+frac/8192.0);
+                    q=number(1,128,"DIVQ1","PLLQ"),r=number(1,128,"DIVR1","PLLR"),frac=dqzs(v,0,8191,0,"RCC.PLLFRACN","RCC.FRACN1");
+                double vi=shuru/m,vco=vi*(n+frac/8192.0);
                 if(vi<1_000_000||vi>16_000_000||vco<192_000_000||vco>836_000_000)throw Bad("H7 PLL range not validated by this generator.");
                 int range=vi<2_000_000?0:vi<4_000_000?1:vi<8_000_000?2:3;
                 if(field("PLL1VCOSEL","PLL1VcoSel","PLLVCOSel") is string sel && sel!="RCC_PLL1VCOWIDE")
@@ -409,7 +409,7 @@ public static partial class Stm32NativeProjectGenerator
             {
                 int m=number(2,63,"PLLM"),n=number(50,432,"PLLN"),p=divide(field("PLLP"),0,2,4,6,8),q=number(2,15,"PLLQ");
                 if(p==0)throw Bad("Missing F4 PLLP.");
-                double vi=input/m,vco=vi*n;
+                double vi=shuru/m,vco=vi*n;
                 if(vi<950_000||vi>2_100_000||vco<Stm32Clock.MinVcoMHz*1e6||vco>Stm32Clock.MaxVcoMHz*1e6||vco/p<Stm32Clock.MinPllOutMHz*1e6||vco/q>75e6)
                     throw Bad("F407 PLL input, VCO, PLLP or PLLQ output is outside the device limits.");
                 sb.AppendLine($"  osc.PLL.PLLM = {m};\n  osc.PLL.PLLN = {n};\n  osc.PLL.PLLP = RCC_PLLP_DIV{p};\n  osc.PLL.PLLQ = {q};");
@@ -434,7 +434,7 @@ public static partial class Stm32NativeProjectGenerator
         {
             var r=field(keys);
             if(r is null)return;
-            if(!double.TryParse(r,NumberStyles.Float,CultureInfo.InvariantCulture,out var expected)||Math.Abs(expected-actual)>Math.Max(1,Math.Abs(expected)*1e-8))
+            if(!double.TryParse(r,NumberStyles.Float,CultureInfo.InvariantCulture,out var yuqiZhi)||Math.Abs(yuqiZhi-actual)>Math.Max(1,Math.Abs(yuqiZhi)*1e-8))
                 throw Bad($"Confirmed clock readback {keys[0]}={r} disagrees with generated clock {actual:0.###} Hz.");
         }
         Match(sys,"SYSCLKFreq_VALUE","SYSCLKFreq_Value");
@@ -444,8 +444,8 @@ public static partial class Stm32NativeProjectGenerator
         int latency=minLatency;
         if(field("FLatency","FLASH_LATENCY") is string lat)
         {
-            var match=Regex.Match(lat,@"^(?:FLASH_LATENCY_)?([0-9]+)$");
-            if(!match.Success||!int.TryParse(match.Groups[1].Value,out latency)||latency<minLatency||latency>(f1?2:h7?7:7))
+            var pipeiJieguo=Regex.Match(lat,@"^(?:FLASH_LATENCY_)?([0-9]+)$");
+            if(!pipeiJieguo.Success||!int.TryParse(pipeiJieguo.Groups[1].Value,out latency)||latency<minLatency||latency>(f1?2:h7?7:7))
                 throw Bad($"Flash wait states '{lat}' are invalid for this native clock/voltage profile.");
         }
         if(h7)
@@ -459,7 +459,7 @@ public static partial class Stm32NativeProjectGenerator
             sb.AppendLine("  clk.ClockType = RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;");
             sb.AppendLine($"  clk.AHBCLKDivider = RCC_SYSCLK_DIV{ahb};\n  clk.APB1CLKDivider = RCC_HCLK_DIV{apb1};\n  clk.APB2CLKDivider = RCC_HCLK_DIV{apb2};");
         }
-        sb.AppendLine($"  clk.SYSCLKSource = {source};\n  if (HAL_RCC_ClockConfig(&clk, FLASH_LATENCY_{latency}) != HAL_OK) Error_Handler();");
+        sb.AppendLine($"  clk.SYSCLKSource = {laiyuan};\n  if (HAL_RCC_ClockConfig(&clk, FLASH_LATENCY_{latency}) != HAL_OK) Error_Handler();");
         sb.AppendLine("  /* USER CODE BEGIN SystemClock */\n  /* USER CODE END SystemClock */\n}");
         int tick=15;
         if(Read(v,"NVIC.SysTick_IRQn") is string irq)
@@ -472,69 +472,69 @@ public static partial class Stm32NativeProjectGenerator
 
     private static Dictionary<string,string> RenderHal(Spec spec,Model model,string name,bool split)
     {
-        var files=new Dictionary<string,string>(Eq);
-        var header=new StringBuilder();
-        header.AppendLine("#ifndef SECUBEMX_MAIN_H\n#define SECUBEMX_MAIN_H\n#include \""+Prefix(spec)+"_hal.h\"");
-        header.AppendLine("/* USER CODE BEGIN Includes */\n/* USER CODE END Includes */");
+        var wenjianJi=new Dictionary<string,string>(Eq);
+        var toubu=new StringBuilder();
+        toubu.AppendLine("#ifndef SECUBEMX_MAIN_H\n#define SECUBEMX_MAIN_H\n#include \""+Prefix(spec)+"_hal.h\"");
+        toubu.AppendLine("/* USER CODE BEGIN Includes */\n/* USER CODE END Includes */");
         foreach(var p in model.Pins.Where(p=>p.Label.Length>0))
-            header.AppendLine($"#define {p.Label}_Pin GPIO_PIN_{p.Bit}\n#define {p.Label}_GPIO_Port GPIO{p.Port}");
-        header.AppendLine("void Error_Handler(void);\nvoid SystemClock_Config(void);\nvoid SysTick_Handler(void);");
+            toubu.AppendLine($"#define {p.Label}_Pin GPIO_PIN_{p.Bit}\n#define {p.Label}_GPIO_Port GPIO{p.Port}");
+        toubu.AppendLine("void Error_Handler(void);\nvoid SystemClock_Config(void);\nvoid SysTick_Handler(void);");
         if(!split)
         {
-            header.AppendLine("void MX_GPIO_Init(void);");
-            foreach(var u in model.Uarts)header.AppendLine($"extern UART_HandleTypeDef {u.Handle};\nvoid MX_{u.Instance}_UART_Init(void);");
-            foreach(var b in model.Buses)header.AppendLine($"extern {b.Kind}_HandleTypeDef {b.Handle};\nvoid MX_{b.Instance}_Init(void);");
+            toubu.AppendLine("void MX_GPIO_Init(void);");
+            foreach(var u in model.Uarts)toubu.AppendLine($"extern UART_HandleTypeDef {u.Handle};\nvoid MX_{u.Instance}_UART_Init(void);");
+            foreach(var b in model.Buses)toubu.AppendLine($"extern {b.Kind}_HandleTypeDef {b.Handle};\nvoid MX_{b.Instance}_Init(void);");
         }
-        header.AppendLine("/* USER CODE BEGIN PrivateDefines */\n/* USER CODE END PrivateDefines */\n#endif");
-        files["Core/Inc/main.h"]=header.ToString();
+        toubu.AppendLine("/* USER CODE BEGIN PrivateDefines */\n/* USER CODE END PrivateDefines */\n#endif");
+        wenjianJi["Core/Inc/main.h"]=toubu.ToString();
 
-        var gpio=new StringBuilder();
-        gpio.AppendLine("void MX_GPIO_Init(void)\n{");
+        var tongyongYinjiao=new StringBuilder();
+        tongyongYinjiao.AppendLine("void MX_GPIO_Init(void)\n{");
         if(model.Pins.Length>0)
-            gpio.AppendLine("  GPIO_InitTypeDef pin = {0};");
+            tongyongYinjiao.AppendLine("  GPIO_InitTypeDef pin = {0};");
         if(model.F1NoDebug)
-            gpio.AppendLine("  /* Verified SYS No Debug: disable JTAG and SWD when the firmware runs.\n     To retain SWD, select SYS Serial Wire before generating. */\n  __HAL_RCC_AFIO_CLK_ENABLE();\n  __HAL_AFIO_REMAP_SWJ_DISABLE();");
-        else if(model.F1SwdOnly)gpio.AppendLine("  __HAL_RCC_AFIO_CLK_ENABLE();\n  __HAL_AFIO_REMAP_SWJ_NOJTAG();");
+            tongyongYinjiao.AppendLine("  /* Verified SYS No Debug: disable JTAG and SWD when the firmware runs.\n     To retain SWD, select SYS Serial Wire before generating. */\n  __HAL_RCC_AFIO_CLK_ENABLE();\n  __HAL_AFIO_REMAP_SWJ_DISABLE();");
+        else if(model.F1SwdOnly)tongyongYinjiao.AppendLine("  __HAL_RCC_AFIO_CLK_ENABLE();\n  __HAL_AFIO_REMAP_SWJ_NOJTAG();");
         if(model.G4DisableDeadBattery)
-            gpio.AppendLine("  __HAL_RCC_PWR_CLK_ENABLE();\n  HAL_PWREx_DisableUCPDDeadBattery();");
-        foreach(var port in model.Pins.Select(p=>p.Port).Distinct().OrderBy(v=>v,StringComparer.Ordinal))
-            gpio.AppendLine($"  __HAL_RCC_GPIO{port}_CLK_ENABLE();");
+            tongyongYinjiao.AppendLine("  __HAL_RCC_PWR_CLK_ENABLE();\n  HAL_PWREx_DisableUCPDDeadBattery();");
+        foreach(var duankou in model.Pins.Select(p=>p.Port).Distinct().OrderBy(v=>v,StringComparer.Ordinal))
+            tongyongYinjiao.AppendLine($"  __HAL_RCC_GPIO{duankou}_CLK_ENABLE();");
         foreach(var p in model.Pins)
         {
-            if(p.Initial.Length>0)gpio.AppendLine($"  HAL_GPIO_WritePin(GPIO{p.Port}, GPIO_PIN_{p.Bit}, {p.Initial});");
-            gpio.AppendLine($"  pin.Pin = GPIO_PIN_{p.Bit};\n  pin.Mode = {p.Mode};\n  pin.Pull = {p.Pull};\n  pin.Speed = {p.Speed};");
-            if(spec.Family!="F1")gpio.AppendLine($"  pin.Alternate = {p.Af??0};");
-            gpio.AppendLine($"  HAL_GPIO_Init(GPIO{p.Port}, &pin);");
+            if(p.Initial.Length>0)tongyongYinjiao.AppendLine($"  HAL_GPIO_WritePin(GPIO{p.Port}, GPIO_PIN_{p.Bit}, {p.Initial});");
+            tongyongYinjiao.AppendLine($"  pin.Pin = GPIO_PIN_{p.Bit};\n  pin.Mode = {p.Mode};\n  pin.Pull = {p.Pull};\n  pin.Speed = {p.Speed};");
+            if(spec.Family!="F1")tongyongYinjiao.AppendLine($"  pin.Alternate = {p.Af??0};");
+            tongyongYinjiao.AppendLine($"  HAL_GPIO_Init(GPIO{p.Port}, &pin);");
         }
-        gpio.AppendLine("  /* USER CODE BEGIN GPIO */\n  /* USER CODE END GPIO */\n}");
+        tongyongYinjiao.AppendLine("  /* USER CODE BEGIN GPIO */\n  /* USER CODE END GPIO */\n}");
         if(split)
         {
-            files["Core/Inc/gpio.h"]="#ifndef SECUBEMX_GPIO_H\n#define SECUBEMX_GPIO_H\n#include \"main.h\"\nvoid MX_GPIO_Init(void);\n/* USER CODE BEGIN Header */\n/* USER CODE END Header */\n#endif\n";
-            files["Core/Src/gpio.c"]="#include \"gpio.h\"\n"+gpio;
+            wenjianJi["Core/Inc/gpio.h"]="#ifndef SECUBEMX_GPIO_H\n#define SECUBEMX_GPIO_H\n#include \"main.h\"\nvoid MX_GPIO_Init(void);\n/* USER CODE BEGIN Header */\n/* USER CODE END Header */\n#endif\n";
+            wenjianJi["Core/Src/gpio.c"]="#include \"gpio.h\"\n"+tongyongYinjiao;
         }
         var uart=new StringBuilder();
         foreach(var u in model.Uarts)
         {
-            var body=new StringBuilder($"UART_HandleTypeDef {u.Handle};\nvoid MX_{u.Instance}_UART_Init(void)\n{{\n");
-            body.AppendLine($"  __HAL_RCC_{u.Instance}_CLK_ENABLE();");
-            body.AppendLine($"  {u.Handle}.Instance = {u.Instance};\n  {u.Handle}.Init.BaudRate = {u.Baud};\n  {u.Handle}.Init.WordLength = {u.Word};\n  {u.Handle}.Init.StopBits = {u.Stop};\n  {u.Handle}.Init.Parity = {u.Parity};\n  {u.Handle}.Init.Mode = {u.Mode};\n  {u.Handle}.Init.HwFlowCtl = UART_HWCONTROL_NONE;");
-            if(spec.Family!="F1")body.AppendLine($"  {u.Handle}.Init.OverSampling = {u.OverSampling};");
+            var zhuti=new StringBuilder($"UART_HandleTypeDef {u.Handle};\nvoid MX_{u.Instance}_UART_Init(void)\n{{\n");
+            zhuti.AppendLine($"  __HAL_RCC_{u.Instance}_CLK_ENABLE();");
+            zhuti.AppendLine($"  {u.Handle}.Instance = {u.Instance};\n  {u.Handle}.Init.BaudRate = {u.Baud};\n  {u.Handle}.Init.WordLength = {u.Word};\n  {u.Handle}.Init.StopBits = {u.Stop};\n  {u.Handle}.Init.Parity = {u.Parity};\n  {u.Handle}.Init.Mode = {u.Mode};\n  {u.Handle}.Init.HwFlowCtl = UART_HWCONTROL_NONE;");
+            if(spec.Family!="F1")zhuti.AppendLine($"  {u.Handle}.Init.OverSampling = {u.OverSampling};");
             if(spec.Family is "H7" or "G0" or "G4" or "L4")
             {
-                body.AppendLine($"  {u.Handle}.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;\n  {u.Handle}.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;");
+                zhuti.AppendLine($"  {u.Handle}.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;\n  {u.Handle}.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;");
                 if(spec.Family!="L4")
-                    body.AppendLine($"  {u.Handle}.Init.ClockPrescaler = UART_PRESCALER_DIV1;");
+                    zhuti.AppendLine($"  {u.Handle}.Init.ClockPrescaler = UART_PRESCALER_DIV1;");
             }
-            body.AppendLine($"  if (HAL_UART_Init(&{u.Handle}) != HAL_OK) Error_Handler();");
-            if(spec.Family is "H7" or "G0" or "G4")body.AppendLine($"  if (HAL_UARTEx_DisableFifoMode(&{u.Handle}) != HAL_OK) Error_Handler();");
-            body.AppendLine($"  /* USER CODE BEGIN {u.Instance}_Init */\n  /* USER CODE END {u.Instance}_Init */\n}}");
+            zhuti.AppendLine($"  if (HAL_UART_Init(&{u.Handle}) != HAL_OK) Error_Handler();");
+            if(spec.Family is "H7" or "G0" or "G4")zhuti.AppendLine($"  if (HAL_UARTEx_DisableFifoMode(&{u.Handle}) != HAL_OK) Error_Handler();");
+            zhuti.AppendLine($"  /* USER CODE BEGIN {u.Instance}_Init */\n  /* USER CODE END {u.Instance}_Init */\n}}");
             if(split)
             {
                 string n=u.Instance.ToLowerInvariant();
-                files[$"Core/Inc/{n}.h"]=$"#ifndef SECUBEMX_{u.Instance}_H\n#define SECUBEMX_{u.Instance}_H\n#include \"main.h\"\nextern UART_HandleTypeDef {u.Handle};\nvoid MX_{u.Instance}_UART_Init(void);\n/* USER CODE BEGIN Header */\n/* USER CODE END Header */\n#endif\n";
-                files[$"Core/Src/{n}.c"]=$"#include \"{n}.h\"\n"+body;
+                wenjianJi[$"Core/Inc/{n}.h"]=$"#ifndef SECUBEMX_{u.Instance}_H\n#define SECUBEMX_{u.Instance}_H\n#include \"main.h\"\nextern UART_HandleTypeDef {u.Handle};\nvoid MX_{u.Instance}_UART_Init(void);\n/* USER CODE BEGIN Header */\n/* USER CODE END Header */\n#endif\n";
+                wenjianJi[$"Core/Src/{n}.c"]=$"#include \"{n}.h\"\n"+zhuti;
             }
-            else uart.Append(body);
+            else uart.Append(zhuti);
         }
         var serial=new StringBuilder();
         foreach(var b in model.Buses)
@@ -542,8 +542,8 @@ public static partial class Stm32NativeProjectGenerator
             if(split)
             {
                 string n=b.Instance.ToLowerInvariant();
-                files[$"Core/Inc/{n}.h"]=$"#ifndef SECUBEMX_{b.Instance}_H\n#define SECUBEMX_{b.Instance}_H\n#include \"main.h\"\nextern {b.Kind}_HandleTypeDef {b.Handle};\nvoid MX_{b.Instance}_Init(void);\n/* USER CODE BEGIN Header */\n/* USER CODE END Header */\n#endif\n";
-                files[$"Core/Src/{n}.c"]=$"#include \"{n}.h\"\n"+b.Code;
+                wenjianJi[$"Core/Inc/{n}.h"]=$"#ifndef SECUBEMX_{b.Instance}_H\n#define SECUBEMX_{b.Instance}_H\n#include \"main.h\"\nextern {b.Kind}_HandleTypeDef {b.Handle};\nvoid MX_{b.Instance}_Init(void);\n/* USER CODE BEGIN Header */\n/* USER CODE END Header */\n#endif\n";
+                wenjianJi[$"Core/Src/{n}.c"]=$"#include \"{n}.h\"\n"+b.Code;
             }
             else serial.Append(b.Code);
         }
@@ -557,10 +557,10 @@ public static partial class Stm32NativeProjectGenerator
         foreach(var u in model.Uarts)main.AppendLine($"  MX_{u.Instance}_UART_Init();");foreach(var b in model.Buses)main.AppendLine($"  MX_{b.Instance}_Init();");
         main.AppendLine("  /* USER CODE BEGIN 2 */\n  /* USER CODE END 2 */\n  while (1)\n  {\n    /* USER CODE BEGIN 3 */\n    /* USER CODE END 3 */\n  }\n}");
         main.Append(model.Clock.Code);
-        if(!split){main.Append(gpio);main.Append(uart);main.Append(serial);}
+        if(!split){main.Append(tongyongYinjiao);main.Append(uart);main.Append(serial);}
         main.AppendLine("/* USER CODE BEGIN 4 */\n/* USER CODE END 4 */\nvoid SysTick_Handler(void)\n{\n  HAL_IncTick();\n  /* USER CODE BEGIN SysTick */\n  /* USER CODE END SysTick */\n}\nvoid Error_Handler(void)\n{\n  __disable_irq();\n  /* USER CODE BEGIN ErrorHandler */\n  /* USER CODE END ErrorHandler */\n  while (1) { }\n}");
-        files["Core/Src/main.c"]=main.ToString();
-        return files;
+        wenjianJi["Core/Src/main.c"]=main.ToString();
+        return wenjianJi;
     }
     private static string RenderHalConf(SdkLayout sdk,Spec spec,Model model)
     {
@@ -572,7 +572,7 @@ public static partial class Stm32NativeProjectGenerator
         string SetDefine(string input,string key,string value)
         {
             var expr=new Regex(@"(?m)^([ \t]*#[ \t]*define[ \t]+"+Regex.Escape(key)+@")[^\r\n]*");
-            var match=expr.Match(input);if(!match.Success)throw Bad($"HAL SDK template does not define {key}.");
+            var pipeiJieguo=expr.Match(input);if(!pipeiJieguo.Success)throw Bad($"HAL SDK template does not define {key}.");
             return expr.Replace(input,m=>m.Groups[1].Value+" "+value,1);
         }
         template=SetDefine(template,"HSE_VALUE",model.Clock.Hse.ToString(CultureInfo.InvariantCulture)+"U");

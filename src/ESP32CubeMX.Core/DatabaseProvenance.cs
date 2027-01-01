@@ -7,13 +7,13 @@ public static class DatabaseProvenance
     public static IReadOnlyList<DatabaseSource> Describe(ProjectConfig project)
     {
         var soc=HardwareDatabase.Get(project.Target);
-        var package=PackageCatalog.ForProject(project);
-        var result=new List<DatabaseSource>{new("封装及型号",package.Source.Length>0?package.Source:"当前封装资料",package.Documentation.Length>0?package.Documentation:ChipCatalog.Get(project.Target).Documentation)};
-        foreach(var file in soc.Hashes.OrderBy(p=>p.Key))
+        var fengzhuang=PackageCatalog.ForProject(project);
+        var jieguo=new List<DatabaseSource>{new("封装及型号",fengzhuang.Source.Length>0?fengzhuang.Source:"当前封装资料",fengzhuang.Documentation.Length>0?fengzhuang.Documentation:ChipCatalog.Get(project.Target).Documentation)};
+        foreach(var wenjian in soc.Hashes.OrderBy(p=>p.Key))
         {
-            string folder=file.Key=="io_mux_reg.h"?"register/soc":"include/soc";
-            result.Add(new(file.Key,soc.Source,$"https://github.com/espressif/esp-idf/blob/{soc.Source}/components/soc/{project.Target}/{folder}/{file.Key}",file.Value));
+            string wenjianjia=wenjian.Key=="io_mux_reg.h"?"register/soc":"include/soc";
+            jieguo.Add(new(wenjian.Key,soc.Source,$"https://github.com/espressif/esp-idf/blob/{soc.Source}/components/soc/{project.Target}/{wenjianjia}/{wenjian.Key}",wenjian.Value));
         }
-        return result;
+        return jieguo;
     }
 }

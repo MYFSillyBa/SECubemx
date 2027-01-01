@@ -17,33 +17,33 @@ public static class Stm32PeripheralParameters
         var fixedValues=new Dictionary<string,string>(CI);
         bool fixedKnown=true;
         try{
-            foreach(var m in modes)foreach(var (name,value) in Stm32NativeModeRules.FixedSettings(profile,m))
+            foreach(var m in modes)foreach(var (mingcheng,zhi) in Stm32NativeModeRules.FixedSettings(profile,m))
             {
-                if(fixedValues.TryGetValue(name,out var old)&&old!=value)fixedKnown=false;
-                fixedValues[name]=value;
+                if(fixedValues.TryGetValue(mingcheng,out var old)&&old!=zhi)fixedKnown=false;
+                fixedValues[mingcheng]=zhi;
             }
         }catch(InvalidDataException){fixedKnown=false;}
-        var prefix=profile.Ip.Instance+".";
+        var qianzhui=profile.Ip.Instance+".";
         var recorded=new Dictionary<string,string>(CI);
-        foreach(var item in ioc.Where(x=>x.Key.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)&&!x.Key.EndsWith(".Ext",StringComparison.OrdinalIgnoreCase)))
-            recorded[item.Key[prefix.Length..]]=item.Value;
-        foreach(var item in ioc.Where(x=>x.Key.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)&&x.Key.EndsWith(".Ext",StringComparison.OrdinalIgnoreCase)))
-            recorded.TryAdd(item.Key[prefix.Length..^4],item.Value);
+        foreach(var item in ioc.Where(x=>x.Key.StartsWith(qianzhui,StringComparison.OrdinalIgnoreCase)&&!x.Key.EndsWith(".Ext",StringComparison.OrdinalIgnoreCase)))
+            recorded[item.Key[qianzhui.Length..]]=item.Value;
+        foreach(var item in ioc.Where(x=>x.Key.StartsWith(qianzhui,StringComparison.OrdinalIgnoreCase)&&x.Key.EndsWith(".Ext",StringComparison.OrdinalIgnoreCase)))
+            recorded.TryAdd(item.Key[qianzhui.Length..^4],item.Value);
         foreach(var a in actions.Where(a=>a.Kind==Stm32OfficialActionKind.IpParameter&&CI.Equals(a.Target,profile.Ip.Instance)))
             recorded[a.Name]=a.Value;
-        var names=new HashSet<string>(CI); var seen=new HashSet<string>(CI);
+        var mingchengJi=new HashSet<string>(CI); var seen=new HashSet<string>(CI);
         var definitions=profile.Modes.GroupBy(x=>x.Name,CI).ToDictionary(g=>g.Key,g=>g.ToList(),CI);
         void Inherit(string? mode)
         {
             if(string.IsNullOrEmpty(mode)||!seen.Add(mode)||!definitions.TryGetValue(mode,out var defs))return;
-            foreach(var m in defs){names.UnionWith(m.Parameters);Inherit(m.BaseMode);}
+            foreach(var m in defs){mingchengJi.UnionWith(m.Parameters);Inherit(m.BaseMode);}
         }
-        foreach(var mode in modes)Inherit(mode);
+        foreach(var moshi in modes)Inherit(moshi);
         var defaultValues=profile.Parameters.Where(p=>p.Conditions.Count==0&&!string.IsNullOrWhiteSpace(p.DefaultValue))
             .GroupBy(p=>p.Name,CI).Where(g=>g.Select(x=>x.DefaultValue).Distinct().Count()==1)
             .ToDictionary(g=>g.Key,g=>g.First().DefaultValue,CI);
-        var index=Regex.Match(profile.Ip.Instance,@"\d+$").Value;
-        string? Value(string key)=>key=="$Index" ? index.Length==0?null:index :
+        var suoyin=Regex.Match(profile.Ip.Instance,@"\d+$").Value;
+        string? Value(string key)=>key=="$Index" ? suoyin.Length==0?null:suoyin :
             recorded.GetValueOrDefault(key)??defaultValues.GetValueOrDefault(key)??device.Properties.GetValueOrDefault(key);
         // Confirm the single selected SPI mode contributes the master semaphore in every
         // corresponding XML leaf. Missing/mixed evidence does not prove a role false.
@@ -73,32 +73,32 @@ public static class Stm32PeripheralParameters
         bool? Condition(string s)=>Evaluate(s,Value,Atom);
         bool? Allowed(Stm32OfficialParameter p)
         {
-            bool? result=true;foreach(var c in p.Conditions){var r=Condition(c);if(r==false)return false;if(r is null)result=null;}return result;
+            bool? jieguo=true;foreach(var c in p.Conditions){var r=Condition(c);if(r==false)return false;if(r is null)jieguo=null;}return jieguo;
         }
         var rows=new List<Stm32PeripheralField>();
-        foreach(var group in profile.Parameters.Where(p=>p.Visible&&!string.IsNullOrWhiteSpace(p.Name)&&(names.Count==0||names.Contains(p.Name))).GroupBy(p=>p.Name,CI))
+        foreach(var fenzu in profile.Parameters.Where(p=>p.Visible&&!string.IsNullOrWhiteSpace(p.Name)&&(mingchengJi.Count==0||mingchengJi.Contains(p.Name))).GroupBy(p=>p.Name,CI))
         {
-            var candidates=group.Select(p=>(P:p,Applicable:Allowed(p))).Where(x=>x.Applicable!=false).ToList();
-            if(candidates.Count==0)continue;
-            var p=candidates[0].P;
-            bool unambiguous=candidates.Count==1&&candidates[0].Applicable==true;
-            var raw=recorded.GetValueOrDefault(p.Name); var current=raw??p.DefaultValue;
+            var houxuanJi=fenzu.Select(p=>(P:p,Applicable:Allowed(p))).Where(x=>x.Applicable!=false).ToList();
+            if(houxuanJi.Count==0)continue;
+            var p=houxuanJi[0].P;
+            bool unambiguous=houxuanJi.Count==1&&houxuanJi[0].Applicable==true;
+            var yuanshiZhi=recorded.GetValueOrDefault(p.Name); var dangqianZhi=yuanshiZhi??p.DefaultValue;
             var choices=p.Choices.Where(c=>!string.IsNullOrWhiteSpace(c.Value)&&Condition(c.Condition)==true).DistinctBy(c=>c.Value).ToArray();
             bool plain=p.Display.Length==0||CI.Equals(p.Display,"value");
-            bool type=choices.Length>0||Numeric(p.Type);
-            bool declared=names.Contains(p.Name);
-            bool edit=declared&&unambiguous&&plain&&type;
-            string reason=modes.Count==0?"请先启用工作模式":!declared?"此模式未声明可编辑字段":!unambiguous?"当前条件或参数版本不明确，仅显示":!plain||!type?"由原厂计算或当前不支持直接修改":"";
-            if(!edit&&raw==null)current="";
-            if(choices.Length!=0&&raw==null&&choices.All(x=>x.Value!=current))current=""; // e.g. unresolved XML sentinel, never present it as an actual option.
+            bool leixing=choices.Length>0||Numeric(p.Type);
+            bool declared=mingchengJi.Contains(p.Name);
+            bool edit=declared&&unambiguous&&plain&&leixing;
+            string yuanyin=modes.Count==0?"请先启用工作模式":!declared?"此模式未声明可编辑字段":!unambiguous?"当前条件或参数版本不明确，仅显示":!plain||!leixing?"由原厂计算或当前不支持直接修改":"";
+            if(!edit&&yuanshiZhi==null)dangqianZhi="";
+            if(choices.Length!=0&&yuanshiZhi==null&&choices.All(x=>x.Value!=dangqianZhi))dangqianZhi=""; // e.g. unresolved XML sentinel, never present it as an actual option.
             if(fixedValues.TryGetValue(p.Name,out var modeValue))
             {
-                edit=false;current=raw??modeValue;
-                reason=raw is not null&&raw!=modeValue?"导入的值与模式固定参数不一致，保留原值，不自动更改。":"由已选原生模式固定，切换模式时更新。";
+                edit=false;dangqianZhi=yuanshiZhi??modeValue;
+                yuanyin=yuanshiZhi is not null&&yuanshiZhi!=modeValue?"导入的值与模式固定参数不一致，保留原值，不自动更改。":"由已选原生模式固定，切换模式时更新。";
                 choices=choices.Where(c=>c.Value==modeValue).ToArray();
             }
-            if(!fixedKnown){edit=false;reason="固定模式参数无法独立确认。";}
-            rows.Add(new(p,current,edit,raw is not null,reason,choices));
+            if(!fixedKnown){edit=false;yuanyin="固定模式参数无法独立确认。";}
+            rows.Add(new(p,dangqianZhi,edit,yuanshiZhi is not null,yuanyin,choices));
         }
         return Stm32NativeAdc.Supports(device,profile.Ip)?rows.Select(x=>x with{Editable=false,Reason="当前 ADC 通道/采样序列不是已核验的单通道模式，保留原配置。"}).ToArray():rows;
     }
@@ -137,17 +137,17 @@ public static class Stm32PeripheralParameters
             if(Take("!")){var x=Basic();return x.HasValue?!x.Value:null;}
             if(Take("(")){var x=Or();if(!Take(")"))throw new FormatException();return x;}
             if(at>=tokens.Length||!Regex.IsMatch(tokens[at],@"^[\w$.-]+$"))throw new FormatException();
-            string key=tokens[at++];
+            string jian=tokens[at++];
             if(at<tokens.Length&&tokens[at] is "=" or "==" or "!=")
             {
                 bool inverse=tokens[at++]=="!=";if(at>=tokens.Length)throw new FormatException();
-                var value=tokens[at++];var actual=read(key);
-                return actual==null?null:inverse?!CI.Equals(actual,value):CI.Equals(actual,value);
+                var zhi=tokens[at++];var shijiZhi=read(jian);
+                return shijiZhi==null?null:inverse?!CI.Equals(shijiZhi,zhi):CI.Equals(shijiZhi,zhi);
             }
-            return atom(key);
+            return atom(jian);
         }
         bool? And(){var x=Basic();while(Take("&")||Take("&&")){var y=Basic();x=x==false||y==false?false:x==true&&y==true?true:null;}return x;}
         bool? Or(){var x=And();while(Take("|")||Take("||")){var y=And();x=x==true||y==true?true:x==false&&y==false?false:null;}return x;}
-        try{var result=Or();return at==tokens.Length?result:null;}catch(FormatException){return null;}
+        try{var jieguo=Or();return at==tokens.Length?jieguo:null;}catch(FormatException){return null;}
     }
 }

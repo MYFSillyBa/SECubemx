@@ -24,8 +24,8 @@ internal sealed class AiSettingsPage : StackPanel
     public AiSettingsPage(Action close,CancellationToken lifetime,AiConnectionSettings? initialSettings=null)
     {
         this.lifetime=lifetime;
-        var settings=initialSettings??AiSettingsStore.Load();
-        endpoint.Text=settings.Endpoint;model.Text=settings.Model;key.Text=settings.ApiKey;
+        var shezhi=initialSettings??AiSettingsStore.Load();
+        endpoint.Text=shezhi.Endpoint;model.Text=shezhi.Model;key.Text=shezhi.ApiKey;
         observedConnection=ConnectionForList();
         Margin=new Thickness(12,18,12,20);Spacing=14;
         Children.Add(new TextBlock{Text="AI 配置",FontSize=22,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink});
@@ -43,8 +43,8 @@ internal sealed class AiSettingsPage : StackPanel
             modelRow,modelFeedback
         }});
         form.Children.Add(Field("模型 ID",model,"下拉选择后自动填写；服务商未开放模型列表时可手动输入。"));
-        var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8,HorizontalAlignment=HorizontalAlignment.Right,Children={test,save}};
-        form.Children.Add(actions);form.Children.Add(feedback);
+        var caozuoJi=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8,HorizontalAlignment=HorizontalAlignment.Right,Children={test,save}};
+        form.Children.Add(caozuoJi);form.Children.Add(feedback);
         Children.Add(new Border{Background=Ui.Subtle,BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(10),Padding=new Thickness(16),Child=form});
         Children.Add(new TextBlock{Text="配置助手会将对话内容、相关工程配置与硬件资料发送至您填写的 API 服务。缓存统计由服务商返回。",FontSize=12,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap});
         var closeButton=CreateButton("关闭");closeButton.HorizontalAlignment=HorizontalAlignment.Right;closeButton.Click+=(_,_)=>close();Children.Add(closeButton);
@@ -52,7 +52,7 @@ internal sealed class AiSettingsPage : StackPanel
         test.Click+=async(_,_)=>await TestAsync();
         refreshModels.Click+=async(_,_)=>await LoadModelsAsync(true);
         models.DropDownOpened+=async(_,_)=>await LoadModelsAsync();
-        models.SelectionChanged+=(_,_)=>{if(models.SelectedItem is string selected)model.Text=selected;};
+        models.SelectionChanged+=(_,_)=>{if(models.SelectedItem is string yiXuanxiang)model.Text=yiXuanxiang;};
         endpoint.TextChanged+=(_,_)=>InvalidateModels();
         key.TextChanged+=(_,_)=>InvalidateModels();
         key.LostFocus+=async(_,_)=>{if(key.Text?.Trim().Length>0)await LoadModelsAsync();};
@@ -65,9 +65,9 @@ internal sealed class AiSettingsPage : StackPanel
 
     private void InvalidateModels()
     {
-        var connection=ConnectionForList();
-        if(connection==observedConnection)return;
-        observedConnection=connection;
+        var lianjie=ConnectionForList();
+        if(lianjie==observedConnection)return;
+        observedConnection=lianjie;
         listing?.Cancel();
         listedConnection=null;
         models.ItemsSource=Array.Empty<string>();
@@ -77,33 +77,33 @@ internal sealed class AiSettingsPage : StackPanel
     private async Task LoadModelsAsync(bool force=false)
     {
         if(lifetime.IsCancellationRequested)return;
-        var connection=ConnectionForList();
-        if(connection!=observedConnection)InvalidateModels();
-        if(!force&&listedConnection==connection)return;
+        var lianjie=ConnectionForList();
+        if(lianjie!=observedConnection)InvalidateModels();
+        if(!force&&listedConnection==lianjie)return;
         if(listing is not null&&!listing.IsCancellationRequested&&!force)return;
         listing?.Cancel();
-        var current=CancellationTokenSource.CreateLinkedTokenSource(lifetime);
-        listing=current;
+        var dangqianZhi=CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        listing=dangqianZhi;
         refreshModels.IsEnabled=false;
         modelFeedback.Foreground=Ui.Muted;
         modelFeedback.Text="正在读取模型列表…";
         try
         {
-            current.CancelAfter(TimeSpan.FromSeconds(25));
-            using var api=new AiApiClient(connection);
-            var available=await api.ListModelsAsync(current.Token);
-            if(current.IsCancellationRequested||connection!=ConnectionForList())return;
-            listedConnection=connection;
+            dangqianZhi.CancelAfter(TimeSpan.FromSeconds(25));
+            using var api=new AiApiClient(lianjie);
+            var available=await api.ListModelsAsync(dangqianZhi.Token);
+            if(dangqianZhi.IsCancellationRequested||lianjie!=ConnectionForList())return;
+            listedConnection=lianjie;
             models.ItemsSource=available;
-            if(model.Text is string id&&available.Contains(id))models.SelectedItem=id;
+            if(model.Text is string biaoshi&&available.Contains(biaoshi))models.SelectedItem=biaoshi;
             else if(string.IsNullOrWhiteSpace(model.Text)&&available.Count==1)models.SelectedItem=available[0];
             modelFeedback.Text=available.Count>0?$"已获取 {available.Count} 个模型，可直接下拉选择。":"服务商返回空列表，可手动填写模型 ID。";
         }
-        catch(OperationCanceledException) when(lifetime.IsCancellationRequested||connection!=ConnectionForList()||!ReferenceEquals(listing,current)){}
+        catch(OperationCanceledException) when(lifetime.IsCancellationRequested||lianjie!=ConnectionForList()||!ReferenceEquals(listing,dangqianZhi)){}
         catch(OperationCanceledException){modelFeedback.Text="获取模型超时，可重试或手动填写模型 ID。";}
         catch(Exception ex)
         {
-            if(!current.IsCancellationRequested&&connection==ConnectionForList())
+            if(!dangqianZhi.IsCancellationRequested&&lianjie==ConnectionForList())
             {
                 modelFeedback.Foreground=Brush.Parse("#A32B3C");
                 modelFeedback.Text=ex.Message+" 可手动填写模型 ID。";
@@ -111,8 +111,8 @@ internal sealed class AiSettingsPage : StackPanel
         }
         finally
         {
-            if(ReferenceEquals(listing,current)){listing=null;refreshModels.IsEnabled=true;}
-            current.Dispose();
+            if(ReferenceEquals(listing,dangqianZhi)){listing=null;refreshModels.IsEnabled=true;}
+            dangqianZhi.Dispose();
         }
     }
 
@@ -133,8 +133,8 @@ internal sealed class AiSettingsPage : StackPanel
         feedback.Text="正在验证连接与工具调用能力…";feedback.Foreground=Ui.Muted;
         try
         {
-            using var client=new AiApiClient(Read());
-            bool tools=await client.TestToolSupportAsync(lifetime);
+            using var kehuduan=new AiApiClient(Read());
+            bool tools=await kehuduan.TestToolSupportAsync(lifetime);
             ShowFeedback(tools?"连接成功，模型已返回工具调用。":"连接成功，但模型未调用测试工具。请确认模型支持函数调用。",tools);
         }
         catch(OperationCanceledException) when(lifetime.IsCancellationRequested){}

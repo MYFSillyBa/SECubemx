@@ -15,9 +15,9 @@ public static partial class Stm32NativeProjectGenerator
         """;
     private static string CmakeQuote(string path)
         => "\""+path.Replace('\\','/').Replace("\"","\\\"").Replace(";","\\;").Replace("$","\\$")+"\"";
-    private static string RenderCMakeNative(Spec spec,string name,IEnumerable<string> sources,IEnumerable<string> includes)
+    private static string scyscmake(Spec spec,string name,IEnumerable<string> sources,IEnumerable<string> includes)
     {
-        string files=string.Join("\n  ",sources.Select(CmakeQuote));
+        string wenjianJi=string.Join("\n  ",sources.Select(CmakeQuote));
         string inc=string.Join("\n  ",includes.Select(CmakeQuote));
         return $$"""
             cmake_minimum_required(VERSION 3.20)
@@ -25,7 +25,7 @@ public static partial class Stm32NativeProjectGenerator
             set(CMAKE_C_STANDARD 11)
             set(CMAKE_C_STANDARD_REQUIRED ON)
             add_executable({{name}}.elf
-              {{files}}
+              {{wenjianJi}}
             )
             target_include_directories({{name}}.elf PRIVATE
               {{inc}}
@@ -44,7 +44,7 @@ public static partial class Stm32NativeProjectGenerator
               VERBATIM)
             """;
     }
-    private static string RenderLinker(Spec spec)=>$$"""
+    private static string scljjb(Spec spec)=>$$"""
         /* SECubemx standalone device linker profile. Flash and main SRAM only. */
         ENTRY(Reset_Handler)
         MEMORY {
@@ -71,27 +71,27 @@ public static partial class Stm32NativeProjectGenerator
           } > RAM
         }
         """;
-    private static string RenderKeilNative(Spec spec,string name,IEnumerable<string> sources,IEnumerable<string> includes,Model model)
+    private static string scyskeil(Spec spec,string name,IEnumerable<string> sources,IEnumerable<string> includes,Model model)
     {
-        using var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("ESP32CubeMX.Core.Templates.stm32_keil.uvprojx")
+        using var shujuliu=Assembly.GetExecutingAssembly().GetManifestResourceStream("ESP32CubeMX.Core.Templates.stm32_keil.uvprojx")
             ??throw Bad("Keil XML base template missing.");
-        using var reader=new StreamReader(stream);
-        XDocument doc=XDocument.Parse(reader.ReadToEnd());
-        var target=doc.Root!.Element("Targets")!.Element("Target")!;
+        using var duquqi=new StreamReader(shujuliu);
+        XDocument doc=XDocument.Parse(duquqi.ReadToEnd());
+        var mubiao=doc.Root!.Element("Targets")!.Element("Target")!;
         void Set(XElement container,string key,string value)
         {
             var node=container.Element(key);if(node is null)container.Add(new XElement(key,value));else node.Value=value;
         }
         string Hex(uint n)=>"0x"+n.ToString("X",CultureInfo.InvariantCulture);
         string Win(string path)=>path.Replace('/','\\');
-        Set(target,"TargetName",name);Set(target,"uAC6","1");
-        var option=target.Element("TargetOption")!;
-        var common=option.Element("TargetCommonOption")!;
+        Set(mubiao,"TargetName",name);Set(mubiao,"uAC6","1");
+        var xuanxiang=mubiao.Element("TargetOption")!;
+        var common=xuanxiang.Element("TargetCommonOption")!;
         Set(common,"OutputDirectory","build_keil\\");Set(common,"OutputName",name);Set(common,"ListingPath",".\\build_keil\\");
         Set(common,"Device",spec.Reference);Set(common,"Vendor","STMicroelectronics");Set(common,"CreateHexFile","1");
         string fpu=spec.Family is "F1" or "G0"?"":spec.Family is "F4" or "G4" or "L4"?" FPU2":" FPU3";
         Set(common,"Cpu",$"IRAM({Hex(spec.RamBase)}-{Hex(spec.RamBase+(uint)spec.RamK*1024-1)}) IROM(0x08000000-{Hex(0x08000000u+(uint)spec.FlashK*1024-1)}) CLOCK({model.Clock.Hclk}) CPUTYPE(\"{spec.Cpu}\"){fpu}");
-        var arm=option.Element("TargetArmAds")!;
+        var arm=xuanxiang.Element("TargetArmAds")!;
         var armMisc=arm.Element("ArmAdsMisc")!;
         Set(armMisc,"AdsCpuType","\""+spec.Cpu+"\"");
         var mem=armMisc.Element("OnChipMemories");
@@ -115,12 +115,12 @@ public static partial class Stm32NativeProjectGenerator
         Set(compiler,"IncludePath",string.Join(";",includes.Select(Win)));
         var linker=arm.Element("LDads");
         if(linker is not null){Set(linker,"umfTarg","1");Set(linker,"ScatterFile","");}
-        var groups=target.Element("Groups")!;groups.RemoveNodes();
+        var fenzuJi=mubiao.Element("Groups")!;fenzuJi.RemoveNodes();
         foreach(var grouping in sources.GroupBy(path=>path.Contains("Core/Src/",StringComparison.OrdinalIgnoreCase)?"Core":path.Contains("_HAL_Driver/",StringComparison.OrdinalIgnoreCase)?"HAL":"CMSIS"))
         {
-            var group=new XElement("Group",new XElement("GroupName",grouping.Key),
+            var fenzu=new XElement("Group",new XElement("GroupName",grouping.Key),
                 new XElement("Files",grouping.Select(path=>new XElement("File",new XElement("FileName",Path.GetFileName(path)),new XElement("FileType",path.EndsWith(".s",StringComparison.OrdinalIgnoreCase)?2:1),new XElement("FilePath",Win(path))))));
-            groups.Add(group);
+            fenzuJi.Add(fenzu);
         }
         // No stale Discovery BSP, Pack component auto-injection or RTE source.
         doc.Root.Element("RTE")?.Remove();

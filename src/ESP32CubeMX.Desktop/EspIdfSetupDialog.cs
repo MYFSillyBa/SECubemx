@@ -33,8 +33,8 @@ internal sealed class EspIdfSetupDialog : Window
 
     public static async Task<string?> InstallAsync(Window owner, string? initialVersion = null, string? target = null)
     {
-        var dialog = new EspIdfSetupDialog(initialVersion, target);
-        return await dialog.ShowDialog<string?>(owner);
+        var duihuakuang = new EspIdfSetupDialog(initialVersion, target);
+        return await duihuakuang.ShowDialog<string?>(owner);
     }
 
     private EspIdfSetupDialog(string? initialVersion, string? target)
@@ -100,26 +100,26 @@ internal sealed class EspIdfSetupDialog : Window
         fields.Children.Add(pathRow);
         fields.Children.Add(new TextBlock { Text = "ESP-IDF 版本文件与工具链会安装到该目录下，不会覆盖其他已安装的版本。", FontSize = 11.5, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
 
-        var source = new StackPanel { Spacing = 8 };
-        source.Children.Add(Label("下载地址（自动选择）"));
-        source.Children.Add(new TextBlock { Text = "开始下载时先 ping www.google.com：连通时使用官方源，不通时自动使用国内镜像，不需要用户手动选择。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
-        source.Children.Add(LinkRow("官方地址", EspIdfInstaller.Official.EimCliUrl));
-        source.Children.Add(new Border { Height = 1, Background = Edge });
-        source.Children.Add(LinkRow("国内镜像", EspIdfInstaller.Mirror.EimCliUrl));
+        var laiyuan = new StackPanel { Spacing = 8 };
+        laiyuan.Children.Add(Label("下载地址（自动选择）"));
+        laiyuan.Children.Add(new TextBlock { Text = "开始下载时先 ping www.google.com：连通时使用官方源，不通时自动使用国内镜像，不需要用户手动选择。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
+        laiyuan.Children.Add(LinkRow("官方地址", EspIdfInstaller.Official.EimCliUrl));
+        laiyuan.Children.Add(new Border { Height = 1, Background = Edge });
+        laiyuan.Children.Add(LinkRow("国内镜像", EspIdfInstaller.Mirror.EimCliUrl));
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 0) };
-        buttons.Children.Add(cancelButton);
-        buttons.Children.Add(installButton);
+        var anniuJi = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 0) };
+        anniuJi.Children.Add(cancelButton);
+        anniuJi.Children.Add(installButton);
 
-        var body = new StackPanel { Margin = new Thickness(26, 22, 26, 22), Spacing = 13 };
-        body.Children.Add(heading);
-        body.Children.Add(Group(fields));
-        body.Children.Add(Group(source));
-        body.Children.Add(new TextBlock { Text = "安装可能需要下载数 GB 的源码和工具链，并等待几分钟。请保持网络连接，安装期间请勿关闭窗口。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
-        body.Children.Add(consent);
-        body.Children.Add(setupError);
-        body.Children.Add(buttons);
-        Content = body;
+        var zhuti = new StackPanel { Margin = new Thickness(26, 22, 26, 22), Spacing = 13 };
+        zhuti.Children.Add(heading);
+        zhuti.Children.Add(Group(fields));
+        zhuti.Children.Add(Group(laiyuan));
+        zhuti.Children.Add(new TextBlock { Text = "安装可能需要下载数 GB 的源码和工具链，并等待几分钟。请保持网络连接，安装期间请勿关闭窗口。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
+        zhuti.Children.Add(consent);
+        zhuti.Children.Add(setupError);
+        zhuti.Children.Add(anniuJi);
+        Content = zhuti;
 
         versionBox.SelectionChanged += (_, _) =>
         {
@@ -139,8 +139,8 @@ internal sealed class EspIdfSetupDialog : Window
 
     private void UpdateVersionNote()
     {
-        versionNote.Text = versionBox.SelectedItem is EspIdfVersionOption option
-            ? $"{option.Description}。软件会按此版本生成对应的工程配置与源码。"
+        versionNote.Text = versionBox.SelectedItem is EspIdfVersionOption xuanxiang
+            ? $"{xuanxiang.Description}。软件会按此版本生成对应的工程配置与源码。"
             : "";
     }
 
@@ -155,11 +155,11 @@ internal sealed class EspIdfSetupDialog : Window
         try
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "选择 ESP-IDF 安装根目录", AllowMultiple = false });
-            if (folders.FirstOrDefault()?.TryGetLocalPath() is string folder) pathBox.Text = folder;
+            if (folders.FirstOrDefault()?.TryGetLocalPath() is string wenjianjia) pathBox.Text = wenjianjia;
         }
-        catch (Exception exception)
+        catch (Exception yichang)
         {
-            ShowSetupError("无法打开文件夹选择器：" + exception.Message);
+            ShowSetupError("无法打开文件夹选择器：" + yichang.Message);
         }
     }
 
@@ -171,24 +171,24 @@ internal sealed class EspIdfSetupDialog : Window
 
     private void StartInstall()
     {
-        if (installing || versionBox.SelectedItem is not EspIdfVersionOption option) return;
+        if (installing || versionBox.SelectedItem is not EspIdfVersionOption xuanxiang) return;
         string rawPath = pathBox.Text?.Trim() ?? "";
         if (rawPath.Length == 0 || consent.IsChecked != true) return;
-        string basePath;
-        try { basePath = Path.GetFullPath(rawPath); }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        string jichuLujing;
+        try { jichuLujing = Path.GetFullPath(rawPath); }
+        catch (Exception yichang) when (yichang is ArgumentException or NotSupportedException or PathTooLongException)
         {
             ShowSetupError("安装目录路径无效。");
             return;
         }
-        string trimmed = basePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        string? root = Path.GetPathRoot(basePath)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (string.Equals(trimmed, root, StringComparison.OrdinalIgnoreCase))
+        string trimmed = jichuLujing.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string? gen = Path.GetPathRoot(jichuLujing)?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (string.Equals(trimmed, gen, StringComparison.OrdinalIgnoreCase))
         {
             ShowSetupError("请不要直接安装到磁盘根目录，请选择专用文件夹。");
             return;
         }
-        if (File.Exists(basePath))
+        if (File.Exists(jichuLujing))
         {
             ShowSetupError("安装目录指向了一个文件，请选择文件夹。");
             return;
@@ -196,7 +196,7 @@ internal sealed class EspIdfSetupDialog : Window
         installing = true;
         Title = "正在安装 ESP-IDF";
         Content = BuildProgressContent();
-        _ = InstallCoreAsync(basePath, option);
+        _ = InstallCoreAsync(jichuLujing, xuanxiang);
     }
 
     private Control BuildProgressContent()
@@ -236,8 +236,8 @@ internal sealed class EspIdfSetupDialog : Window
             EspIdfDownloadSource preferred = await EspIdfInstaller.SelectSourceAsync(lifetime.Token);
             AppendLog($"www.google.com {(preferred == EspIdfInstaller.Official ? "可达" : "不可达")}，优先使用{preferred.Name}。");
             Directory.CreateDirectory(basePath);
-            EspIdfDownloadSource source = await EnsureEimCliAsync(preferred);
-            AppendLog($"ESP-IDF 安装器 v{EspIdfInstaller.EimVersion} 已就绪，使用{source.Name}。");
+            EspIdfDownloadSource laiyuan = await EnsureEimCliAsync(preferred);
+            AppendLog($"ESP-IDF 安装器 v{EspIdfInstaller.EimVersion} 已就绪，使用{laiyuan.Name}。");
             bool versionDirectoryExisted = Directory.Exists(Path.Combine(basePath, option.Version));
             Exception? lastError = null;
             bool installed = false;
@@ -247,26 +247,26 @@ internal sealed class EspIdfSetupDialog : Window
                 {
                     if (attempt > 0)
                     {
-                        source = source == EspIdfInstaller.Official ? EspIdfInstaller.Mirror : EspIdfInstaller.Official;
-                        AppendLog($"正在自动改用{source.Name}重试安装。");
+                        laiyuan = laiyuan == EspIdfInstaller.Official ? EspIdfInstaller.Mirror : EspIdfInstaller.Official;
+                        AppendLog($"正在自动改用{laiyuan.Name}重试安装。");
                         if (!versionDirectoryExisted)
                         {
                             string partial = Path.Combine(basePath, option.Version);
                             if (Directory.Exists(partial)) Directory.Delete(partial, true);
                         }
                     }
-                    await RunEimInstallAsync(basePath, option, source);
+                    await RunEimInstallAsync(basePath, option, laiyuan);
                     installed = true;
                     break;
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
                     lastError = exception;
-                    AppendLog($"{source.Name}安装失败：{exception.Message}");
+                    AppendLog($"{laiyuan.Name}安装失败：{exception.Message}");
                     if (attempt == 0)
                     {
-                        EspIdfDownloadSource next = source == EspIdfInstaller.Official ? EspIdfInstaller.Mirror : EspIdfInstaller.Official;
-                        SetProgress($"{source.Name}安装失败，正在自动改用{next.Name}重试…");
+                        EspIdfDownloadSource next = laiyuan == EspIdfInstaller.Official ? EspIdfInstaller.Mirror : EspIdfInstaller.Official;
+                        SetProgress($"{laiyuan.Name}安装失败，正在自动改用{next.Name}重试…");
                     }
                 }
             }
@@ -274,14 +274,14 @@ internal sealed class EspIdfSetupDialog : Window
 
             string idfPath = EspIdfInstaller.FindInstalledIdfPath(basePath, option.Version)
                 ?? throw new InvalidOperationException("安装程序已结束，但没有找到 ESP-IDF 安装目录。");
-            string actualVersion = SdkRunner.ReadVersion(idfPath) ?? "未知版本";
-            if (!IdfVersionSupport.IsSupported(actualVersion))
-                throw new InvalidOperationException($"安装结果为 {actualVersion}，不在软件适配范围（{IdfVersionSupport.SupportedRange}）内。");
-            if (target is not null && !IdfVersionSupport.SupportsTarget(actualVersion, target))
-                throw new InvalidOperationException($"ESP-IDF {actualVersion} 不支持当前目标 {target}。");
+            string shijiBanben = SdkRunner.ReadVersion(idfPath) ?? "未知版本";
+            if (!IdfVersionSupport.IsSupported(shijiBanben))
+                throw new InvalidOperationException($"安装结果为 {shijiBanben}，不在软件适配范围（{IdfVersionSupport.SupportedRange}）内。");
+            if (target is not null && !IdfVersionSupport.SupportsTarget(shijiBanben, target))
+                throw new InvalidOperationException($"ESP-IDF {shijiBanben} 不支持当前目标 {target}。");
             AppSettings.RememberInstalledIdf(idfPath);
             if (progressBar is not null) { progressBar.IsIndeterminate = false; progressBar.Value = 100; }
-            SetProgress($"安装完成：ESP-IDF {actualVersion} 已就绪（{source.Name}）。");
+            SetProgress($"安装完成：ESP-IDF {shijiBanben} 已就绪（{laiyuan.Name}）。");
             AppendLog("安装完成：" + idfPath);
             await Task.Delay(800, lifetime.Token);
             installing = false;
@@ -316,30 +316,30 @@ internal sealed class EspIdfSetupDialog : Window
             AppendLog("已使用校验通过的 ESP-IDF 安装器缓存。");
             return preferred;
         }
-        EspIdfDownloadSource source = preferred;
+        EspIdfDownloadSource laiyuan = preferred;
         for (int attempt = 0; attempt < 2; attempt++)
         {
             try
             {
                 if (progressBar is not null) { progressBar.IsIndeterminate = false; progressBar.Value = 0; }
-                SetProgress($"正在从{source.Name}下载 ESP-IDF 安装器…");
-                var progress = new Progress<long>(bytes =>
+                SetProgress($"正在从{laiyuan.Name}下载 ESP-IDF 安装器…");
+                var jindu = new Progress<long>(bytes =>
                 {
                     double percent = Math.Min(100, bytes * 100.0 / EspIdfInstaller.EimCliSize);
                     if (progressBar is not null) { progressBar.IsIndeterminate = false; progressBar.Value = percent; }
-                    if (progressStatus is not null) progressStatus.Text = $"正在从{source.Name}下载 ESP-IDF 安装器… {percent:0}%";
+                    if (progressStatus is not null) progressStatus.Text = $"正在从{laiyuan.Name}下载 ESP-IDF 安装器… {percent:0}%";
                 });
-                await EspIdfInstaller.DownloadEimCliAsync(source, cliPath, progress, lifetime.Token);
+                await EspIdfInstaller.DownloadEimCliAsync(laiyuan, cliPath, jindu, lifetime.Token);
                 if (progressBar is not null) { progressBar.IsIndeterminate = false; progressBar.Value = 100; }
-                return source;
+                return laiyuan;
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception yichang) when (yichang is not OperationCanceledException)
             {
-                AppendLog($"{source.Name}下载安装器失败：{exception.Message}");
+                AppendLog($"{laiyuan.Name}下载安装器失败：{yichang.Message}");
                 if (attempt == 0)
                 {
-                    source = source == EspIdfInstaller.Official ? EspIdfInstaller.Mirror : EspIdfInstaller.Official;
-                    AppendLog($"正在自动改用{source.Name}重试下载。");
+                    laiyuan = laiyuan == EspIdfInstaller.Official ? EspIdfInstaller.Mirror : EspIdfInstaller.Official;
+                    AppendLog($"正在自动改用{laiyuan.Name}重试下载。");
                     continue;
                 }
                 throw;
@@ -350,11 +350,11 @@ internal sealed class EspIdfSetupDialog : Window
 
     private async Task RunEimInstallAsync(string basePath, EspIdfVersionOption option, EspIdfDownloadSource source)
     {
-        string toolsDirectory = EspIdfInstaller.ToolsDirectory(basePath);
-        Directory.CreateDirectory(toolsDirectory);
-        string configPath = EspIdfInstaller.ConfigPath(basePath);
-        File.WriteAllText(configPath, EspIdfInstaller.RenderConfig(basePath, source, option.Version), new UTF8Encoding(false));
-        AppendLog($"使用{source.Name}安装 ESP-IDF {option.Version}（配置：{configPath}）。");
+        string gongjuMulu = EspIdfInstaller.ToolsDirectory(basePath);
+        Directory.CreateDirectory(gongjuMulu);
+        string peizhiLujing = EspIdfInstaller.ConfigPath(basePath);
+        File.WriteAllText(peizhiLujing, EspIdfInstaller.RenderConfig(basePath, source, option.Version), new UTF8Encoding(false));
+        AppendLog($"使用{source.Name}安装 ESP-IDF {option.Version}（配置：{peizhiLujing}）。");
         if (progressBar is not null) { progressBar.IsIndeterminate = true; progressBar.Value = 0; }
         SetProgress($"正在使用{source.Name}下载并安装 ESP-IDF {option.Version} 及所需工具链，请稍候…");
 
@@ -372,32 +372,32 @@ internal sealed class EspIdfSetupDialog : Window
         psi.ArgumentList.Add("--do-not-track");
         psi.ArgumentList.Add("true");
         psi.ArgumentList.Add("--esp-idf-json-path");
-        psi.ArgumentList.Add(toolsDirectory);
+        psi.ArgumentList.Add(gongjuMulu);
         psi.ArgumentList.Add("--log-file");
         psi.ArgumentList.Add(Path.Combine(basePath, "eim-install.log"));
         psi.ArgumentList.Add("install");
         psi.ArgumentList.Add("--config");
-        psi.ArgumentList.Add(configPath);
-        foreach (string key in psi.Environment.Keys.Where(key =>
+        psi.ArgumentList.Add(peizhiLujing);
+        foreach (string jian in psi.Environment.Keys.Where(key =>
                      key.StartsWith("ESP_", StringComparison.OrdinalIgnoreCase)
                      || key.Equals("IDF_PATH", StringComparison.OrdinalIgnoreCase)
                      || key.Equals("IDF_TOOLS_PATH", StringComparison.OrdinalIgnoreCase)
                      || key.Equals("IDF_PYTHON_ENV_PATH", StringComparison.OrdinalIgnoreCase)).ToArray())
-            psi.Environment.Remove(key);
+            psi.Environment.Remove(jian);
         psi.Environment["PYTHONUTF8"] = "1";
 
         using var process = new Process { StartInfo = psi };
         if (!process.Start()) throw new InvalidOperationException("无法启动 ESP-IDF 安装程序。");
-        var output = PumpAsync(process.StandardOutput);
-        var error = PumpAsync(process.StandardError);
+        var shuchu = PumpAsync(process.StandardOutput);
+        var cuowu = PumpAsync(process.StandardError);
         await process.WaitForExitAsync(lifetime.Token);
-        await Task.WhenAll(output, error);
+        await Task.WhenAll(shuchu, cuowu);
         if (process.ExitCode != 0) throw new InvalidOperationException($"ESP-IDF 安装程序退出码为 {process.ExitCode}，请查看上方日志末尾。");
     }
 
     private async Task PumpAsync(StreamReader reader)
     {
-        while (await reader.ReadLineAsync() is string line) AppendLog(line);
+        while (await reader.ReadLineAsync() is string hangWenben) AppendLog(hangWenben);
     }
 
     private void AppendLog(string line)
@@ -425,7 +425,7 @@ internal sealed class EspIdfSetupDialog : Window
 
     private static Control LinkRow(string label, string url)
     {
-        var row = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 10 };
+        var hang = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 10 };
         var info = new StackPanel
         {
             Spacing = 2,
@@ -435,21 +435,21 @@ internal sealed class EspIdfSetupDialog : Window
                 new TextBlock { Text = url, FontSize = 11, Foreground = Muted, TextWrapping = TextWrapping.Wrap }
             }
         };
-        row.Children.Add(info);
+        hang.Children.Add(info);
         var open = SecondaryButton("打开链接");
         open.Padding = new Thickness(10, 5);
         open.FontSize = 11.5;
         open.Click += (_, _) => Ui.OpenUrl(url);
         Grid.SetColumn(open, 1);
-        row.Children.Add(open);
-        return row;
+        hang.Children.Add(open);
+        return hang;
     }
 
     private static Button SecondaryButton(string text)
     {
-        var button = new Button { Content = text };
-        Secondary(button);
-        return button;
+        var anniu = new Button { Content = text };
+        Secondary(anniu);
+        return anniu;
     }
 
     private static void Secondary(Button button)

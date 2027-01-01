@@ -9,9 +9,9 @@ internal static class Stm32Hal2GpioTargets
     private static readonly IReadOnlyDictionary<string,Row> Rows=Load();
     private static IReadOnlyDictionary<string,Row> Load()
     {
-        using var stream=typeof(Stm32Hal2GpioTargets).Assembly.GetManifestResourceStream("ESP32CubeMX.Core.Database.hal2-gpio-targets.json")??
+        using var shujuliu=typeof(Stm32Hal2GpioTargets).Assembly.GetManifestResourceStream("ESP32CubeMX.Core.Database.hal2-gpio-targets.json")??
             throw new InvalidDataException("安装缺少 GPIO 型号映射。");
-        return (JsonSerializer.Deserialize<Row[]>(stream)??[]).ToDictionary(x=>x.order,StringComparer.Ordinal);
+        return (JsonSerializer.Deserialize<Row[]>(shujuliu)??[]).ToDictionary(x=>x.order,StringComparer.Ordinal);
     }
     internal static string? Template(string ppn,string order,string context) =>
         context=="NoTZ" && Rows.TryGetValue(order,out var r) && r.ppn==ppn ? r.template : null;

@@ -30,27 +30,27 @@ public static class Stm32Hal2ProjectGenerator
             var m=Regex.Match(route.DiePad,@"\AP([A-I])(1[0-5]|[0-9])\z",RegexOptions.CultureInvariant);
             if(!m.Success || !used.Add(route.DiePad) || !configuration.Candidates(route.Position).Contains(route) || !configuration.SupportsGpioSettings(route.Position))
                 throw new InvalidDataException("无法验证 GPIO 在此型号及封装中的分配："+route.DiePad);
-            var settings=configuration.GetGpio(route.Position)??throw new InvalidDataException("未指定 GPIO 电气属性："+route.DiePad);
-            bool output=settings.Mode switch{"Input"=>false,"OutputPushPull"=>true,_=>throw new NotSupportedException("不支持的 GPIO 模式。")};
-            if(output!=settings.InitialHigh.HasValue)throw new InvalidDataException("输出须指定初始电平，输入不可指定。");
-            string pull=settings.Pull switch{"None"=>"NO","Up"=>"UP","Down"=>"DOWN",_=>throw new NotSupportedException("不支持的上下拉设置。")};
-            char port=m.Groups[1].Value[0];if(port=='I' && t.Family!="stm32h7pxx")throw new InvalidDataException("不支持的端口。");
-            ports.Add(port);setup.AppendLine("  { /* "+route.DiePad+" */");
+            var shezhi=configuration.GetGpio(route.Position)??throw new InvalidDataException("未指定 GPIO 电气属性："+route.DiePad);
+            bool shuchu=shezhi.Mode switch{"Input"=>false,"OutputPushPull"=>true,_=>throw new NotSupportedException("不支持的 GPIO 模式。")};
+            if(shuchu!=shezhi.InitialHigh.HasValue)throw new InvalidDataException("输出须指定初始电平，输入不可指定。");
+            string pull=shezhi.Pull switch{"None"=>"NO","Up"=>"UP","Down"=>"DOWN",_=>throw new NotSupportedException("不支持的上下拉设置。")};
+            char duankou=m.Groups[1].Value[0];if(duankou=='I' && t.Family!="stm32h7pxx")throw new InvalidDataException("不支持的端口。");
+            ports.Add(duankou);setup.AppendLine("  { /* "+route.DiePad+" */");
             setup.AppendLine("    hal_gpio_config_t cfg = {0};");
-            setup.AppendLine("    cfg.mode = HAL_GPIO_MODE_"+(output?"OUTPUT":"INPUT")+";");
+            setup.AppendLine("    cfg.mode = HAL_GPIO_MODE_"+(shuchu?"OUTPUT":"INPUT")+";");
             setup.AppendLine("    cfg.pull = HAL_GPIO_PULL_"+pull+";");
-            if(output){setup.AppendLine("    cfg.output_type = HAL_GPIO_OUTPUT_PUSHPULL;\n    cfg.speed = HAL_GPIO_SPEED_FREQ_LOW;");
-                setup.AppendLine("    cfg.init_state = HAL_GPIO_PIN_"+(settings.InitialHigh==true?"SET":"RESET")+";");}
-            setup.AppendLine($"    if (HAL_GPIO_Init(HAL_GPIO{port}, HAL_GPIO_PIN_{m.Groups[2].Value}, &cfg) != HAL_OK) Error_Handler();\n  }}");
+            if(shuchu){setup.AppendLine("    cfg.output_type = HAL_GPIO_OUTPUT_PUSHPULL;\n    cfg.speed = HAL_GPIO_SPEED_FREQ_LOW;");
+                setup.AppendLine("    cfg.init_state = HAL_GPIO_PIN_"+(shezhi.InitialHigh==true?"SET":"RESET")+";");}
+            setup.AppendLine($"    if (HAL_GPIO_Init(HAL_GPIO{duankou}, HAL_GPIO_PIN_{m.Groups[2].Value}, &cfg) != HAL_OK) Error_Handler();\n  }}");
         }
         string dest=Path.TrimEndingDirectorySeparator(Path.GetFullPath(outputDirectory));
-        string parent=Path.GetDirectoryName(dest)??throw new IOException("不能输出到卷根目录。");
-        if(!Directory.Exists(parent)||File.Exists(dest)||Directory.Exists(dest))throw new IOException("请选择现有父目录中的新工程目录；不会覆盖已有文件或目录。");
-        using var stream=typeof(Stm32Hal2ProjectGenerator).Assembly.GetManifestResourceStream("SECubemx.Hal2Sdk."+t.Ref+".zip")??throw new IOException("安装缺少此芯片的离线源码资源。");
-        string stage=Path.Combine(parent,".secubemx-hal2-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);
+        string fuji=Path.GetDirectoryName(dest)??throw new IOException("不能输出到卷根目录。");
+        if(!Directory.Exists(fuji)||File.Exists(dest)||Directory.Exists(dest))throw new IOException("请选择现有父目录中的新工程目录；不会覆盖已有文件或目录。");
+        using var shujuliu=typeof(Stm32Hal2ProjectGenerator).Assembly.GetManifestResourceStream("SECubemx.Hal2Sdk."+t.Ref+".zip")??throw new IOException("安装缺少此芯片的离线源码资源。");
+        string stage=Path.Combine(fuji,".secubemx-hal2-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);
         try
         {
-            ZipFile.ExtractToDirectory(stream,stage,overwriteFiles:false);
+            ZipFile.ExtractToDirectory(shujuliu,stage,overwriteFiles:false);
             var src=Path.Combine(stage,"Core","Src");Directory.CreateDirectory(src);
             string main="#include \"stm32_hal.h\"\n\nstatic void Error_Handler(void) { __disable_irq(); for (;;) {} }\n"+
                 "void SysTick_Handler(void) { HAL_IncTick(); }\n\nint main(void)\n{\n  if (HAL_Init() != HAL_OK) Error_Handler();\n"+

@@ -112,13 +112,13 @@ public static class FirmwareProgramRules
     public static IReadOnlyList<Diagnostic> Validate(ProjectConfig project)
     {
         if(project.Firmware is not { } program)return [];
-        var result=new List<Diagnostic>();
-        void Error(string message)=>result.Add(new("错误",message,"AI 业务固件"));
-        void Warn(string message)=>result.Add(new("警告",message,"AI 业务固件"));
+        var jieguo=new List<Diagnostic>();
+        void Error(string message)=>jieguo.Add(new("错误",message,"AI 业务固件"));
+        void Warn(string message)=>jieguo.Add(new("警告",message,"AI 业务固件"));
         bool Operand(string value)=>Literal(value,out _)||program.Variables.ContainsKey(value);
-        var devices=project.BoardDevices.GroupBy(d=>d.Name).ToDictionary(g=>g.Key,g=>g.First());
+        var qijianJi=project.BoardDevices.GroupBy(d=>d.Name).ToDictionary(g=>g.Key,g=>g.First());
         if(program.Description.Length>6000||program.Variables.Count>128||program.Registers.Count>128||program.Jobs.Count>24||program.Scenarios.Count>32)
-        {Error("业务程序超过容量限制。");return result;}
+        {Error("业务程序超过容量限制。");return jieguo;}
         if(program.Variables.Keys.Any(n=>!Identifier(n)))Error("变量名须为 C 标识符。");
         if(program.Jobs.Count==0&&string.IsNullOrWhiteSpace(program.ExtensionCode))Error("业务程序至少需要一个周期任务或 C 扩展。");
         var registers=new Dictionary<string,FirmwareRegister>(StringComparer.Ordinal);
@@ -128,7 +128,7 @@ public static class FirmwareProgramRules
                register.Width is <1 or >4||register.Access is not ("RO" or "RW" or "WO")||
                register.Width is >=1 and <4&&(register.ResetValue<0||register.ResetValue>=(1<<(register.Width*8)))||
                register.SpiReadMask is <0 or >255||register.SpiWriteMask is <0 or >255||
-               !devices.TryGetValue(register.Device,out var device)||device.Kind is not ("I2CRegister" or "SPI"))
+               !qijianJi.TryGetValue(register.Device,out var device)||device.Kind is not ("I2CRegister" or "SPI"))
                 Error($"寄存器 {register.Name} 的名称、总线或地址/宽度/访问方式无效。");
             if(register.DocumentSha256.Length>0&&!DatasheetLibrary.VerifyRegister(project,register))
                 Error($"寄存器 {register.Name} 的器件手册页码、地址或证据无法核对。");
@@ -152,7 +152,7 @@ public static class FirmwareProgramRules
                 if(step.Op=="Calc"&&!Operators.Contains(step.Operator)||step.Op=="If"&&!Comparisons.Contains(step.Operator))Error($"任务 {job} 运算或比较类型无效。");
                 if(step.Op is "Read" or "Write")
                 {
-                    if(!devices.TryGetValue(step.Device,out var device))Error($"任务 {job} 引用不存在的板级设备 {step.Device}。");
+                    if(!qijianJi.TryGetValue(step.Device,out var device))Error($"任务 {job} 引用不存在的板级设备 {step.Device}。");
                     else
                     {
                         bool read=step.Op=="Read";
@@ -187,7 +187,7 @@ public static class FirmwareProgramRules
             if(!Identifier(scenario.Name)||!scenarios.Add(scenario.Name)||scenario.DurationMs is <1 or >60000||scenario.Stimuli.Count>4096||scenario.Assertions.Count is <1 or >4096)
                 Error($"仿真场景 {scenario.Name} 名称、时长或测试项数量无效。");
             foreach(var stimulus in scenario.Stimuli)
-                if(stimulus.AtMs<0||stimulus.AtMs>scenario.DurationMs||!devices.ContainsKey(stimulus.Device)||!Faults.Contains(stimulus.Fault)||
+                if(stimulus.AtMs<0||stimulus.AtMs>scenario.DurationMs||!qijianJi.ContainsKey(stimulus.Device)||!Faults.Contains(stimulus.Fault)||
                    stimulus.LatencyUs is <0 or >10000000||stimulus.Register.Length>0&&(!registers.TryGetValue(stimulus.Register,out var reg)||reg.Device!=stimulus.Device))
                     Error($"场景 {scenario.Name} 的输入事件无效。");
             foreach(var assertion in scenario.Assertions)
@@ -195,7 +195,7 @@ public static class FirmwareProgramRules
                 bool exists=assertion.Kind switch
                 {
                     "Variable"=>program.Variables.ContainsKey(assertion.Name),
-                    "Device"=>devices.ContainsKey(assertion.Name)&& (assertion.Register.Length==0||registers.TryGetValue(assertion.Register,out var reg)&&reg.Device==assertion.Name),
+                    "Device"=>qijianJi.ContainsKey(assertion.Name)&& (assertion.Register.Length==0||registers.TryGetValue(assertion.Register,out var reg)&&reg.Device==assertion.Name),
                     "DeadlineMisses" or "ResponseUs" or "Runs"=>jobs.Contains(assertion.Name),_=>false
                 };
                 if(!exists||assertion.AtMs<0||assertion.AtMs>scenario.DurationMs||!Comparisons.Contains(assertion.Operator))Error($"场景 {scenario.Name} 的断言 {assertion.Name} 无效。");
@@ -206,10 +206,10 @@ public static class FirmwareProgramRules
             try{CheckExtension(program.ExtensionCode);}catch(ArgumentException e){Error(e.Message);}
             Warn("C 扩展参与固件编译与静态检查，虚拟器件仿真仅覆盖结构化业务任务。");
         }
-        int hz=project.Kconfig.TryGetValue("CONFIG_FREERTOS_HZ",out string? value)&&int.TryParse(value,out int tick)&&tick>0?tick:100;
+        int hz=project.Kconfig.TryGetValue("CONFIG_FREERTOS_HZ",out string? zhi)&&int.TryParse(zhi,out int tick)&&tick>0?tick:100;
         if(program.Jobs.Any(j=>(long)j.PeriodMs*hz%1000!=0))Warn($"业务任务周期与当前 {hz} Hz tick 不整除，实际调度可能产生抖动，请调整 tick 或周期。");
         if(project.ApplicationActions.Count>0)Warn("原有业务动作与 AI 业务程序同时运行，请核对是否操作相同设备。");
-        return result;
+        return jieguo;
     }
 
     public static void CheckExtension(string code)
@@ -219,9 +219,9 @@ public static class FirmwareProgramRules
         // Only portable headers and ordinary conditional compilation are accepted.
         foreach(Match directive in Regex.Matches(code,@"(?m)^\s*#\s*([^\r\n]+)"))
         {
-            string text=directive.Groups[1].Value.Trim();
-            if(Regex.IsMatch(text,@"^include\s*[<""](?:mx_logic_port\.h|stdint\.h|stdbool\.h|stddef\.h|limits\.h|string\.h|math\.h)[>""]\s*$"))continue;
-            if(Regex.IsMatch(text,@"^(?:define|undef|if|ifdef|ifndef|elif|else|endif)\b")&&!text.EndsWith('\\'))continue;
+            string wenben=directive.Groups[1].Value.Trim();
+            if(Regex.IsMatch(wenben,@"^include\s*[<""](?:mx_logic_port\.h|stdint\.h|stdbool\.h|stddef\.h|limits\.h|string\.h|math\.h)[>""]\s*$"))continue;
+            if(Regex.IsMatch(wenben,@"^(?:define|undef|if|ifdef|ifndef|elif|else|endif)\b")&&!wenben.EndsWith('\\'))continue;
             throw new ArgumentException("C 扩展包含未开放的预处理指令或头文件。");
         }
         if(Regex.IsMatch(code,@"\b(?:asm|__asm|__asm__|_Pragma|__attribute__|__declspec|system|popen|fopen|remove|rename|execve|CreateProcess)\b|\?\?|%:|\\\r?\n"))

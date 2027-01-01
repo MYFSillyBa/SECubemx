@@ -57,22 +57,22 @@ public sealed partial class Stm32Hal2Catalog
     {
         var full=Path.GetFullPath(root);
         if(!Directory.Exists(full))throw new DirectoryNotFoundException(full);
-        var files=Directory.EnumerateFiles(full,"*.pdsc",SearchOption.TopDirectoryOnly)
+        var wenjianJi=Directory.EnumerateFiles(full,"*.pdsc",SearchOption.TopDirectoryOnly)
             .Concat(Directory.EnumerateDirectories(full).Where(d=>!Reparse(d))
                 .SelectMany(d=>Directory.EnumerateFiles(d,"*.pdsc",SearchOption.TopDirectoryOnly))).Order(Eq).ToArray();
-        var entries=new List<Stm32Hal2DeviceEntry>();var roots=new Dictionary<string,string>(Eq);
-        var diagnostics=new List<string>();
-        foreach(var file in files)
+        var tiaomuJi=new List<Stm32Hal2DeviceEntry>();var roots=new Dictionary<string,string>(Eq);
+        var zhenduanXinxi=new List<string>();
+        foreach(var wenjian in wenjianJi)
         {
-            if(Reparse(file))continue;
-            var pack=ReadPack(file,diagnostics);
+            if(Reparse(wenjian))continue;
+            var pack=ReadPack(wenjian,zhenduanXinxi);
             if(pack is null)continue;
-            if(!roots.TryAdd(pack.Value.Name,Path.GetDirectoryName(file)!))
+            if(!roots.TryAdd(pack.Value.Name,Path.GetDirectoryName(wenjian)!))
                 throw new InvalidDataException("Ambiguous duplicate HAL2 device pack: "+pack.Value.Name);
-            entries.AddRange(pack.Value.Entries);
+            tiaomuJi.AddRange(pack.Value.Entries);
         }
-        if(entries.Count==0)throw new InvalidDataException("No real STM32 HAL2 device descriptors found.");
-        return new(full,entries.OrderBy(x=>x.Family,Eq).ThenBy(x=>x.ReferenceName,Eq).ToArray(),roots,diagnostics.AsReadOnly());
+        if(tiaomuJi.Count==0)throw new InvalidDataException("No real STM32 HAL2 device descriptors found.");
+        return new(full,tiaomuJi.OrderBy(x=>x.Family,Eq).ThenBy(x=>x.ReferenceName,Eq).ToArray(),roots,zhenduanXinxi.AsReadOnly());
     }
 
     private static bool Reparse(string path)=>(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0;
@@ -81,40 +81,40 @@ public sealed partial class Stm32Hal2Catalog
     private static XElement? Element(XContainer x,string name)=>Elements(x,name).FirstOrDefault();
     private static string Field(XContainer x,string name)=>Element(x,name)?.Value.Trim()??"";
     private static string Text(JsonElement e,string name)=>e.ValueKind==JsonValueKind.Object&&e.TryGetProperty(name,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString()??"":"";
-    private static XDocument ReadXml(string file)
+    private static XDocument dqxml(string file)
     {
-        using var reader=XmlReader.Create(file,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=MaxDescriptorBytes});
-        return XDocument.Load(reader,LoadOptions.None);
+        using var duquqi=XmlReader.Create(file,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=MaxDescriptorBytes});
+        return XDocument.Load(duquqi,LoadOptions.None);
     }
-    private static JsonDocument ReadJson(string file)
+    private static JsonDocument dqjson(string file)
     {
         if(new FileInfo(file).Length>MaxDescriptorBytes)throw new InvalidDataException("HAL2 descriptor exceeds supported size.");
-        using var stream=File.OpenRead(file);
-        return JsonDocument.Parse(stream,new JsonDocumentOptions{MaxDepth=128});
+        using var shujuliu=File.OpenRead(file);
+        return JsonDocument.Parse(shujuliu,new JsonDocumentOptions{MaxDepth=128});
     }
     private static string? SafePath(string root,string relative)
     {
         if(string.IsNullOrWhiteSpace(relative)||Path.IsPathRooted(relative)||relative.Contains(':'))return null;
         var parts=relative.Replace('\\','/').Split('/');
         if(parts.Length<2||!Eq.Equals(parts[0],"Descriptors")||parts.Any(p=>p is "" or "." or ".."))return null;
-        string path=Path.GetFullPath(Path.Combine(root,Path.Combine(parts)));
-        string prefix=Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;
-        if(!path.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))return null;
-        if(!File.Exists(path))return null;
+        string lujing=Path.GetFullPath(Path.Combine(root,Path.Combine(parts)));
+        string qianzhui=Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;
+        if(!lujing.StartsWith(qianzhui,StringComparison.OrdinalIgnoreCase))return null;
+        if(!File.Exists(lujing))return null;
         string step=root;
         foreach(var part in parts){step=Path.Combine(step,part);if(Reparse(step))return null;}
-        return path;
+        return lujing;
     }
 
     private sealed record Spec(string Kind,string Path,string Schema,string Version);
     private sealed record RawInfo(string Schema,string Version,string Master,string Package,string Die);
     private static RawInfo Inspect(string path)
     {
-        using var document=ReadJson(path);var json=document.RootElement;
-        if(json.ValueKind!=JsonValueKind.Object)throw new InvalidDataException("HAL2 descriptor root is not an object.");
-        string package="",die="";
-        if(json.TryGetProperty("characteristics",out var c)){package=Text(c,"package_name");die=Text(c,"die_name");}
-        return new(Text(json,"schema_version"),Text(json,"version"),Text(json,"master_clock_version"),package,die);
+        using var wendang=dqjson(path);var jsonShuju=wendang.RootElement;
+        if(jsonShuju.ValueKind!=JsonValueKind.Object)throw new InvalidDataException("HAL2 descriptor root is not an object.");
+        string fengzhuang="",die="";
+        if(jsonShuju.TryGetProperty("characteristics",out var c)){fengzhuang=Text(c,"package_name");die=Text(c,"die_name");}
+        return new(Text(jsonShuju,"schema_version"),Text(jsonShuju,"version"),Text(jsonShuju,"master_clock_version"),fengzhuang,die);
     }
 
     private static XElement? Cube(XElement source)
@@ -143,67 +143,67 @@ public sealed partial class Stm32Hal2Catalog
     }
     private static (string Name,IReadOnlyList<Stm32Hal2DeviceEntry> Entries)? ReadPack(string pdsc,List<string> diagnostics)
     {
-        var document=ReadXml(pdsc);var p=document.Root??throw new InvalidDataException("Missing DFP root.");
+        var wendang=dqxml(pdsc);var p=wendang.Root??throw new InvalidDataException("Missing DFP root.");
         string name=Field(p,"name"),vendor=Field(p,"vendor");
         if(!SupportedPacks.Contains(name)||!Eq.Equals(vendor,"STMicroelectronics"))return null;
-        string version=Attr(Element(Element(p,"releases")??throw new InvalidDataException("No DFP releases."),"release")
+        string banben=Attr(Element(Element(p,"releases")??throw new InvalidDataException("No DFP releases."),"release")
             ??throw new InvalidDataException("No DFP release."),"version");
-        if(version.Length==0)throw new InvalidDataException("Versionless DFP "+name);
+        if(banben.Length==0)throw new InvalidDataException("Versionless DFP "+name);
         var packRoot=Path.GetDirectoryName(pdsc)!;
         var rawCache=new Dictionary<string,RawInfo?>(Eq);
         var rawError=new Dictionary<string,string>(Eq);
-        var warnings=new HashSet<string>(StringComparer.Ordinal);
+        var jinggaoJi=new HashSet<string>(StringComparer.Ordinal);
         RawInfo? Info(string relative)
         {
             if(rawCache.TryGetValue(relative,out var value))return value;
-            string? file=SafePath(packRoot,relative);
-            if(file is null){rawError[relative]="descriptor missing or unsafe path";return rawCache[relative]=null;}
-            try{return rawCache[relative]=Inspect(file);}
+            string? wenjian=SafePath(packRoot,relative);
+            if(wenjian is null){rawError[relative]="descriptor missing or unsafe path";return rawCache[relative]=null;}
+            try{return rawCache[relative]=Inspect(wenjian);}
             catch(Exception ex)when(ex is IOException or InvalidDataException or JsonException)
             {rawError[relative]="invalid descriptor: "+ex.GetType().Name;return rawCache[relative]=null;}
         }
         Stm32Hal2Descriptor Descriptor(Spec spec)
         {
-            var raw=Info(spec.Path);
-            if(raw is null)return new(spec.Kind,spec.Path,spec.Schema,spec.Version,"","",false,rawError.GetValueOrDefault(spec.Path));
-            string? warning=null;bool available=true;
-            if(!Eq.Equals(spec.Version,raw.Version))
-            {warning="DFP data version mismatch";available=false;}
+            var yuanshiZhi=Info(spec.Path);
+            if(yuanshiZhi is null)return new(spec.Kind,spec.Path,spec.Schema,spec.Version,"","",false,rawError.GetValueOrDefault(spec.Path));
+            string? jinggao=null;bool available=true;
+            if(!Eq.Equals(spec.Version,yuanshiZhi.Version))
+            {jinggao="DFP data version mismatch";available=false;}
             else if(Eq.Equals(spec.Kind,"clock"))
             {
                 // master_clock_version describes a different layer from the PDSC schema version.
-                if(raw.Master.Length==0){warning="clock master version missing";available=false;}
+                if(yuanshiZhi.Master.Length==0){jinggao="clock master version missing";available=false;}
             }
-            else if(!Eq.Equals(spec.Schema,raw.Schema))
+            else if(!Eq.Equals(spec.Schema,yuanshiZhi.Schema))
             {
                 // Two explicitly witnessed upstream discrepancies in the C5 2.2.0 metadata.
                 // Parsers use the actual schema, and no mismatched data version is accepted.
-                bool observed=Eq.Equals(name,"stm32c5xx_dfp")&&version=="2.2.0"&&
-                    ((Eq.Equals(spec.Kind,"peripherals")&&spec.Schema=="1.11.0"&&raw.Schema=="1.12.0")||
-                     (Eq.Equals(spec.Kind,"EXTI")&&spec.Schema=="1.2.0"&&raw.Schema=="1.2.1"));
-                warning=observed?"Known upstream C5 schema declaration discrepancy (actual schema used)":"Unrecognized descriptor schema mismatch";
+                bool observed=Eq.Equals(name,"stm32c5xx_dfp")&&banben=="2.2.0"&&
+                    ((Eq.Equals(spec.Kind,"peripherals")&&spec.Schema=="1.11.0"&&yuanshiZhi.Schema=="1.12.0")||
+                     (Eq.Equals(spec.Kind,"EXTI")&&spec.Schema=="1.2.0"&&yuanshiZhi.Schema=="1.2.1"));
+                jinggao=observed?"Known upstream C5 schema declaration discrepancy (actual schema used)":"Unrecognized descriptor schema mismatch";
                 available=observed;
             }
-            if(warning is not null)warnings.Add($"{name}/{spec.Path}: {warning} ({spec.Schema} / {raw.Schema})");
-            return new(spec.Kind,spec.Path,spec.Schema,spec.Version,raw.Schema,raw.Version,available,warning);
+            if(jinggao is not null)jinggaoJi.Add($"{name}/{spec.Path}: {jinggao} ({spec.Schema} / {yuanshiZhi.Schema})");
+            return new(spec.Kind,spec.Path,spec.Schema,spec.Version,yuanshiZhi.Schema,yuanshiZhi.Version,available,jinggao);
         }
 
         var byPpn=new Dictionary<string,Item>(Eq);
-        foreach(var device in p.Descendants().Where(e=>e.Name.LocalName=="device"&&Attr(e,"Dname").Length>0))
+        foreach(var qijian in p.Descendants().Where(e=>e.Name.LocalName=="device"&&Attr(e,"Dname").Length>0))
         {
-            var variants=Elements(device,"variant").Where(v=>Attr(v,"Dvariant").Length>0).ToArray();
-            var leaves=variants.Length>0?variants:[device];
+            var variants=Elements(qijian,"variant").Where(v=>Attr(v,"Dvariant").Length>0).ToArray();
+            var leaves=variants.Length>0?variants:[qijian];
             foreach(var leaf in leaves)
             {
-                var order=Attr(leaf,leaf==device?"Dname":"Dvariant");
+                var order=Attr(leaf,leaf==qijian?"Dname":"Dvariant");
                 var specs=new Dictionary<string,Spec>(Eq);
-                string family="",line="",ppn="";
+                string xilie="",hangWenben="",ppn="";
                 IReadOnlyList<Stm32Hal2ExecutionEngine> engines=[];
-                foreach(var parent in leaf.AncestorsAndSelf().Reverse())
+                foreach(var fuji in leaf.AncestorsAndSelf().Reverse())
                 {
-                    if(Attr(parent,"Dfamily") is {Length:>0} f)family=f;
-                    if(Attr(parent,"DsubFamily") is {Length:>0} l)line=l;
-                    var cube=Cube(parent);if(cube is null)continue;
+                    if(Attr(fuji,"Dfamily") is {Length:>0} f)xilie=f;
+                    if(Attr(fuji,"DsubFamily") is {Length:>0} l)hangWenben=l;
+                    var cube=Cube(fuji);if(cube is null)continue;
                     if(Element(cube,"extra-attributes") is {} attributes)
                     {
                         var field=Elements(attributes,"extra-attribute").FirstOrDefault(a=>Eq.Equals(Attr(a,"name"),"PPN"));
@@ -211,23 +211,23 @@ public sealed partial class Stm32Hal2Catalog
                     }
                     if(Element(cube,"execution-engines") is not null)engines=Engines(cube);
                     if(Element(cube,"descriptors") is {} refs)
-                    foreach(var node in Elements(refs,"descriptor"))
+                    foreach(var jiedian in Elements(refs,"descriptor"))
                     {
-                        string kind=Attr(node,"schemaType"),path=Attr(node,"path"),schema=Attr(node,"schemaVersion"),v=Attr(node,"version");
-                        if(kind.Length==0||path.Length==0||schema.Length==0||v.Length==0)
+                        string leibie=Attr(jiedian,"schemaType"),lujing=Attr(jiedian,"path"),jiegouMoshi=Attr(jiedian,"schemaVersion"),v=Attr(jiedian,"version");
+                        if(leibie.Length==0||lujing.Length==0||jiegouMoshi.Length==0||v.Length==0)
                             throw new InvalidDataException($"Incomplete descriptor identity: {name}/{order}");
                         // CMSIS pack hierarchy: closer definitions replace inherited ones.
-                        specs[kind]=new(kind,path,schema,v);
+                        specs[leibie]=new(leibie,lujing,jiegouMoshi,v);
                     }
                 }
-                if(ppn.Length==0||!specs.TryGetValue("pinout",out var pin))
+                if(ppn.Length==0||!specs.TryGetValue("pinout",out var yinjiao))
                 {diagnostics.Add($"{name}/{order}: no official PPN or pinout identity; not added");continue;}
-                var pinDescriptor=Descriptor(pin);
-                var pinInfo=Info(pin.Path);
+                var pinDescriptor=Descriptor(yinjiao);
+                var pinInfo=Info(yinjiao.Path);
                 if(!pinDescriptor.Available||pinInfo is null||pinInfo.Package.Length==0||pinInfo.Die.Length==0)
                 {diagnostics.Add($"{name}/{order}: real package or die descriptor unavailable; not added");continue;}
                 var refsByKind=specs.Values.ToDictionary(s=>s.Kind,Descriptor,Eq);
-                var item=new Item{Ppn=ppn,Family=family,Line=line,Package=pinInfo.Package,Die=pinInfo.Die,Engines=engines,Descriptors=refsByKind};
+                var item=new Item{Ppn=ppn,Family=xilie,Line=hangWenben,Package=pinInfo.Package,Die=pinInfo.Die,Engines=engines,Descriptors=refsByKind};
                 if(byPpn.TryGetValue(ppn,out var prior))
                 {
                     if(prior.Signature!=item.Signature)
@@ -237,9 +237,9 @@ public sealed partial class Stm32Hal2Catalog
                 else{byPpn.Add(ppn,item);item.Orders.Add(order);}
             }
         }
-        diagnostics.AddRange(warnings.Order(StringComparer.Ordinal));
+        diagnostics.AddRange(jinggaoJi.Order(StringComparer.Ordinal));
         var entries=byPpn.Values.Select(i=>new Stm32Hal2DeviceEntry(
-            $"hal2:{name}@{version}:{i.Ppn}",i.Ppn,i.Family,i.Line,i.Package,i.Die,name,version,
+            $"hal2:{name}@{banben}:{i.Ppn}",i.Ppn,i.Family,i.Line,i.Package,i.Die,name,banben,
             i.Orders.Distinct(Eq).Order(Eq).ToArray(),i.Engines,
             new ReadOnlyDictionary<string,Stm32Hal2Descriptor>(i.Descriptors))).ToArray();
         foreach(var item in entries)
@@ -252,13 +252,13 @@ public sealed partial class Stm32Hal2Catalog
 
     public string? ResolveDescriptor(Stm32Hal2DeviceEntry entry,string kind)
     {
-        if(owners.TryGetValue(entry.Id,out var owner))return owner.ResolveDescriptor(entry,kind);
-        if(!byId.TryGetValue(entry.Id,out var actual)||!actual.Descriptors.TryGetValue(kind,out var d)||!d.Available)return null;
-        return roots.TryGetValue(actual.PackName,out var pack)?SafePath(pack,d.RelativePath):null;
+        if(owners.TryGetValue(entry.Id,out var suoyouzhe))return suoyouzhe.ResolveDescriptor(entry,kind);
+        if(!byId.TryGetValue(entry.Id,out var shijiZhi)||!shijiZhi.Descriptors.TryGetValue(kind,out var d)||!d.Available)return null;
+        return roots.TryGetValue(shijiZhi.PackName,out var pack)?SafePath(pack,d.RelativePath):null;
     }
     public JsonDocument ReadDescriptor(Stm32Hal2DeviceEntry entry,string kind)
     {
-        string path=ResolveDescriptor(entry,kind)??throw new InvalidDataException($"HAL2 descriptor unavailable: {entry.ReferenceName}/{kind}");
-        return ReadJson(path); // caller owns the document; no unbounded graph cache
+        string lujing=ResolveDescriptor(entry,kind)??throw new InvalidDataException($"HAL2 descriptor unavailable: {entry.ReferenceName}/{kind}");
+        return dqjson(lujing); // caller owns the document; no unbounded graph cache
     }
 }

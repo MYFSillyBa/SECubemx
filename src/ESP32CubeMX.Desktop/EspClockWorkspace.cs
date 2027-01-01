@@ -23,54 +23,54 @@ public sealed partial class MainWindow
     // Editors come from the target/SDK capability model, not a static superset of registers.
     private void AddDetailedClockEditors()
     {
-        var items=EspClockSdkCatalog.Fields(project).Concat(EspClockSdkCatalog.InactiveOverrides(project)).Select(f=>(f,sdk:true))
+        var xiangmuXiangJi=EspClockSdkCatalog.Fields(project).Concat(EspClockSdkCatalog.InactiveOverrides(project)).Select(f=>(f,sdk:true))
             .Concat(EspClockEngineering.Fields(project).Select(f=>(f,sdk:false))).ToArray();
-        if(items.Length==0)return;
+        if(xiangmuXiangJi.Length==0)return;
         clocks.Children.Add(Heading("时钟配置明细"));
         clocks.Children.Add(Sub("只显示当前芯片、工程与 SDK 支持的项目。修改条件项后先应用，再填写新出现的字段。"));
-        foreach(var group in items.GroupBy(x=>x.f.Group))
+        foreach(var fenzu in xiangmuXiangJi.GroupBy(x=>x.f.Group))
         {
             var fields=new StackPanel{Spacing=5};
-            foreach(var (field,sdk) in group)
+            foreach(var (field,sdk) in fenzu)
             {
-                string id=field.Id,aid=(sdk?"EspClockSdk":"EspClockExtra")+id;
-                var grid=new Grid{ColumnDefinitions=new("1.15*,1*,1.65*"),ColumnSpacing=12,Margin=new Thickness(1,2)};
-                var label=new TextBlock{Text=field.Label+(string.IsNullOrEmpty(field.Unit)?"":"  ·  "+field.Unit),
+                string biaoshi=field.Id,aid=(sdk?"EspClockSdk":"EspClockExtra")+biaoshi;
+                var wangge=new Grid{ColumnDefinitions=new("1.15*,1*,1.65*"),ColumnSpacing=12,Margin=new Thickness(1,2)};
+                var biaoqian=new TextBlock{Text=field.Label+(string.IsNullOrEmpty(field.Unit)?"":"  ·  "+field.Unit),
                     TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center,FontSize=13,Foreground=Ui.Ink};
                 var box=ClockInput(aid,field.Label,field.Value,field.Hint,(ProjectConfig p,string text,out string error)=>
-                    sdk?EspClockSdkCatalog.TrySet(p,id,text,out error):EspClockEngineering.TrySet(p,id,text,out error));
+                    sdk?EspClockSdkCatalog.TrySet(p,biaoshi,text,out error):EspClockEngineering.TrySet(p,biaoshi,text,out error));
                 if(sdk&&string.IsNullOrEmpty(field.Value))box.Watermark="SDK 默认";
                 var hint=new TextBlock{Text=field.Hint,TextWrapping=TextWrapping.Wrap,FontSize=11,Foreground=Ui.Muted,VerticalAlignment=VerticalAlignment.Center};
-                ToolTip.SetTip(label,id);Grid.SetColumn(box,1);Grid.SetColumn(hint,2);
-                grid.Children.Add(label);grid.Children.Add(box);grid.Children.Add(hint);fields.Children.Add(grid);
+                ToolTip.SetTip(biaoqian,biaoshi);Grid.SetColumn(box,1);Grid.SetColumn(hint,2);
+                wangge.Children.Add(biaoqian);wangge.Children.Add(box);wangge.Children.Add(hint);fields.Children.Add(wangge);
             }
             var stack=new StackPanel{Spacing=4};
-            stack.Children.Add(new TextBlock{Text=group.Key,FontWeight=FontWeight.SemiBold,Foreground=Ui.Accent,FontSize=14});stack.Children.Add(fields);
+            stack.Children.Add(new TextBlock{Text=fenzu.Key,FontWeight=FontWeight.SemiBold,Foreground=Ui.Accent,FontSize=14});stack.Children.Add(fields);
             clocks.Children.Add(new Border{Child=stack,Background=Ui.Subtle,Padding=new Thickness(12,8),CornerRadius=new CornerRadius(6)});
         }
     }
 
     private Control BuildEspTree(ClockTreeModel model)
     {
-        var root=new StackPanel{Spacing=6};
-        var nodes=ClockDiagram.AllNodes(model);
-        if(!nodes.ContainsKey(selectedClockNode))selectedClockNode="CPU";
+        var gen=new StackPanel{Spacing=6};
+        var jiedianJi=ClockDiagram.AllNodes(model);
+        if(!jiedianJi.ContainsKey(selectedClockNode))selectedClockNode="CPU";
         var bar=new WrapPanel();
         var toggle=ClockId(new CheckBox{Content="显示所有时钟源",IsChecked=allClockNodes,VerticalAlignment=VerticalAlignment.Center},"EspClockTreeAll");
         var minus=ClockId(new Button{Content="−",Margin=new Thickness(6,0,0,0)},"EspClockTreeZoomOut");
         var plus=ClockId(new Button{Content="+"},"EspClockTreeZoomIn");
         var reset=ClockId(new Button{Content="100%"},"EspClockTreeZoomReset");
         AutomationProperties.SetName(minus,"缩小时钟图");AutomationProperties.SetName(plus,"放大时钟图");AutomationProperties.SetName(reset,"还原时钟图比例");
-        var nodePicker=ClockId(new ComboBox{ItemsSource=nodes.Keys.OrderBy(k=>k.StartsWith('@')?1:0).ThenBy(k=>k,StringComparer.Ordinal)
+        var nodePicker=ClockId(new ComboBox{ItemsSource=jiedianJi.Keys.OrderBy(k=>k.StartsWith('@')?1:0).ThenBy(k=>k,StringComparer.Ordinal)
             .Select(k=>k.TrimStart('@')).ToArray(),SelectedItem=selectedClockNode.TrimStart('@'),MinWidth=125,MaxWidth=235},"EspClockTreeNode");
         AutomationProperties.SetName(nodePicker,"定位时钟节点");ToolTip.SetTip(nodePicker,"用键盘定位时钟或已启用的外设");
         foreach(var c in new Control[]{toggle,minus,reset,plus,new TextBlock{Text="   定位节点  ",VerticalAlignment=VerticalAlignment.Center,Foreground=Ui.Muted},nodePicker})bar.Children.Add(c);
         var ribbon=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=8,Margin=new Thickness(1,2)};
-        var caption=new StackPanel{Spacing=1,VerticalAlignment=VerticalAlignment.Center};
-        caption.Children.Add(new TextBlock{Text="时钟路径",FontSize=16,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink});
-        caption.Children.Add(new TextBlock{Text=ChipCatalog.Get(project.Target).Name+"  /  启动 · 总线 · 外设",FontSize=11,Foreground=Ui.Muted});
+        var shuomingWenzi=new StackPanel{Spacing=1,VerticalAlignment=VerticalAlignment.Center};
+        shuomingWenzi.Children.Add(new TextBlock{Text="时钟路径",FontSize=16,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink});
+        shuomingWenzi.Children.Add(new TextBlock{Text=ChipCatalog.Get(project.Target).Name+"  /  启动 · 总线 · 外设",FontSize=11,Foreground=Ui.Muted});
         foreach(var b in new[]{minus,reset,plus}){b.Background=Ui.Subtle;b.Foreground=Ui.Accent;b.BorderBrush=Ui.Edge;b.BorderThickness=new Thickness(1);b.CornerRadius=new CornerRadius(4);b.Padding=new Thickness(8,4);b.Margin=new Thickness(2,0);}
-        Grid.SetColumn(bar,1);ribbon.Children.Add(caption);ribbon.Children.Add(bar);root.Children.Add(ribbon);
+        Grid.SetColumn(bar,1);ribbon.Children.Add(shuomingWenzi);ribbon.Children.Add(bar);gen.Children.Add(ribbon);
         var viewport=ClockId(new ScrollViewer{HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
             MaxHeight=420,Background=Brush.Parse("#F7FAFC")},"EspClockTreeViewport");
         var detail=ClockId(new TextBlock{Foreground=Ui.Ink,TextWrapping=TextWrapping.Wrap,FontSize=13},"EspClockTreeDetails");
@@ -99,7 +99,7 @@ public sealed partial class MainWindow
             if(inlineId==null||!clockFields.TryGetValue(inlineId,out var f))return;
             if(e.Key==Key.Enter){
                 e.Handled=true;string id=inlineId;if(ApplyClockEdits()&&clockFields.TryGetValue(id,out var again)){again.Input.Focus();again.Input.SelectAll();}
-            }else if(e.Key==Key.Escape){e.Handled=true;inline.Text=f.Initial;f.Input.Text=f.Initial;clockDraft.Remove(inlineId);QueueClockPreview();}
+            }else if(e.Key==Key.Escape){e.Handled=true;inline.Text=f.Initial;f.Input.Text=f.Initial;clockDraft.Remove(inlineId);pdszyl();}
         };
         bool selectingOnCanvas=false;
         double NaturalWidth()=>Math.Max(ClockDiagram.SuggestedWidth(model,allClockNodes),Math.Clamp(viewport.Bounds.Width-16,0,1500));
@@ -132,45 +132,45 @@ public sealed partial class MainWindow
         void Zoom(double value){clockZoom=Math.Clamp(Math.Round(value,2),.6,2);RebuildGraph();}
         minus.Click+=(_,_)=>Zoom(clockZoom-.2);plus.Click+=(_,_)=>Zoom(clockZoom+.2);reset.Click+=(_,_)=>Zoom(1);
         toggle.IsCheckedChanged+=(_,_)=>{allClockNodes=toggle.IsChecked==true;RebuildGraph();};
-        root.Children.Add(new Border{BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6),Child=viewport});
+        gen.Children.Add(new Border{BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6),Child=viewport});
         // Inspector controls were created before registering chart events.
-        var line=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=12};Grid.SetColumn(edit,1);line.Children.Add(detail);line.Children.Add(edit);
-        root.Children.Add(new Border{Background=Ui.Subtle,Child=line,Padding=new Thickness(10),CornerRadius=new CornerRadius(4)});
+        var hangWenben=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=12};Grid.SetColumn(edit,1);hangWenben.Children.Add(detail);hangWenben.Children.Add(edit);
+        gen.Children.Add(new Border{Background=Ui.Subtle,Child=hangWenben,Padding=new Thickness(10),CornerRadius=new CornerRadius(4)});
         void ShowDetails()
         {
-            if(!nodes.TryGetValue(selectedClockNode,out var node))return;
-            var seen=new HashSet<string>(StringComparer.Ordinal);var chain=new List<string>();ClockNode? up=node;
-            while(up!=null&&seen.Add(up.Name)){chain.Add(up.Name.TrimStart('@'));up=nodes.GetValueOrDefault(up.Parent);}
+            if(!jiedianJi.TryGetValue(selectedClockNode,out var jiedian))return;
+            var seen=new HashSet<string>(StringComparer.Ordinal);var chain=new List<string>();ClockNode? up=jiedian;
+            while(up!=null&&seen.Add(up.Name)){chain.Add(up.Name.TrimStart('@'));up=jiedianJi.GetValueOrDefault(up.Parent);}
             chain.Reverse();
-            var consumers=nodes.Values.Where(n=>n.Parent==node.Name).Select(n=>n.Name.TrimStart('@')).OrderBy(n=>n,StringComparer.Ordinal).ToArray();
-            bool canEdit=EditorId(node.Name) is {} id && clockFields.ContainsKey(id);
-            var branch=node.Name.StartsWith('@')?model.Branches.FirstOrDefault(b=>ClockDiagram.BranchId(b.Peripheral.Instance)==node.Name):null;
-            string status=branch!=null?branch.Rate+"  ·  "+branch.Divider:node.Rate+"  ·  "+node.Relation;
-            if(branch==null)status+=node.Approximate?"（标称估算，非实测）":node.Hertz==null?"（待 SDK 或硬件确定）":"（配置推导，非实测）";
-            string reason=canEdit?"可配置 · 点击图框可直接填写":node.Name=="XTAL"?"只读：此目标的晶振固定或由硬件检测":node.Parent.Length==0?"只读：硬件或 SDK 管理的时钟源":"只读：跟随上游与驱动配置";
-            detail.Text=string.Join(" → ",chain)+"  ·  "+status+"\n"+reason+(consumers.Length==0?"":"   |   下游："+string.Join("、",consumers));
-            edit.IsEnabled=canEdit;if(diagram!=null){diagram.SelectedNode=node.Name;diagram.InvalidateVisual();}
+            var consumers=jiedianJi.Values.Where(n=>n.Parent==jiedian.Name).Select(n=>n.Name.TrimStart('@')).OrderBy(n=>n,StringComparer.Ordinal).ToArray();
+            bool canEdit=EditorId(jiedian.Name) is {} id && clockFields.ContainsKey(id);
+            var branch=jiedian.Name.StartsWith('@')?model.Branches.FirstOrDefault(b=>ClockDiagram.BranchId(b.Peripheral.Instance)==jiedian.Name):null;
+            string zhuangtaiXinxi=branch!=null?branch.Rate+"  ·  "+branch.Divider:jiedian.Rate+"  ·  "+jiedian.Relation;
+            if(branch==null)zhuangtaiXinxi+=jiedian.Approximate?"（标称估算，非实测）":jiedian.Hertz==null?"（待 SDK 或硬件确定）":"（配置推导，非实测）";
+            string yuanyin=canEdit?"可配置 · 点击图框可直接填写":jiedian.Name=="XTAL"?"只读：此目标的晶振固定或由硬件检测":jiedian.Parent.Length==0?"只读：硬件或 SDK 管理的时钟源":"只读：跟随上游与驱动配置";
+            detail.Text=string.Join(" → ",chain)+"  ·  "+zhuangtaiXinxi+"\n"+yuanyin+(consumers.Length==0?"":"   |   下游："+string.Join("、",consumers));
+            edit.IsEnabled=canEdit;if(diagram!=null){diagram.SelectedNode=jiedian.Name;diagram.InvalidateVisual();}
         }
-        viewport.SizeChanged+=(_,_)=>{if(diagram!=null){double width=NaturalWidth();if(Math.Abs(diagram.Width-width)>1){diagram.Width=width;PlaceInline();}}};
+        viewport.SizeChanged+=(_,_)=>{if(diagram!=null){double kuandu=NaturalWidth();if(Math.Abs(diagram.Width-kuandu)>1){diagram.Width=kuandu;PlaceInline();}}};
         nodePicker.SelectionChanged+=(_,_)=>{
             if(nodePicker.SelectedItem is not string s)return;
-            selectedClockNode=nodes.ContainsKey(s)?s:ClockDiagram.BranchId(s);
+            selectedClockNode=jiedianJi.ContainsKey(s)?s:ClockDiagram.BranchId(s);
             if(!allClockNodes&&diagram?.IsInProjection(selectedClockNode)==false)toggle.IsChecked=true;
-            ShowDetails();var current=diagram;string key=selectedClockNode;
-            if(!selectingOnCanvas)Dispatcher.UIThread.Post(()=>{if(ReferenceEquals(current,diagram))current?.Reveal(key);},DispatcherPriority.Loaded);
+            ShowDetails();var dangqianZhi=diagram;string jian=selectedClockNode;
+            if(!selectingOnCanvas)Dispatcher.UIThread.Post(()=>{if(ReferenceEquals(dangqianZhi,diagram))dangqianZhi?.Reveal(jian);},DispatcherPriority.Loaded);
         };
         edit.Click+=(_,_)=>{if(EditorId(selectedClockNode) is {} id&&clockFields.TryGetValue(id,out var f)){f.Input.BringIntoView();f.Input.Focus();f.Input.SelectAll();}};
         // Build after the details controls exist; avoid event handlers observing a partially constructed page.
         clockPreviewChart=(next,preview)=>{
             model=next;var refreshed=ClockDiagram.AllNodes(next);
-            if(!nodes.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(refreshed.Keys)){
-                string saved=selectedClockNode;nodes=refreshed;
-                nodePicker.ItemsSource=nodes.Keys.OrderBy(k=>k.StartsWith('@')?1:0).ThenBy(k=>k,StringComparer.Ordinal).Select(k=>k.TrimStart('@')).ToArray();
-                selectedClockNode=nodes.ContainsKey(saved)?saved:"CPU";nodePicker.SelectedItem=selectedClockNode.TrimStart('@');
-            }else nodes=refreshed;
-            var offset=viewport.Offset;RebuildGraph();viewport.Offset=offset;ShowDetails();
-            caption.Children.OfType<TextBlock>().Last().Text=ChipCatalog.Get(project.Target).Name+(preview?"  /  实时预览 · 尚未应用":"  /  启动 · 总线 · 外设");
+            if(!jiedianJi.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(refreshed.Keys)){
+                string saved=selectedClockNode;jiedianJi=refreshed;
+                nodePicker.ItemsSource=jiedianJi.Keys.OrderBy(k=>k.StartsWith('@')?1:0).ThenBy(k=>k,StringComparer.Ordinal).Select(k=>k.TrimStart('@')).ToArray();
+                selectedClockNode=jiedianJi.ContainsKey(saved)?saved:"CPU";nodePicker.SelectedItem=selectedClockNode.TrimStart('@');
+            }else jiedianJi=refreshed;
+            var pianyi=viewport.Offset;RebuildGraph();viewport.Offset=pianyi;ShowDetails();
+            shuomingWenzi.Children.OfType<TextBlock>().Last().Text=ChipCatalog.Get(project.Target).Name+(preview?"  /  实时预览 · 尚未应用":"  /  启动 · 总线 · 外设");
         };
-        RebuildGraph();ShowDetails();return root;
+        RebuildGraph();ShowDetails();return gen;
     }
 }

@@ -14,21 +14,21 @@ public static class ClockValueEditor
     {
         value=0;
         if(string.IsNullOrWhiteSpace(text)||text.Length>80)return false;
-        string normalized;
-        try{normalized=text.Trim().Normalize(NormalizationForm.FormKC);}catch(ArgumentException){return false;}
-        var m=Quantity.Match(normalized);
+        string guifanhuaJieguo;
+        try{guifanhuaJieguo=text.Trim().Normalize(NormalizationForm.FormKC);}catch(ArgumentException){return false;}
+        var m=Quantity.Match(guifanhuaJieguo);
         if(!m.Success)return false;
-        string input=m.Groups["u"].Value;
-        if(input.Length==0)input=unit;
-        if(input.EndsWith("baud",StringComparison.OrdinalIgnoreCase)!=unit.Equals("baud",StringComparison.OrdinalIgnoreCase))return false;
+        string shuru=m.Groups["u"].Value;
+        if(shuru.Length==0)shuru=unit;
+        if(shuru.EndsWith("baud",StringComparison.OrdinalIgnoreCase)!=unit.Equals("baud",StringComparison.OrdinalIgnoreCase))return false;
         static int Scale(string u)=>char.ToUpperInvariant(u[0]) switch{'M'=>1_000_000,'K'=>1_000,_=>1};
         // Exact integer arithmetic: never round a long pasted decimal up to a supported frequency.
         string digits=m.Groups["n"].Value;int dot=digits.IndexOf('.');
         var number=BigInteger.Parse(digits.Replace(".","",StringComparison.Ordinal),CultureInfo.InvariantCulture);
         var denominator=Scale(unit)*BigInteger.Pow(10,dot<0?0:digits.Length-dot-1);
-        var result=BigInteger.DivRem(number*Scale(input),denominator,out var remainder);
-        if(!remainder.IsZero||result<1||result>int.MaxValue)return false;
-        value=(int)result;return true;
+        var jieguo=BigInteger.DivRem(number*Scale(shuru),denominator,out var remainder);
+        if(!remainder.IsZero||jieguo<1||jieguo>int.MaxValue)return false;
+        value=(int)jieguo;return true;
     }
 
     public static bool TryCpu(ProjectConfig p,string? text,out string error)
@@ -46,11 +46,11 @@ public static class ClockValueEditor
 
     public static bool TryXtal(ProjectConfig p,string? text,out string error)
     {
-        string value=text?.Trim()??"";
-        string key=IsDefault(value)?ClockTreeCatalog.Automatic:
-            value.Equals("auto",StringComparison.OrdinalIgnoreCase)||value is "自动检测" or "自动"?"CONFIG_XTAL_FREQ_AUTO":
-            TryNumber(value,"MHz",out int mhz)?"CONFIG_XTAL_FREQ_"+mhz:value.ToUpperInvariant();
-        return ClockTreeCatalog.TrySelectXtal(p,key,out error);
+        string zhi=text?.Trim()??"";
+        string jian=IsDefault(zhi)?ClockTreeCatalog.Automatic:
+            zhi.Equals("auto",StringComparison.OrdinalIgnoreCase)||zhi is "自动检测" or "自动"?"CONFIG_XTAL_FREQ_AUTO":
+            TryNumber(zhi,"MHz",out int mhz)?"CONFIG_XTAL_FREQ_"+mhz:zhi.ToUpperInvariant();
+        return ClockTreeCatalog.TrySelectXtal(p,jian,out error);
     }
     public static bool IsDefault(string value)=>value is "SDK 默认" or "默认" || value==ClockTreeCatalog.Automatic || value.Equals("default",StringComparison.OrdinalIgnoreCase);
 
@@ -67,8 +67,8 @@ public static class ClockValueEditor
     {
         var exact=MatchChoice(text,choices,k=>k);
         if(exact!=null)return exact;
-        string? raw=text?.Trim();
-        if(string.IsNullOrEmpty(raw))return null;
+        string? yuanshiZhi=text?.Trim();
+        if(string.IsNullOrEmpty(yuanshiZhi))return null;
         static string ShortName(string key)
         {
             foreach(string marker in new[]{"_CLK_SRC_","_SCLK_"})
@@ -79,7 +79,7 @@ public static class ClockValueEditor
             return key.StartsWith("LEDC_USE_",StringComparison.Ordinal)&&key.EndsWith("_CLK",StringComparison.Ordinal)
                 ?key["LEDC_USE_".Length..^"_CLK".Length]:key;
         }
-        var found=choices.Where(k=>string.Equals(raw,ShortName(k),StringComparison.OrdinalIgnoreCase)).Distinct().Take(2).ToArray();
+        var found=choices.Where(k=>string.Equals(yuanshiZhi,ShortName(k),StringComparison.OrdinalIgnoreCase)).Distinct().Take(2).ToArray();
         return found.Length==1?found[0]:null;
     }
 
@@ -103,8 +103,8 @@ public static class ClockValueEditor
         var (spec,unit)=field;
         if(!TryNumber(text,unit,out int v)||v<spec.Minimum||v>spec.Maximum){
             error=$"{instance} {spec.Label} 需要 {spec.Minimum} 至 {spec.Maximum} {unit} 的整数。";return false;}
-        var actual=p.Peripherals.FirstOrDefault(x=>x.Instance==instance);
-        if(actual==null){actual=new(){Kind=c.Kind,Instance=c.Instance};p.Peripherals.Add(actual);}
-        actual.Parameters[spec.Key]=v.ToString(CultureInfo.InvariantCulture);error="";return true;
+        var shijiZhi=p.Peripherals.FirstOrDefault(x=>x.Instance==instance);
+        if(shijiZhi==null){shijiZhi=new(){Kind=c.Kind,Instance=c.Instance};p.Peripherals.Add(shijiZhi);}
+        shijiZhi.Parameters[spec.Key]=v.ToString(CultureInfo.InvariantCulture);error="";return true;
     }
 }

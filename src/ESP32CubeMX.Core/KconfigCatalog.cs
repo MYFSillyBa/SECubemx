@@ -9,32 +9,32 @@ public static class KconfigCatalog
     public static IReadOnlyList<KconfigOption> Read(string sdkPath,string target)
     {
         if(string.IsNullOrWhiteSpace(sdkPath)||!Directory.Exists(Path.Combine(sdkPath,"components")))return [];
-        var result=new Dictionary<string,KconfigOption>();
+        var jieguo=new Dictionary<string,KconfigOption>();
         var otherTargets=HardwareDatabase.Socs.Keys.Where(t=>t!=target).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach(string file in Directory.EnumerateFiles(Path.Combine(sdkPath,"components"),"Kconfig*",SearchOption.AllDirectories))
+        foreach(string wenjian in Directory.EnumerateFiles(Path.Combine(sdkPath,"components"),"Kconfig*",SearchOption.AllDirectories))
         {
-            if(!file.EndsWith("Kconfig")&&!file.EndsWith("Kconfig.projbuild"))continue;
-            string relative=Path.GetRelativePath(sdkPath,file);
-            if(relative.Split(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar).Any(otherTargets.Contains))continue;
-            string[] lines=File.ReadAllLines(file);
-            for(int i=0;i<lines.Length;i++)
+            if(!wenjian.EndsWith("Kconfig")&&!wenjian.EndsWith("Kconfig.projbuild"))continue;
+            string xiangduiXiang=Path.GetRelativePath(sdkPath,wenjian);
+            if(xiangduiXiang.Split(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar).Any(otherTargets.Contains))continue;
+            string[] duohangWenben=File.ReadAllLines(wenjian);
+            for(int i=0;i<duohangWenben.Length;i++)
             {
-                var match=Regex.Match(lines[i].Trim(),@"^(?:menuconfig|config)\s+([A-Z0-9_]+)$");
-                if(!match.Success)continue;
-                string name="CONFIG_"+match.Groups[1].Value,type="",prompt="",fallback="",depends="";
-                for(int j=i+1;j<lines.Length;j++)
+                var pipeiJieguo=Regex.Match(duohangWenben[i].Trim(),@"^(?:menuconfig|config)\s+([A-Z0-9_]+)$");
+                if(!pipeiJieguo.Success)continue;
+                string mingcheng="CONFIG_"+pipeiJieguo.Groups[1].Value,leixing="",prompt="",fallback="",depends="";
+                for(int j=i+1;j<duohangWenben.Length;j++)
                 {
-                    string line=lines[j].Trim();
-                    if(Regex.IsMatch(line,@"^(config|menuconfig|choice|endchoice|menu|endmenu|if|endif|source|rsource)\b"))break;
-                    var property=Regex.Match(line,"^(bool|int|hex|string|tristate)\\s*(?:\"([^\"]*)\")?");
-                    if(property.Success){type=property.Groups[1].Value;prompt=property.Groups[2].Value;}
-                    if(line.StartsWith("default ")&&fallback.Length==0)fallback=line[8..];
-                    if(line.StartsWith("depends on "))depends+=(depends.Length>0?" && ":"")+line[11..];
+                    string hangWenben=duohangWenben[j].Trim();
+                    if(Regex.IsMatch(hangWenben,@"^(config|menuconfig|choice|endchoice|menu|endmenu|if|endif|source|rsource)\b"))break;
+                    var property=Regex.Match(hangWenben,"^(bool|int|hex|string|tristate)\\s*(?:\"([^\"]*)\")?");
+                    if(property.Success){leixing=property.Groups[1].Value;prompt=property.Groups[2].Value;}
+                    if(hangWenben.StartsWith("default ")&&fallback.Length==0)fallback=hangWenben[8..];
+                    if(hangWenben.StartsWith("depends on "))depends+=(depends.Length>0?" && ":"")+hangWenben[11..];
                 }
-                if(prompt.Length>0 && !name.StartsWith("CONFIG_SOC_") && !name.StartsWith("CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ") && !name.StartsWith("CONFIG_ESPTOOLPY_FLASHSIZE")&&!name.StartsWith("CONFIG_PARTITION_TABLE_"))
-                    result.TryAdd(name,new(name,prompt,type,fallback,depends,relative));
+                if(prompt.Length>0 && !mingcheng.StartsWith("CONFIG_SOC_") && !mingcheng.StartsWith("CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ") && !mingcheng.StartsWith("CONFIG_ESPTOOLPY_FLASHSIZE")&&!mingcheng.StartsWith("CONFIG_PARTITION_TABLE_"))
+                    jieguo.TryAdd(mingcheng,new(mingcheng,prompt,leixing,fallback,depends,xiangduiXiang));
             }
         }
-        return result.Values.OrderBy(o=>o.Name).ToArray();
+        return jieguo.Values.OrderBy(o=>o.Name).ToArray();
     }
 }

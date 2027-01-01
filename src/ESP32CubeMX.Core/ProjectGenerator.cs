@@ -8,34 +8,34 @@ public static class ProjectGenerator
 {
     public static void Generate(ProjectConfig project, string directory)
     {
-        var errors = ConfigValidator.Validate(project).Where(d => d.Severity == "错误").ToArray();
-        if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors.Select(d => d.Message)));
+        var cuowuJi = ConfigValidator.Validate(project).Where(d => d.Severity == "错误").ToArray();
+        if (cuowuJi.Length > 0) throw new InvalidOperationException(string.Join("\n", cuowuJi.Select(d => d.Message)));
         directory = Path.GetFullPath(directory);
         Directory.CreateDirectory(directory);
         string manifestPath = Path.Combine(directory, ".esp32mx-generated.json");
-        string projectPath = Path.Combine(directory, "project.espmx");
-        if (File.Exists(projectPath))
+        string gongchengLujing = Path.Combine(directory, "project.espmx");
+        if (File.Exists(gongchengLujing))
         {
             if (!File.Exists(manifestPath)) throw new IOException("目录中存在其他工程的 project.espmx，请选择新的输出目录。");
-            if (ProjectStore.Load(projectPath).Target != project.Target) throw new IOException("目标芯片已更换，请选择新的输出目录，避免旧目标构建缓存冲突。");
+            if (ProjectStore.Load(gongchengLujing).Target != project.Target) throw new IOException("目标芯片已更换，请选择新的输出目录，避免旧目标构建缓存冲突。");
         }
-        var previous = File.Exists(manifestPath)
+        var shangyiZhi = File.Exists(manifestPath)
             ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(manifestPath)) ?? []
             : new Dictionary<string, string>();
-        var files = Render(project);
+        var wenjianJi = Render(project);
         string defaultsPath=Path.Combine(directory,"sdkconfig.defaults");
-        bool defaultsChanged=previous.TryGetValue("sdkconfig.defaults",out string? oldDefaults)&&oldDefaults!=Hash(files["sdkconfig.defaults"])&&
-            (!File.Exists(defaultsPath)||DefaultsValues(File.ReadAllText(defaultsPath))!=DefaultsValues(files["sdkconfig.defaults"]));
+        bool defaultsChanged=shangyiZhi.TryGetValue("sdkconfig.defaults",out string? oldDefaults)&&oldDefaults!=Hash(wenjianJi["sdkconfig.defaults"])&&
+            (!File.Exists(defaultsPath)||DefaultsValues(File.ReadAllText(defaultsPath))!=DefaultsValues(wenjianJi["sdkconfig.defaults"]));
         var writes=new Dictionary<string,string>();
         var deletes=new List<string>();
         var next=new Dictionary<string,string>();
-        foreach (var (relative, contents) in files)
+        foreach (var (relative, contents) in wenjianJi)
         {
             string path=OutputPath(directory,relative);
             string? old=File.Exists(path)?File.ReadAllText(path):null;
             string generated=contents;
             var template=new UserCodeMerger(contents);
-            previous.TryGetValue(relative,out string? known);
+            shangyiZhi.TryGetValue(relative,out string? known);
             if(old is not null&&old!=contents)
             {
                 var existing=new UserCodeMerger(old);
@@ -53,7 +53,7 @@ public static class ProjectGenerator
             if(!IsEditableFile(relative)||template.HasBlocks)next[relative]=template.HasBlocks?"user-v1:"+Hash(template.Skeleton):Hash(contents);
             if(old!=generated)writes[path]=generated;
         }
-        foreach (var (relative, known) in previous.Where(pair => !files.ContainsKey(pair.Key) && !IsEditableFile(pair.Key)))
+        foreach (var (relative, known) in shangyiZhi.Where(pair => !wenjianJi.ContainsKey(pair.Key) && !IsEditableFile(pair.Key)))
         {
             string path=OutputPath(directory,relative);
             if(!File.Exists(path))continue;
@@ -64,21 +64,21 @@ public static class ProjectGenerator
         }
         // ESP-IDF defaults are re-evaluated by the next build using an app-owned config.
         // Delete only when our managed defaults changed, keeping external sdkconfig files untouched.
-        string configFile = Path.Combine(directory, ".esp32mx", "sdkconfig");
-        if(defaultsChanged&&File.Exists(configFile))deletes.Add(configFile);
+        string peizhiWenjian = Path.Combine(directory, ".esp32mx", "sdkconfig");
+        if(defaultsChanged&&File.Exists(peizhiWenjian))deletes.Add(peizhiWenjian);
         writes[manifestPath]=JsonSerializer.Serialize(next,ProjectStore.Json);
-        writes[projectPath]=JsonSerializer.Serialize(project,ProjectStore.Json);
+        writes[gongchengLujing]=JsonSerializer.Serialize(project,ProjectStore.Json);
         var originals=writes.Keys.Concat(deletes).Distinct().ToDictionary(p=>p,p=>File.Exists(p)?File.ReadAllBytes(p):null);
         var changed=new List<string>();
         try
         {
-            foreach(var (path,content) in writes){ProjectStore.WriteAtomically(path,content);changed.Add(path);}
+            foreach(var (path,neirong) in writes){ProjectStore.WriteAtomically(path,neirong);changed.Add(path);}
             foreach(string path in deletes){File.Delete(path);changed.Add(path);}
         }
         catch
         {
             foreach(string path in changed.AsEnumerable().Reverse())
-                if(originals[path] is byte[] bytes)File.WriteAllBytes(path,bytes);else File.Delete(path);
+                if(originals[path] is byte[] zijie)File.WriteAllBytes(path,zijie);else File.Delete(path);
             throw;
         }
     }
@@ -87,12 +87,12 @@ public static class ProjectGenerator
 
     private static string OutputPath(string root,string relative)
     {
-        string path=Path.GetFullPath(Path.Combine(root,relative));
-        string prefix=Path.TrimEndingDirectorySeparator(root)+Path.DirectorySeparatorChar;
-        if(Path.IsPathRooted(relative)||!path.StartsWith(prefix,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal))throw new IOException("生成清单含有无效路径。");
-        for(string? parent=path;parent is not null&&!string.Equals(parent,root,StringComparison.OrdinalIgnoreCase);parent=Path.GetDirectoryName(parent))
-            if((File.Exists(parent)||Directory.Exists(parent))&&File.GetAttributes(parent).HasFlag(FileAttributes.ReparsePoint))throw new IOException($"生成路径含有文件链接：{relative}");
-        return path;
+        string lujing=Path.GetFullPath(Path.Combine(root,relative));
+        string qianzhui=Path.TrimEndingDirectorySeparator(root)+Path.DirectorySeparatorChar;
+        if(Path.IsPathRooted(relative)||!lujing.StartsWith(qianzhui,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal))throw new IOException("生成清单含有无效路径。");
+        for(string? fuji=lujing;fuji is not null&&!string.Equals(fuji,root,StringComparison.OrdinalIgnoreCase);fuji=Path.GetDirectoryName(fuji))
+            if((File.Exists(fuji)||Directory.Exists(fuji))&&File.GetAttributes(fuji).HasFlag(FileAttributes.ReparsePoint))throw new IOException($"生成路径含有文件链接：{relative}");
+        return lujing;
     }
 
     private static string Hash(string contents) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(contents)));
@@ -115,10 +115,10 @@ public static class ProjectGenerator
     private static string FileHeader(string path,string purpose)
     {
         string protection=IsEditableFile(path)?"User changes are preserved on regeneration. / 重新生成时保留用户修改。":"Generated configuration; update it in ESP32CubeMX. / 自动生成的配置，请通过 ESP32CubeMX 更新。";
-        string[] lines=["Generated by ESP32CubeMX / 由 ESP32CubeMX 生成",$"File / 文件: {Path.GetFileName(path)}",purpose,protection];
-        if(Path.GetExtension(path) is ".c" or ".h" or ".S")return "/*\n"+string.Join('\n',lines.Select(line=>" * "+line))+"\n */\n\n";
-        string prefix=Path.GetExtension(path)==".ini"?"; ":"# ";
-        return string.Join('\n',lines.Select(line=>prefix+line))+"\n\n";
+        string[] duohangWenben=["Generated by ESP32CubeMX / 由 ESP32CubeMX 生成",$"File / 文件: {Path.GetFileName(path)}",purpose,protection];
+        if(Path.GetExtension(path) is ".c" or ".h" or ".S")return "/*\n"+string.Join('\n',duohangWenben.Select(line=>" * "+line))+"\n */\n\n";
+        string qianzhui=Path.GetExtension(path)==".ini"?"; ":"# ";
+        return string.Join('\n',duohangWenben.Select(line=>qianzhui+line))+"\n\n";
     }
 
     private const string MainSource="""
@@ -150,26 +150,26 @@ public static class ProjectGenerator
     {
         if (!IdfVersionSupport.TryResolve(project, out var profile, out string versionError))
             throw new InvalidOperationException(versionError);
-        var peripherals = ConfigValidator.EffectivePeripherals(project);
-        bool zigbee=peripherals.Any(p=>p.Kind=="Zigbee");
+        var waisheJi = ConfigValidator.EffectivePeripherals(project);
+        bool zigbee=waisheJi.Any(p=>p.Kind=="Zigbee");
         bool customPartitions=ConfigValidator.EffectivePartitions(project).Count>0;
         var dependencies = new HashSet<string> { "freertos", profile.UsesGranularDriverComponents ? "esp_driver_gpio" : "driver" };
-        foreach (var item in peripherals)
+        foreach (var xiangmuXiang in waisheJi)
         {
-            if(item.Kind=="Zigbee"){dependencies.Add("nvs_flash");continue;}
-            if(item.Kind=="ULP"){dependencies.Add("ulp");continue;}
-            if(item.Kind is "H264" or "USBDevice" ||item.Kind=="USB"&&profile.IsSixOrNewer)continue;
-            string? advanced=AdvancedPeripheralGenerator.Component(item.Kind,profile);
-            if(item.Kind=="SDMMC")dependencies.Add("sdmmc");
-            if(item.Kind=="Ethernet")dependencies.UnionWith(["esp_netif","esp_event"]);
-            if(item.Kind=="Thread")dependencies.UnionWith(["esp_netif","esp_event","nvs_flash","vfs"]);
+            if(xiangmuXiang.Kind=="Zigbee"){dependencies.Add("nvs_flash");continue;}
+            if(xiangmuXiang.Kind=="ULP"){dependencies.Add("ulp");continue;}
+            if(xiangmuXiang.Kind is "H264" or "USBDevice" ||xiangmuXiang.Kind=="USB"&&profile.IsSixOrNewer)continue;
+            string? advanced=AdvancedPeripheralGenerator.Component(xiangmuXiang.Kind,profile);
+            if(xiangmuXiang.Kind=="SDMMC")dependencies.Add("sdmmc");
+            if(xiangmuXiang.Kind=="Ethernet")dependencies.UnionWith(["esp_netif","esp_event"]);
+            if(xiangmuXiang.Kind=="Thread")dependencies.UnionWith(["esp_netif","esp_event","nvs_flash","vfs"]);
             if(advanced is not null){dependencies.Add(advanced);continue;}
             if (!profile.UsesGranularDriverComponents)
             {
-                if (item.Kind == "ADC") dependencies.Add("esp_adc");
+                if (xiangmuXiang.Kind == "ADC") dependencies.Add("esp_adc");
                 continue;
             }
-            dependencies.Add(item.Kind switch
+            dependencies.Add(xiangmuXiang.Kind switch
             {
                 "UART" => "esp_driver_uart", "I2C" => "esp_driver_i2c", "SPI" => "esp_driver_spi",
                 "ADC" => "esp_adc", "LEDC" => "esp_driver_ledc", "GPTimer" => "esp_driver_gptimer",
@@ -183,7 +183,7 @@ public static class ProjectGenerator
         if(project.Power.MipiLdoChannel>=1)dependencies.Add("esp_hw_support");
         if (project.Framework == ProjectFrameworks.PlatformIO && !ProjectFrameworks.SupportsPlatformIO(project.Target))
             throw new InvalidOperationException("PlatformIO 官方平台暂未提供当前芯片的开发板定义，请改用 ESP-IDF。");
-        var files = new Dictionary<string,string>
+        var wenjianJi = new Dictionary<string,string>
         {
             ["main/main.c"] = MainSource,
             ["main/CMakeLists.txt"] = "idf_component_register(SRCS \"main.c\" INCLUDE_DIRS \".\" REQUIRES esp32mx_config)\n",
@@ -198,17 +198,17 @@ public static class ProjectGenerator
                   "include($ENV{IDF_PATH}/tools/cmake/project.cmake)\n" +
                   "project(" + project.Name + ")\n",
             ["components/esp32mx_config/CMakeLists.txt"] = "idf_component_register(SRCS \"esp32mx.c\" INCLUDE_DIRS \"include\" REQUIRES " + string.Join(' ', dependencies.Order()) + ")\n",
-            ["components/esp32mx_config/include/esp32mx.h"] = RenderHeader(project,peripherals),
+            ["components/esp32mx_config/include/esp32mx.h"] = sctwj(project,waisheJi),
             ["sdkconfig.defaults"] = RenderDefaults(project, profile),
-            ["components/esp32mx_config/esp32mx.c"] = RenderC(project, peripherals, profile)
+            ["components/esp32mx_config/esp32mx.c"] = RenderC(project, waisheJi, profile)
         };
-        if(peripherals.FirstOrDefault(p=>p.Kind=="ULP") is { } ulp)
+        if(waisheJi.FirstOrDefault(p=>p.Kind=="ULP") is { } ulp)
         {
             bool fsm=PeripheralCatalog.UlpArchitecture(project.Target)=="FSM";
-            string source=fsm?"ulp/main.S":"ulp/main.c";
-            files["components/esp32mx_config/"+source]=UlpGenerator.Source(project,ulp);
-            if(!fsm)files["components/esp32mx_config/ulp/user.c"]="void esp32mx_ulp_step(void)\n{\n    // Add low-power application logic here. / 在此编写低功耗业务逻辑。\n}\n";
-            files["components/esp32mx_config/CMakeLists.txt"]+=$"\nulp_embed_binary(ulp_esp32mx \"{source}{(fsm?"":";ulp/user.c")}\" \"esp32mx.c\")\n";
+            string laiyuan=fsm?"ulp/main.S":"ulp/main.c";
+            wenjianJi["components/esp32mx_config/"+laiyuan]=UlpGenerator.Source(project,ulp);
+            if(!fsm)wenjianJi["components/esp32mx_config/ulp/user.c"]="void esp32mx_ulp_step(void)\n{\n    // Add low-power application logic here. / 在此编写低功耗业务逻辑。\n}\n";
+            wenjianJi["components/esp32mx_config/CMakeLists.txt"]+=$"\nulp_embed_binary(ulp_esp32mx \"{laiyuan}{(fsm?"":";ulp/user.c")}\" \"esp32mx.c\")\n";
         }
         if (project.Framework == ProjectFrameworks.PlatformIO)
         {
@@ -225,21 +225,21 @@ public static class ProjectGenerator
                 "monitor_speed = 115200"
             };
             if (customPartitions) ini.Add("board_build.partitions = partitions.csv");
-            files["platformio.ini"] = string.Join('\n', ini) + "\n";
+            wenjianJi["platformio.ini"] = string.Join('\n', ini) + "\n";
         }
         if (customPartitions)
-            files["partitions.csv"] = "# Name, Type, SubType, Offset, Size, Flags\n" + string.Join('\n', ConfigValidator.LayoutPartitions(project).Select(p =>
+            wenjianJi["partitions.csv"] = "# Name, Type, SubType, Offset, Size, Flags\n" + string.Join('\n', ConfigValidator.LayoutPartitions(project).Select(p =>
                 $"{p.Partition.Name},{p.Partition.Type},{p.Partition.Subtype},0x{p.Start:x},0x{p.Size:x},{p.Partition.Flags}")) + "\n";
         var components=project.Components.ToDictionary(c=>c.Name,c=>c.Version);
         if(zigbee){components.TryAdd("espressif/esp-zigbee-lib","~1.6.0");components.TryAdd("espressif/esp-zboss-lib","~1.6.0");}
-        if(peripherals.Any(p=>p.Kind=="H264"))components.TryAdd("espressif/esp_h264","^1.5.2");
-        if(peripherals.Any(p=>p.Kind=="USBDevice"))components.TryAdd("espressif/esp_tinyusb","^2.0.0");
-        if(profile.IsSixOrNewer&&peripherals.Any(p=>p.Kind=="USB"))components.TryAdd("espressif/usb","^1.7.0");
-        if(components.Count>0)files["components/esp32mx_config/idf_component.yml"]="dependencies:\n"+string.Join('\n',components.OrderBy(c=>c.Key).Select(c=>$"  {c.Key}: \"{c.Value}\""))+"\n";
-        AddEngineeringFiles(project,files);
-        foreach(string path in files.Keys.ToArray())
+        if(waisheJi.Any(p=>p.Kind=="H264"))components.TryAdd("espressif/esp_h264","^1.5.2");
+        if(waisheJi.Any(p=>p.Kind=="USBDevice"))components.TryAdd("espressif/esp_tinyusb","^2.0.0");
+        if(profile.IsSixOrNewer&&waisheJi.Any(p=>p.Kind=="USB"))components.TryAdd("espressif/usb","^1.7.0");
+        if(components.Count>0)wenjianJi["components/esp32mx_config/idf_component.yml"]="dependencies:\n"+string.Join('\n',components.OrderBy(c=>c.Key).Select(c=>$"  {c.Key}: \"{c.Value}\""))+"\n";
+        AddEngineeringFiles(project,wenjianJi);
+        foreach(string lujing in wenjianJi.Keys.ToArray())
         {
-            string purpose=path switch
+            string purpose=lujing switch
             {
                 "main/main.c"=>"Application entry point and user code / 主程序入口与用户业务代码",
                 "main/CMakeLists.txt"=>"Application component build configuration / 应用组件构建配置",
@@ -261,16 +261,16 @@ public static class ProjectGenerator
                 "components/esp32mx_config/esp32mx_timing.c" or "components/esp32mx_config/include/esp32mx_timing.h"=>"RTOS timing measurements / RTOS 时序测量",
                 _=>"Project build configuration / 工程构建配置"
             };
-            files[path]=FileHeader(path,purpose)+files[path];
+            wenjianJi[lujing]=FileHeader(lujing,purpose)+wenjianJi[lujing];
         }
-        files["configuration-report.md"]=ConfigurationReport.Render(project);
-        return files;
+        wenjianJi["configuration-report.md"]=ConfigurationReport.Render(project);
+        return wenjianJi;
     }
 
     private static void AddEngineeringFiles(ProjectConfig project,Dictionary<string,string> files)
     {
         const string component="components/esp32mx_config/",cmake=component+"CMakeLists.txt";
-        List<string> sources=[];List<string> entry=[];List<string> prototypes=[];
+        List<string> sources=[];List<string> tiaomu=[];List<string> prototypes=[];
         if(project.BoardDevices.Count>0||project.Firmware is not null)
         {
             var (header,source)=BoardSupport.Render(project);
@@ -279,19 +279,19 @@ public static class ProjectGenerator
         if(project.ApplicationActions.Count>0)
         {
             files[component+"esp32mx_app.c"]=BoardSupport.RenderApplication(project);sources.Add("esp32mx_app.c");
-            entry.Add("ESP_ERROR_CHECK(esp32mx_application_start());");prototypes.Add("esp_err_t esp32mx_application_start(void);");
+            tiaomu.Add("ESP_ERROR_CHECK(esp32mx_application_start());");prototypes.Add("esp_err_t esp32mx_application_start(void);");
         }
         if(project.Firmware is not null)
         {
-            foreach(var file in PortableFirmwareGenerator.RenderPortable(project))
+            foreach(var wenjian in PortableFirmwareGenerator.RenderPortable(project))
             {
-                files[component+(file.Key.EndsWith(".h")?"include/":"")+file.Key]=file.Value;
-                if(file.Key.EndsWith(".c"))sources.Add(file.Key);
+                files[component+(wenjian.Key.EndsWith(".h")?"include/":"")+wenjian.Key]=wenjian.Value;
+                if(wenjian.Key.EndsWith(".c"))sources.Add(wenjian.Key);
             }
             files[component+"mx_logic_port.c"]=PortableFirmwareGenerator.RenderEspPort(project);
             sources.Add("mx_logic_port.c");
             prototypes.Add("esp_err_t esp32mx_logic_start(void);");
-            entry.Add("ESP_ERROR_CHECK(esp32mx_logic_start());");
+            tiaomu.Add("ESP_ERROR_CHECK(esp32mx_logic_start());");
         }
         if(project.Tasks.Any(t=>t.PeriodMs>0))
         {
@@ -300,20 +300,20 @@ public static class ProjectGenerator
         if(project.Verification.EnableTargetAgent)
         {
             files[component+"esp32mx_hil.c"]=HardwareVerification.RenderAgent(project);sources.Add("esp32mx_hil.c");
-            entry.Add("ESP_ERROR_CHECK(esp32mx_target_test_start());");prototypes.Add("esp_err_t esp32mx_target_test_start(void);");
+            tiaomu.Add("ESP_ERROR_CHECK(esp32mx_target_test_start());");prototypes.Add("esp_err_t esp32mx_target_test_start(void);");
         }
         if(sources.Count>0)
         {
             files[cmake]=files[cmake].Replace("SRCS \"esp32mx.c\"","SRCS \"esp32mx.c\" "+string.Join(' ',sources.Select(s=>"\""+s+"\"")));
             if(project.ApplicationActions.Count>0||project.Firmware is not null||project.Tasks.Any(t=>t.PeriodMs>0))files[cmake]=files[cmake].Replace(" REQUIRES "," REQUIRES esp_timer ");
         }
-        if(entry.Count>0)
+        if(tiaomu.Count>0)
         {
-            files["main/main.c"]=files["main/main.c"].Replace("#include \"esp32mx.h\"","#include \"esp32mx.h\"\n#include \"esp_err.h\"\n"+string.Join('\n',prototypes)).Replace("    esp32mx_init();","    esp32mx_init();\n    "+string.Join("\n    ",entry));
+            files["main/main.c"]=files["main/main.c"].Replace("#include \"esp32mx.h\"","#include \"esp32mx.h\"\n#include \"esp_err.h\"\n"+string.Join('\n',prototypes)).Replace("    esp32mx_init();","    esp32mx_init();\n    "+string.Join("\n    ",tiaomu));
         }
     }
 
-    private static string RenderHeader(ProjectConfig project,IReadOnlyList<PeripheralConfig> peripherals)
+    private static string sctwj(ProjectConfig project,IReadOnlyList<PeripheralConfig> peripherals)
     {
         var includes = new SortedSet<string>();
         var declarations = new List<string>();
@@ -321,43 +321,43 @@ public static class ProjectGenerator
         var usedNames=new HashSet<string>(StringComparer.Ordinal);
         foreach(var pin in pinNames.OrderBy(p=>p.Pin))
         {
-            string name=pinNames.Count(p=>p.Name==pin.Name)==1?pin.Name:pin.Name+"_GPIO"+pin.Pin;
-            while(!usedNames.Add(name))name+="_GPIO"+pin.Pin;
-            declarations.Add($"#define ESP32MX_GPIO_{name} {pin.Pin}");
+            string mingcheng=pinNames.Count(p=>p.Name==pin.Name)==1?pin.Name:pin.Name+"_GPIO"+pin.Pin;
+            while(!usedNames.Add(mingcheng))mingcheng+="_GPIO"+pin.Pin;
+            declarations.Add($"#define ESP32MX_GPIO_{mingcheng} {pin.Pin}");
         }
         foreach (var p in peripherals)
         {
-            string id = p.Instance.ToLowerInvariant();
+            string biaoshi = p.Instance.ToLowerInvariant();
             switch (p.Kind)
             {
                 case "UART": UartDmaGenerator.Header(p,includes,declarations);break;
                 case "I2C":
-                    if(ConfigValidator.Number(p,"Role",0)==1){includes.Add("driver/i2c_slave.h");declarations.Add($"extern i2c_slave_dev_handle_t mx_{id};");}
-                    else {includes.Add("driver/i2c_master.h"); declarations.Add($"extern i2c_master_bus_handle_t mx_{id};"); declarations.Add($"extern i2c_master_dev_handle_t mx_{id}_device;");foreach(var device in p.Devices)declarations.Add($"extern i2c_master_dev_handle_t mx_{id}_dev_{device.Name};");}
+                    if(ConfigValidator.Number(p,"Role",0)==1){includes.Add("driver/i2c_slave.h");declarations.Add($"extern i2c_slave_dev_handle_t mx_{biaoshi};");}
+                    else {includes.Add("driver/i2c_master.h"); declarations.Add($"extern i2c_master_bus_handle_t mx_{biaoshi};"); declarations.Add($"extern i2c_master_dev_handle_t mx_{biaoshi}_device;");foreach(var device in p.Devices)declarations.Add($"extern i2c_master_dev_handle_t mx_{biaoshi}_dev_{device.Name};");}
                     break;
                 case "SPI":
                     if(ConfigValidator.Number(p,"Role",0)==1)includes.Add("driver/spi_slave.h");
-                    else {includes.Add("driver/spi_master.h");declarations.Add($"extern spi_device_handle_t mx_{id};");foreach(var device in p.Devices)declarations.Add($"extern spi_device_handle_t mx_{id}_dev_{device.Name};");}
+                    else {includes.Add("driver/spi_master.h");declarations.Add($"extern spi_device_handle_t mx_{biaoshi};");foreach(var device in p.Devices)declarations.Add($"extern spi_device_handle_t mx_{biaoshi}_dev_{device.Name};");}
                     break;
                 case "ADC":
-                    if(ConfigValidator.Number(p,"Continuous",0)==1){includes.Add("esp_adc/adc_continuous.h");declarations.Add($"extern adc_continuous_handle_t mx_{id};");}
-                    else {includes.Add("esp_adc/adc_oneshot.h"); declarations.Add($"extern adc_oneshot_unit_handle_t mx_{id};");}
-                    if(ConfigValidator.Number(p,"Calibration",0)==1){includes.Add("esp_adc/adc_cali.h");foreach(var pin in project.Pins.Where(a=>a.Function.StartsWith(p.Instance+"_CH")))declarations.Add($"extern adc_cali_handle_t mx_{id}_ch{pin.Function.Split("CH")[1]}_cali;");}
+                    if(ConfigValidator.Number(p,"Continuous",0)==1){includes.Add("esp_adc/adc_continuous.h");declarations.Add($"extern adc_continuous_handle_t mx_{biaoshi};");}
+                    else {includes.Add("esp_adc/adc_oneshot.h"); declarations.Add($"extern adc_oneshot_unit_handle_t mx_{biaoshi};");}
+                    if(ConfigValidator.Number(p,"Calibration",0)==1){includes.Add("esp_adc/adc_cali.h");foreach(var pin in project.Pins.Where(a=>a.Function.StartsWith(p.Instance+"_CH")))declarations.Add($"extern adc_cali_handle_t mx_{biaoshi}_ch{pin.Function.Split("CH")[1]}_cali;");}
                     break;
-                case "GPTimer": includes.Add("driver/gptimer.h"); declarations.Add($"extern gptimer_handle_t mx_{id};"); break;
+                case "GPTimer": includes.Add("driver/gptimer.h"); declarations.Add($"extern gptimer_handle_t mx_{biaoshi};"); break;
                 default:
                     AdvancedPeripheralGenerator.Header(p,includes,declarations);
-                    if(p.Kind=="Touch")foreach(var pin in project.Pins.Where(a=>a.Function.StartsWith(p.Instance+"_CH")))declarations.Add($"extern touch_channel_handle_t mx_{id}_ch{pin.Function.Split("CH")[1]};");
-                    if(p.Kind=="I2S"&&ConfigValidator.Number(p,"Direction",0)==2)declarations.Add($"extern i2s_chan_handle_t mx_{id}_rx;");
-                    if(p.Kind=="MIPI_DSI"){declarations.Add($"extern esp_lcd_panel_io_handle_t mx_{id}_dbi;");if(ConfigValidator.Number(p,"Dpi",0)==1)declarations.Add($"extern esp_lcd_panel_handle_t mx_{id}_dpi;");}
+                    if(p.Kind=="Touch")foreach(var pin in project.Pins.Where(a=>a.Function.StartsWith(p.Instance+"_CH")))declarations.Add($"extern touch_channel_handle_t mx_{biaoshi}_ch{pin.Function.Split("CH")[1]};");
+                    if(p.Kind=="I2S"&&ConfigValidator.Number(p,"Direction",0)==2)declarations.Add($"extern i2s_chan_handle_t mx_{biaoshi}_rx;");
+                    if(p.Kind=="MIPI_DSI"){declarations.Add($"extern esp_lcd_panel_io_handle_t mx_{biaoshi}_dbi;");if(ConfigValidator.Number(p,"Dpi",0)==1)declarations.Add($"extern esp_lcd_panel_handle_t mx_{biaoshi}_dpi;");}
                     break;
             }
         }
-        foreach(var item in project.RtosObjects)
+        foreach(var xiangmuXiang in project.RtosObjects)
         {
-            var (header,type)=SystemConfiguration.RtosBinding(item.Kind);
-            includes.Add("freertos/FreeRTOS.h");includes.Add(header);declarations.Add($"extern {type} mx_rtos_{item.Name};");
-            if(item.Kind=="Timer")declarations.Add($"void esp32mx_timer_{item.Name}(TimerHandle_t timer);");
+            var (toubu,leixing)=SystemConfiguration.RtosBinding(xiangmuXiang.Kind);
+            includes.Add("freertos/FreeRTOS.h");includes.Add(toubu);declarations.Add($"extern {leixing} mx_rtos_{xiangmuXiang.Name};");
+            if(xiangmuXiang.Kind=="Timer")declarations.Add($"void esp32mx_timer_{xiangmuXiang.Name}(TimerHandle_t timer);");
         }
         if(project.Power.SleepMode!="None")declarations.Add("void esp32mx_enter_sleep(void);");
         return "#pragma once\n" + string.Join('\n', includes.Select(h => "#include \"" + h + "\"")) +
@@ -367,71 +367,71 @@ public static class ProjectGenerator
 
     private static string RenderDefaults(ProjectConfig p, IdfVersionProfile profile)
     {
-        var config = new Dictionary<string,string>(p.Kconfig)
+        var peizhi = new Dictionary<string,string>(p.Kconfig)
         {
             [$"CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_{p.CpuFrequencyMHz}"] = "y",
             [$"CONFIG_ESPTOOLPY_FLASHSIZE_{p.FlashSizeMb}MB"] = "y"
         };
         if(p.Pins.Any(pin=>DedicatedPinFunctions.IsCrystal(pin.Function)))
-            config["CONFIG_RTC_CLK_SRC_EXT_CRYS"]="y";
+            peizhi["CONFIG_RTC_CLK_SRC_EXT_CRYS"]="y";
         if(PackageCatalog.ForProject(p).OctalFlashRequired)
         {
-            config["CONFIG_ESPTOOLPY_OCT_FLASH"]="y";
-            config["CONFIG_ESPTOOLPY_FLASHMODE_OPI"]="y";
-            config["CONFIG_ESPTOOLPY_FLASH_SAMPLE_MODE_DTR"]="y";
+            peizhi["CONFIG_ESPTOOLPY_OCT_FLASH"]="y";
+            peizhi["CONFIG_ESPTOOLPY_FLASHMODE_OPI"]="y";
+            peizhi["CONFIG_ESPTOOLPY_FLASH_SAMPLE_MODE_DTR"]="y";
         }
         if (ConfigValidator.EffectivePartitions(p).Count > 0)
         {
-            config["CONFIG_PARTITION_TABLE_CUSTOM"] = "y";
-            config["CONFIG_PARTITION_TABLE_CUSTOM_FILENAME"] = "\"partitions.csv\"";
+            peizhi["CONFIG_PARTITION_TABLE_CUSTOM"] = "y";
+            peizhi["CONFIG_PARTITION_TABLE_CUSTOM_FILENAME"] = "\"partitions.csv\"";
         }
         if (p.EnableBluetooth)
         {
-            config["CONFIG_BT_ENABLED"] = "y";
+            peizhi["CONFIG_BT_ENABLED"] = "y";
             if(p.Wireless.BluetoothMode=="Classic")
             {
-                config["CONFIG_BT_BLUEDROID_ENABLED"]="y";config["CONFIG_BT_NIMBLE_ENABLED"]="n";config["CONFIG_BT_CLASSIC_ENABLED"]="y";config["CONFIG_BT_SPP_ENABLED"]="y";
-                if(p.Target=="esp32")config["CONFIG_BTDM_CTRL_MODE_BR_EDR_ONLY"]="y";
+                peizhi["CONFIG_BT_BLUEDROID_ENABLED"]="y";peizhi["CONFIG_BT_NIMBLE_ENABLED"]="n";peizhi["CONFIG_BT_CLASSIC_ENABLED"]="y";peizhi["CONFIG_BT_SPP_ENABLED"]="y";
+                if(p.Target=="esp32")peizhi["CONFIG_BTDM_CTRL_MODE_BR_EDR_ONLY"]="y";
             }
-            else {config["CONFIG_BT_NIMBLE_ENABLED"] = "y";config["CONFIG_BT_BLUEDROID_ENABLED"]="n";}
+            else {peizhi["CONFIG_BT_NIMBLE_ENABLED"] = "y";peizhi["CONFIG_BT_BLUEDROID_ENABLED"]="n";}
         }
-        if(ConfigValidator.EffectivePeripherals(p).Any(item=>item.Kind=="IEEE802154"))config["CONFIG_IEEE802154_ENABLED"]="y";
-        if(ConfigValidator.EffectivePeripherals(p).Any(item=>item.Kind=="USBDevice"))config["CONFIG_TINYUSB_CDC_ENABLED"]="y";
+        if(ConfigValidator.EffectivePeripherals(p).Any(item=>item.Kind=="IEEE802154"))peizhi["CONFIG_IEEE802154_ENABLED"]="y";
+        if(ConfigValidator.EffectivePeripherals(p).Any(item=>item.Kind=="USBDevice"))peizhi["CONFIG_TINYUSB_CDC_ENABLED"]="y";
         var thread=ConfigValidator.EffectivePeripherals(p).FirstOrDefault(item=>item.Kind=="Thread");
         if(thread is not null)
         {
-            config["CONFIG_OPENTHREAD_ENABLED"]="y";config["CONFIG_OPENTHREAD_RADIO_NATIVE"]="y";config[ConfigValidator.Number(thread,"FullDevice",1)==1?"CONFIG_OPENTHREAD_FTD":"CONFIG_OPENTHREAD_MTD"]="y";
-            config["CONFIG_OPENTHREAD_NETWORK_CHANNEL"]=ConfigValidator.Number(thread,"Channel",15).ToString();config["CONFIG_OPENTHREAD_NETWORK_PANID"]=$"0x{ConfigValidator.Number(thread,"PanId",4660):x4}";
+            peizhi["CONFIG_OPENTHREAD_ENABLED"]="y";peizhi["CONFIG_OPENTHREAD_RADIO_NATIVE"]="y";peizhi[ConfigValidator.Number(thread,"FullDevice",1)==1?"CONFIG_OPENTHREAD_FTD":"CONFIG_OPENTHREAD_MTD"]="y";
+            peizhi["CONFIG_OPENTHREAD_NETWORK_CHANNEL"]=ConfigValidator.Number(thread,"Channel",15).ToString();peizhi["CONFIG_OPENTHREAD_NETWORK_PANID"]=$"0x{ConfigValidator.Number(thread,"PanId",4660):x4}";
         }
         var zigbee=ConfigValidator.EffectivePeripherals(p).FirstOrDefault(item=>item.Kind=="Zigbee");
         if(zigbee is not null)
         {
-            config["CONFIG_ZB_ENABLED"]="y";config[ConfigValidator.Number(zigbee,"Role",0)==0?"CONFIG_ZB_ZED":"CONFIG_ZB_ZCZR"]="y";
-            config["CONFIG_MBEDTLS_HARDWARE_AES"]="n";config["CONFIG_MBEDTLS_HARDWARE_MPI"]="n";config["CONFIG_MBEDTLS_HARDWARE_SHA"]="n";config["CONFIG_MBEDTLS_CMAC_C"]="y";config["CONFIG_MBEDTLS_SSL_PROTO_DTLS"]="y";config["CONFIG_MBEDTLS_KEY_EXCHANGE_ECJPAKE"]="y";config["CONFIG_MBEDTLS_ECJPAKE_C"]="y";
+            peizhi["CONFIG_ZB_ENABLED"]="y";peizhi[ConfigValidator.Number(zigbee,"Role",0)==0?"CONFIG_ZB_ZED":"CONFIG_ZB_ZCZR"]="y";
+            peizhi["CONFIG_MBEDTLS_HARDWARE_AES"]="n";peizhi["CONFIG_MBEDTLS_HARDWARE_MPI"]="n";peizhi["CONFIG_MBEDTLS_HARDWARE_SHA"]="n";peizhi["CONFIG_MBEDTLS_CMAC_C"]="y";peizhi["CONFIG_MBEDTLS_SSL_PROTO_DTLS"]="y";peizhi["CONFIG_MBEDTLS_KEY_EXCHANGE_ECJPAKE"]="y";peizhi["CONFIG_MBEDTLS_ECJPAKE_C"]="y";
         }
         if(ConfigValidator.EffectivePeripherals(p).FirstOrDefault(item=>item.Kind=="ULP") is { } ulp)
         {
-            config["CONFIG_ULP_COPROC_ENABLED"]="y";config["CONFIG_ULP_COPROC_TYPE_"+PeripheralCatalog.UlpArchitecture(p.Target)]="y";
-            config["CONFIG_ULP_COPROC_RESERVE_MEM"]=ConfigValidator.Number(ulp,"ReserveBytes",4096).ToString();
+            peizhi["CONFIG_ULP_COPROC_ENABLED"]="y";peizhi["CONFIG_ULP_COPROC_TYPE_"+PeripheralCatalog.UlpArchitecture(p.Target)]="y";
+            peizhi["CONFIG_ULP_COPROC_RESERVE_MEM"]=ConfigValidator.Number(ulp,"ReserveBytes",4096).ToString();
         }
-        if(p.Power.DynamicFrequency)config["CONFIG_PM_ENABLE"]="y";
-        if(p.Power.AutomaticLightSleep)config["CONFIG_FREERTOS_USE_TICKLESS_IDLE"]="y";
+        if(p.Power.DynamicFrequency)peizhi["CONFIG_PM_ENABLE"]="y";
+        if(p.Power.AutomaticLightSleep)peizhi["CONFIG_FREERTOS_USE_TICKLESS_IDLE"]="y";
         if(p.Watchdog.Configure)
         {
             var watchdog=p.Watchdog;
-            config["CONFIG_ESP_INT_WDT"]=watchdog.InterruptEnabled?"y":"n";
-            if(watchdog.InterruptEnabled)config["CONFIG_ESP_INT_WDT_TIMEOUT_MS"]=watchdog.InterruptTimeoutMs.ToString();
-            config["CONFIG_ESP_TASK_WDT_EN"]=watchdog.TaskEnabled?"y":"n";
-            config["CONFIG_ESP_TASK_WDT_INIT"]=watchdog.TaskEnabled?"y":"n";
-            if(watchdog.TaskEnabled){config["CONFIG_ESP_TASK_WDT_TIMEOUT_S"]=watchdog.TaskTimeoutSeconds.ToString();config["CONFIG_ESP_TASK_WDT_PANIC"]=watchdog.TaskPanic?"y":"n";}
+            peizhi["CONFIG_ESP_INT_WDT"]=watchdog.InterruptEnabled?"y":"n";
+            if(watchdog.InterruptEnabled)peizhi["CONFIG_ESP_INT_WDT_TIMEOUT_MS"]=watchdog.InterruptTimeoutMs.ToString();
+            peizhi["CONFIG_ESP_TASK_WDT_EN"]=watchdog.TaskEnabled?"y":"n";
+            peizhi["CONFIG_ESP_TASK_WDT_INIT"]=watchdog.TaskEnabled?"y":"n";
+            if(watchdog.TaskEnabled){peizhi["CONFIG_ESP_TASK_WDT_TIMEOUT_S"]=watchdog.TaskTimeoutSeconds.ToString();peizhi["CONFIG_ESP_TASK_WDT_PANIC"]=watchdog.TaskPanic?"y":"n";}
         }
         if(p.EnablePsram)
         {
-            config["CONFIG_SPIRAM"]="y";
-            if(p.Target=="esp32s3")config[(p.OctalMemory||PackageCatalog.ForProject(p).OctalMemoryRequired)?"CONFIG_SPIRAM_MODE_OCT":"CONFIG_SPIRAM_MODE_QUAD"]="y";
+            peizhi["CONFIG_SPIRAM"]="y";
+            if(p.Target=="esp32s3")peizhi[(p.OctalMemory||PackageCatalog.ForProject(p).OctalMemoryRequired)?"CONFIG_SPIRAM_MODE_OCT":"CONFIG_SPIRAM_MODE_QUAD"]="y";
         }
-        if (profile.IsSixOrNewer) config["CONFIG_COMPILER_DISABLE_DEFAULT_ERRORS"] = "y";
-        return $"# Generated by ESP32CubeMX for ESP-IDF {profile.Version}.\n" + string.Join('\n', config.OrderBy(x => x.Key).Select(x => $"{x.Key}={x.Value}")) + "\n";
+        if (profile.IsSixOrNewer) peizhi["CONFIG_COMPILER_DISABLE_DEFAULT_ERRORS"] = "y";
+        return $"# Generated by ESP32CubeMX for ESP-IDF {profile.Version}.\n" + string.Join('\n', peizhi.OrderBy(x => x.Key).Select(x => $"{x.Key}={x.Value}")) + "\n";
     }
 
     private static string RenderC(ProjectConfig project, IReadOnlyList<PeripheralConfig> peripherals, IdfVersionProfile profile)
@@ -451,8 +451,8 @@ public static class ProjectGenerator
             includes.Add("nvs_flash.h");Add("ESP_ERROR_CHECK(nvs_flash_init());");
         }
         SystemConfiguration.RenderPower(project,profile,includes,declarations,Add);
-        var gpio = project.Pins.Where(p => p.Function.StartsWith("GPIO_")).ToArray();
-        if (gpio.Any(p => p.Function == "GPIO_Interrupt"))
+        var tongyongYinjiao = project.Pins.Where(p => p.Function.StartsWith("GPIO_")).ToArray();
+        if (tongyongYinjiao.Any(p => p.Function == "GPIO_Interrupt"))
         {
             declarations.AppendLine("__attribute__((weak)) void esp32mx_gpio_interrupt(int gpio) { (void)gpio; }");
             declarations.AppendLine("static void gpio_isr(void *arg) { esp32mx_gpio_interrupt((int)(intptr_t)arg); }");
@@ -460,7 +460,7 @@ public static class ProjectGenerator
             Add($"ESP_ERROR_CHECK(gpio_install_isr_service({(project.GpioInterruptPriority==0?"0":$"ESP_INTR_FLAG_LEVEL{project.GpioInterruptPriority}")}));");
         }
         else declarations.AppendLine("__attribute__((weak)) void esp32mx_gpio_interrupt(int gpio) { (void)gpio; }");
-        foreach (var pin in gpio)
+        foreach (var pin in tongyongYinjiao)
         {
             if(pin.Function.StartsWith("GPIO_RTC_"))
             {
@@ -478,85 +478,85 @@ public static class ProjectGenerator
                 if(pin.Hold)Add($"ESP_ERROR_CHECK(rtc_gpio_hold_en({pin.Pin}));");
                 continue;
             }
-            string mode = pin.Function switch
+            string moshi = pin.Function switch
             {
                 "GPIO_Output" => "GPIO_MODE_OUTPUT", "GPIO_OpenDrain" => "GPIO_MODE_INPUT_OUTPUT_OD",
                 "GPIO_InputOutput" => "GPIO_MODE_INPUT_OUTPUT", _ => "GPIO_MODE_INPUT"
             };
             string trigger = pin.Function == "GPIO_Interrupt" ? pin.InterruptMode switch {"Rising"=>"GPIO_INTR_POSEDGE","Falling"=>"GPIO_INTR_NEGEDGE","Low"=>"GPIO_INTR_LOW_LEVEL","High"=>"GPIO_INTR_HIGH_LEVEL",_=>"GPIO_INTR_ANYEDGE"} : "GPIO_INTR_DISABLE";
-            if (mode != "GPIO_MODE_INPUT") Add($"ESP_ERROR_CHECK(gpio_set_level({pin.Pin}, {pin.InitialHigh switch {true=>1,false=>0}}));");
-            Add($"gpio_config_t gpio_{pin.Pin} = {{ .pin_bit_mask = (1ULL << {pin.Pin}), .mode = {mode}, .pull_up_en = {Bool(pin.PullUp)}, .pull_down_en = {Bool(pin.PullDown)}, .intr_type = {trigger} }};");
+            if (moshi != "GPIO_MODE_INPUT") Add($"ESP_ERROR_CHECK(gpio_set_level({pin.Pin}, {pin.InitialHigh switch {true=>1,false=>0}}));");
+            Add($"gpio_config_t gpio_{pin.Pin} = {{ .pin_bit_mask = (1ULL << {pin.Pin}), .mode = {moshi}, .pull_up_en = {Bool(pin.PullUp)}, .pull_down_en = {Bool(pin.PullDown)}, .intr_type = {trigger} }};");
             Add($"ESP_ERROR_CHECK(gpio_config(&gpio_{pin.Pin}));");
-            if(mode!="GPIO_MODE_INPUT" && pin.DriveStrength>=0) Add($"ESP_ERROR_CHECK(gpio_set_drive_capability({pin.Pin}, (gpio_drive_cap_t){pin.DriveStrength}));");
+            if(moshi!="GPIO_MODE_INPUT" && pin.DriveStrength>=0) Add($"ESP_ERROR_CHECK(gpio_set_drive_capability({pin.Pin}, (gpio_drive_cap_t){pin.DriveStrength}));");
             if(pin.Hold)Add($"ESP_ERROR_CHECK(gpio_hold_en({pin.Pin}));");
             if (pin.Function == "GPIO_Interrupt") Add($"ESP_ERROR_CHECK(gpio_isr_handler_add({pin.Pin}, gpio_isr, (void *)(intptr_t){pin.Pin}));");
         }
         foreach (var p in peripherals.OrderBy(p=>p.Kind switch{"ULP"=>3,"ISP"=>2,"RMTTX" or "RMTRX"=>0,_=>1})
                      .ThenByDescending(p=>p.Kind is "RMTTX" or "RMTRX" ? Param(p,"Dma",0):0))
         {
-            string id = p.Instance.ToLowerInvariant();
-            int index = int.Parse(p.Instance[p.Kind.Length..]);
+            string biaoshi = p.Instance.ToLowerInvariant();
+            int suoyin = int.Parse(p.Instance[p.Kind.Length..]);
             switch (p.Kind)
             {
                 case "UART":
                     includes.Add("driver/uart.h");
                     string parity = Param(p,"Parity",0) switch { 1 => "UART_PARITY_EVEN", 2 => "UART_PARITY_ODD", _ => "UART_PARITY_DISABLE" };
                     string flow = (Pin(p.Instance,"RTS")>=0,Pin(p.Instance,"CTS")>=0) switch { (true,true)=>"UART_HW_FLOWCTRL_CTS_RTS",(true,false)=>"UART_HW_FLOWCTRL_RTS",(false,true)=>"UART_HW_FLOWCTRL_CTS",_=>"UART_HW_FLOWCTRL_DISABLE" };
-                    Add($"uart_config_t {id}_cfg = {{ .baud_rate = {Param(p,"BaudRate",115200)}, .data_bits = UART_DATA_{Param(p,"DataBits",8)}_BITS, .parity = {parity}, .stop_bits = UART_STOP_BITS_{Param(p,"StopBits",1)}, .flow_ctrl = {flow}, .rx_flow_ctrl_thresh = 64, .source_clk = {ClockCatalog.Resolve(project,p,"UART_SCLK_DEFAULT")} }};");
-                    Add($"ESP_ERROR_CHECK(uart_param_config(UART_NUM_{index}, &{id}_cfg));");
-                    Add($"ESP_ERROR_CHECK(uart_set_pin(UART_NUM_{index}, {Pin(p.Instance,"TX")}, {Pin(p.Instance,"RX")}, {Pin(p.Instance,"RTS")}, {Pin(p.Instance,"CTS")}));");
+                    Add($"uart_config_t {biaoshi}_cfg = {{ .baud_rate = {Param(p,"BaudRate",115200)}, .data_bits = UART_DATA_{Param(p,"DataBits",8)}_BITS, .parity = {parity}, .stop_bits = UART_STOP_BITS_{Param(p,"StopBits",1)}, .flow_ctrl = {flow}, .rx_flow_ctrl_thresh = 64, .source_clk = {ClockCatalog.Resolve(project,p,"UART_SCLK_DEFAULT")} }};");
+                    Add($"ESP_ERROR_CHECK(uart_param_config(UART_NUM_{suoyin}, &{biaoshi}_cfg));");
+                    Add($"ESP_ERROR_CHECK(uart_set_pin(UART_NUM_{suoyin}, {Pin(p.Instance,"TX")}, {Pin(p.Instance,"RX")}, {Pin(p.Instance,"RTS")}, {Pin(p.Instance,"CTS")}));");
                     if(Param(p,"DmaMode",0)>0)
-                        UartDmaGenerator.Render(p,index,includes,declarations,Add);
+                        UartDmaGenerator.Render(p,suoyin,includes,declarations,Add);
                     else
                     {
                         int priority=Param(p,"InterruptPriority",0);
                         if(priority>0)includes.Add("esp_intr_alloc.h");
-                        Add($"ESP_ERROR_CHECK(uart_driver_install(UART_NUM_{index}, {Param(p,"RxBuffer",1024)}, {Param(p,"TxBuffer",0)}, 0, NULL, {(priority==0?"0":$"ESP_INTR_FLAG_LEVEL{priority}")}));");
-                        if(Param(p,"Rs485",0)==1)Add($"ESP_ERROR_CHECK(uart_set_mode(UART_NUM_{index}, UART_MODE_RS485_HALF_DUPLEX));");
+                        Add($"ESP_ERROR_CHECK(uart_driver_install(UART_NUM_{suoyin}, {Param(p,"RxBuffer",1024)}, {Param(p,"TxBuffer",0)}, 0, NULL, {(priority==0?"0":$"ESP_INTR_FLAG_LEVEL{priority}")}));");
+                        if(Param(p,"Rs485",0)==1)Add($"ESP_ERROR_CHECK(uart_set_mode(UART_NUM_{suoyin}, UART_MODE_RS485_HALF_DUPLEX));");
                     }
                     break;
                 case "I2C":
                     if(Param(p,"Role",0)==1)
                     {
-                        includes.Add("driver/i2c_slave.h");declarations.AppendLine($"i2c_slave_dev_handle_t mx_{id};");
-                        Add($"i2c_slave_config_t {id}_cfg = {{ .i2c_port = {index}, .sda_io_num = {Pin(p.Instance,"SDA")}, .scl_io_num = {Pin(p.Instance,"SCL")}, .clk_source = {ClockCatalog.Resolve(project,p,"I2C_CLK_SRC_DEFAULT")}, .send_buf_depth = {Param(p,"SlaveBuffer",128)}, .slave_addr = {Param(p,"DeviceAddress",80)}, .addr_bit_len = I2C_ADDR_BIT_LEN_7 }};");
-                        if(profile.IsSixOrNewer)Add($"{id}_cfg.receive_buf_depth = {Param(p,"SlaveBuffer",128)};");
-                        else {Add("#if CONFIG_I2C_ENABLE_SLAVE_DRIVER_VERSION_2");Add($"{id}_cfg.receive_buf_depth = {Param(p,"SlaveBuffer",128)};");Add("#endif");}
-                        Add($"ESP_ERROR_CHECK(i2c_new_slave_device(&{id}_cfg, &mx_{id}));");break;
+                        includes.Add("driver/i2c_slave.h");declarations.AppendLine($"i2c_slave_dev_handle_t mx_{biaoshi};");
+                        Add($"i2c_slave_config_t {biaoshi}_cfg = {{ .i2c_port = {suoyin}, .sda_io_num = {Pin(p.Instance,"SDA")}, .scl_io_num = {Pin(p.Instance,"SCL")}, .clk_source = {ClockCatalog.Resolve(project,p,"I2C_CLK_SRC_DEFAULT")}, .send_buf_depth = {Param(p,"SlaveBuffer",128)}, .slave_addr = {Param(p,"DeviceAddress",80)}, .addr_bit_len = I2C_ADDR_BIT_LEN_7 }};");
+                        if(profile.IsSixOrNewer)Add($"{biaoshi}_cfg.receive_buf_depth = {Param(p,"SlaveBuffer",128)};");
+                        else {Add("#if CONFIG_I2C_ENABLE_SLAVE_DRIVER_VERSION_2");Add($"{biaoshi}_cfg.receive_buf_depth = {Param(p,"SlaveBuffer",128)};");Add("#endif");}
+                        Add($"ESP_ERROR_CHECK(i2c_new_slave_device(&{biaoshi}_cfg, &mx_{biaoshi}));");break;
                     }
                     includes.Add("driver/i2c_master.h");
-                    declarations.AppendLine($"i2c_master_bus_handle_t mx_{id};");
-                    declarations.AppendLine($"i2c_master_dev_handle_t mx_{id}_device;");
-                    Add($"i2c_master_bus_config_t {id}_cfg = {{ .i2c_port = {index}, .sda_io_num = {Pin(p.Instance,"SDA")}, .scl_io_num = {Pin(p.Instance,"SCL")}, .clk_source = {ClockCatalog.Resolve(project,p,"I2C_CLK_SRC_DEFAULT")}, .glitch_ignore_cnt = {Param(p,"GlitchFilter",7)}, .flags.enable_internal_pullup = {Bool(project.Pins.Any(a => a.Function.StartsWith(p.Instance + "_") && a.PullUp))} }};");
-                    Add($"ESP_ERROR_CHECK(i2c_new_master_bus(&{id}_cfg, &mx_{id}));");
-                    Add($"i2c_device_config_t {id}_device = {{ .dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = {Param(p,"DeviceAddress",80)}, .scl_speed_hz = {Param(p,"SpeedHz",100000)} }};");
-                    Add($"ESP_ERROR_CHECK(i2c_master_bus_add_device(mx_{id}, &{id}_device, &mx_{id}_device));");
+                    declarations.AppendLine($"i2c_master_bus_handle_t mx_{biaoshi};");
+                    declarations.AppendLine($"i2c_master_dev_handle_t mx_{biaoshi}_device;");
+                    Add($"i2c_master_bus_config_t {biaoshi}_cfg = {{ .i2c_port = {suoyin}, .sda_io_num = {Pin(p.Instance,"SDA")}, .scl_io_num = {Pin(p.Instance,"SCL")}, .clk_source = {ClockCatalog.Resolve(project,p,"I2C_CLK_SRC_DEFAULT")}, .glitch_ignore_cnt = {Param(p,"GlitchFilter",7)}, .flags.enable_internal_pullup = {Bool(project.Pins.Any(a => a.Function.StartsWith(p.Instance + "_") && a.PullUp))} }};");
+                    Add($"ESP_ERROR_CHECK(i2c_new_master_bus(&{biaoshi}_cfg, &mx_{biaoshi}));");
+                    Add($"i2c_device_config_t {biaoshi}_device = {{ .dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = {Param(p,"DeviceAddress",80)}, .scl_speed_hz = {Param(p,"SpeedHz",100000)} }};");
+                    Add($"ESP_ERROR_CHECK(i2c_master_bus_add_device(mx_{biaoshi}, &{biaoshi}_device, &mx_{biaoshi}_device));");
                     foreach(var device in p.Devices)
                     {
-                        string dev=id+"_dev_"+device.Name;declarations.AppendLine($"i2c_master_dev_handle_t mx_{dev};");
+                        string dev=biaoshi+"_dev_"+device.Name;declarations.AppendLine($"i2c_master_dev_handle_t mx_{dev};");
                         Add($"i2c_device_config_t {dev}_cfg = {{ .dev_addr_length = I2C_ADDR_BIT_LEN_{(device.TenBitAddress?10:7)}, .device_address = {device.Address}, .scl_speed_hz = {device.SpeedHz} }};");
-                        Add($"ESP_ERROR_CHECK(i2c_master_bus_add_device(mx_{id}, &{dev}_cfg, &mx_{dev}));");
+                        Add($"ESP_ERROR_CHECK(i2c_master_bus_add_device(mx_{biaoshi}, &{dev}_cfg, &mx_{dev}));");
                     }
                     break;
                 case "SPI":
-                    Add($"spi_bus_config_t {id}_cfg = {{ .mosi_io_num = {Pin(p.Instance,"MOSI")}, .miso_io_num = {Pin(p.Instance,"MISO")}, .sclk_io_num = {Pin(p.Instance,"SCLK")}, .quadwp_io_num = -1, .quadhd_io_num = -1, .max_transfer_sz = {Param(p,"TransferSize",4096)} }};");
+                    Add($"spi_bus_config_t {biaoshi}_cfg = {{ .mosi_io_num = {Pin(p.Instance,"MOSI")}, .miso_io_num = {Pin(p.Instance,"MISO")}, .sclk_io_num = {Pin(p.Instance,"SCLK")}, .quadwp_io_num = -1, .quadhd_io_num = -1, .max_transfer_sz = {Param(p,"TransferSize",4096)} }};");
                     if(Param(p,"Role",0)==1)
                     {
                         includes.Add("driver/spi_slave.h");
-                        Add($"spi_slave_interface_config_t {id}_dev = {{ .spics_io_num = {Pin(p.Instance,"CS")}, .mode = {Param(p,"Mode",0)}, .queue_size = {Param(p,"QueueSize",4)} }};");
-                        Add($"ESP_ERROR_CHECK(spi_slave_initialize(SPI{index}_HOST, &{id}_cfg, &{id}_dev, {(Param(p,"Dma",1)==1?"SPI_DMA_CH_AUTO":"SPI_DMA_DISABLED")}));");break;
+                        Add($"spi_slave_interface_config_t {biaoshi}_dev = {{ .spics_io_num = {Pin(p.Instance,"CS")}, .mode = {Param(p,"Mode",0)}, .queue_size = {Param(p,"QueueSize",4)} }};");
+                        Add($"ESP_ERROR_CHECK(spi_slave_initialize(SPI{suoyin}_HOST, &{biaoshi}_cfg, &{biaoshi}_dev, {(Param(p,"Dma",1)==1?"SPI_DMA_CH_AUTO":"SPI_DMA_DISABLED")}));");break;
                     }
                     includes.Add("driver/spi_master.h");
-                    declarations.AppendLine($"spi_device_handle_t mx_{id};");
-                    Add($"ESP_ERROR_CHECK(spi_bus_initialize(SPI{index}_HOST, &{id}_cfg, {(Param(p,"Dma",1)==1?"SPI_DMA_CH_AUTO":"SPI_DMA_DISABLED")}));");
+                    declarations.AppendLine($"spi_device_handle_t mx_{biaoshi};");
+                    Add($"ESP_ERROR_CHECK(spi_bus_initialize(SPI{suoyin}_HOST, &{biaoshi}_cfg, {(Param(p,"Dma",1)==1?"SPI_DMA_CH_AUTO":"SPI_DMA_DISABLED")}));");
                     string spiClock=p.ClockSource.Length>0?$".clock_source = {ClockCatalog.Resolve(project,p,"SPI_CLK_SRC_DEFAULT")}, ":"";
-                    Add($"spi_device_interface_config_t {id}_dev = {{ {spiClock}.clock_speed_hz = {Param(p,"ClockHz",1000000)}, .mode = {Param(p,"Mode",0)}, .spics_io_num = {Pin(p.Instance,"CS")}, .queue_size = {Param(p,"QueueSize",4)} }};");
-                    Add($"ESP_ERROR_CHECK(spi_bus_add_device(SPI{index}_HOST, &{id}_dev, &mx_{id}));");
+                    Add($"spi_device_interface_config_t {biaoshi}_dev = {{ {spiClock}.clock_speed_hz = {Param(p,"ClockHz",1000000)}, .mode = {Param(p,"Mode",0)}, .spics_io_num = {Pin(p.Instance,"CS")}, .queue_size = {Param(p,"QueueSize",4)} }};");
+                    Add($"ESP_ERROR_CHECK(spi_bus_add_device(SPI{suoyin}_HOST, &{biaoshi}_dev, &mx_{biaoshi}));");
                     foreach(var device in p.Devices)
                     {
-                        string dev=id+"_dev_"+device.Name;declarations.AppendLine($"spi_device_handle_t mx_{dev};");
+                        string dev=biaoshi+"_dev_"+device.Name;declarations.AppendLine($"spi_device_handle_t mx_{dev};");
                         Add($"spi_device_interface_config_t {dev}_cfg = {{ {spiClock}.clock_speed_hz = {device.SpeedHz}, .mode = {device.Mode}, .spics_io_num = {Pin(p.Instance,"CS"+device.ChipSelect)}, .queue_size = {Param(p,"QueueSize",4)} }};");
-                        Add($"ESP_ERROR_CHECK(spi_bus_add_device(SPI{index}_HOST, &{dev}_cfg, &mx_{dev}));");
+                        Add($"ESP_ERROR_CHECK(spi_bus_add_device(SPI{suoyin}_HOST, &{dev}_cfg, &mx_{dev}));");
                     }
                     break;
                 case "ADC":
@@ -566,70 +566,70 @@ public static class ProjectGenerator
                         includes.Add("esp_adc/adc_cali.h");includes.Add("esp_adc/adc_cali_scheme.h");
                         foreach(var pin in project.Pins.Where(a=>a.Function.StartsWith(p.Instance+"_CH")))
                         {
-                            string channel=pin.Function.Split("CH")[1],cal=id+"_ch"+channel+"_cali";
+                            string channel=pin.Function.Split("CH")[1],cal=biaoshi+"_ch"+channel+"_cali";
                             declarations.AppendLine($"adc_cali_handle_t mx_{cal};");
                             Add("#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED");
-                            Add($"adc_cali_curve_fitting_config_t {cal}_cfg = {{ .unit_id = ADC_UNIT_{index}, .chan = ADC_CHANNEL_{channel}, .atten = {attenuation}, .bitwidth = ADC_BITWIDTH_DEFAULT }};");
+                            Add($"adc_cali_curve_fitting_config_t {cal}_cfg = {{ .unit_id = ADC_UNIT_{suoyin}, .chan = ADC_CHANNEL_{channel}, .atten = {attenuation}, .bitwidth = ADC_BITWIDTH_DEFAULT }};");
                             Add($"ESP_ERROR_CHECK(adc_cali_create_scheme_curve_fitting(&{cal}_cfg, &mx_{cal}));");
                             Add("#elif ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED");
-                            Add($"adc_cali_line_fitting_config_t {cal}_cfg = {{ .unit_id = ADC_UNIT_{index}, .atten = {attenuation}, .bitwidth = ADC_BITWIDTH_DEFAULT{(project.Target=="esp32"?", .default_vref = 1100":"")} }};");
+                            Add($"adc_cali_line_fitting_config_t {cal}_cfg = {{ .unit_id = ADC_UNIT_{suoyin}, .atten = {attenuation}, .bitwidth = ADC_BITWIDTH_DEFAULT{(project.Target=="esp32"?", .default_vref = 1100":"")} }};");
                             Add($"ESP_ERROR_CHECK(adc_cali_create_scheme_line_fitting(&{cal}_cfg, &mx_{cal}));");
                             Add("#else");Add("#error \"ADC calibration scheme unavailable for this target\"");Add("#endif");
                         }
                     }
                     if(Param(p,"Continuous",0)==1)
                     {
-                        includes.Add("esp_adc/adc_continuous.h");includes.Add("soc/soc_caps.h");declarations.AppendLine($"adc_continuous_handle_t mx_{id};");
-                        var channels=project.Pins.Where(a=>a.Function.StartsWith(p.Instance+"_CH")).ToArray();
-                        Add($"adc_continuous_handle_cfg_t {id}_handle_cfg = {{ .max_store_buf_size = {Param(p,"PoolBytes",4096)}, .conv_frame_size = {Param(p,"FrameBytes",256)} }};");
-                        Add($"ESP_ERROR_CHECK(adc_continuous_new_handle(&{id}_handle_cfg, &mx_{id}));");
-                        Add($"adc_digi_pattern_config_t {id}_pattern[] = {{");
-                        foreach(var channel in channels)Add($"    {{ .atten = {attenuation}, .channel = ADC_CHANNEL_{channel.Function.Split("CH")[1]}, .unit = ADC_UNIT_{index}, .bit_width = SOC_ADC_DIGI_MAX_BITWIDTH }},");
+                        includes.Add("esp_adc/adc_continuous.h");includes.Add("soc/soc_caps.h");declarations.AppendLine($"adc_continuous_handle_t mx_{biaoshi};");
+                        var tongdaoJi=project.Pins.Where(a=>a.Function.StartsWith(p.Instance+"_CH")).ToArray();
+                        Add($"adc_continuous_handle_cfg_t {biaoshi}_handle_cfg = {{ .max_store_buf_size = {Param(p,"PoolBytes",4096)}, .conv_frame_size = {Param(p,"FrameBytes",256)} }};");
+                        Add($"ESP_ERROR_CHECK(adc_continuous_new_handle(&{biaoshi}_handle_cfg, &mx_{biaoshi}));");
+                        Add($"adc_digi_pattern_config_t {biaoshi}_pattern[] = {{");
+                        foreach(var channel in tongdaoJi)Add($"    {{ .atten = {attenuation}, .channel = ADC_CHANNEL_{channel.Function.Split("CH")[1]}, .unit = ADC_UNIT_{suoyin}, .bit_width = SOC_ADC_DIGI_MAX_BITWIDTH }},");
                         Add("};");
-                        string format=profile.Numeric<new Version(5,5)?$", .format = ADC_DIGI_OUTPUT_FORMAT_TYPE{(project.Target is "esp32" or "esp32s2"?1:2)}":"";
-                        Add($"adc_continuous_config_t {id}_cfg = {{ .pattern_num = {channels.Length}, .adc_pattern = {id}_pattern, .sample_freq_hz = {Param(p,"SampleRate",20000)}, .conv_mode = ADC_CONV_SINGLE_UNIT_{index}{format} }};");
-                        Add($"ESP_ERROR_CHECK(adc_continuous_config(mx_{id}, &{id}_cfg));");
-                        Add($"ESP_ERROR_CHECK(adc_continuous_start(mx_{id}));");break;
+                        string geshi=profile.Numeric<new Version(5,5)?$", .format = ADC_DIGI_OUTPUT_FORMAT_TYPE{(project.Target is "esp32" or "esp32s2"?1:2)}":"";
+                        Add($"adc_continuous_config_t {biaoshi}_cfg = {{ .pattern_num = {tongdaoJi.Length}, .adc_pattern = {biaoshi}_pattern, .sample_freq_hz = {Param(p,"SampleRate",20000)}, .conv_mode = ADC_CONV_SINGLE_UNIT_{suoyin}{geshi} }};");
+                        Add($"ESP_ERROR_CHECK(adc_continuous_config(mx_{biaoshi}, &{biaoshi}_cfg));");
+                        Add($"ESP_ERROR_CHECK(adc_continuous_start(mx_{biaoshi}));");break;
                     }
                     includes.Add("esp_adc/adc_oneshot.h");
-                    declarations.AppendLine($"adc_oneshot_unit_handle_t mx_{id};");
-                    Add($"adc_oneshot_unit_init_cfg_t {id}_cfg = {{ .unit_id = ADC_UNIT_{index} }};");
-                    Add($"ESP_ERROR_CHECK(adc_oneshot_new_unit(&{id}_cfg, &mx_{id}));");
-                    Add($"adc_oneshot_chan_cfg_t {id}_channel = {{ .atten = {attenuation}, .bitwidth = ADC_BITWIDTH_DEFAULT }};");
+                    declarations.AppendLine($"adc_oneshot_unit_handle_t mx_{biaoshi};");
+                    Add($"adc_oneshot_unit_init_cfg_t {biaoshi}_cfg = {{ .unit_id = ADC_UNIT_{suoyin} }};");
+                    Add($"ESP_ERROR_CHECK(adc_oneshot_new_unit(&{biaoshi}_cfg, &mx_{biaoshi}));");
+                    Add($"adc_oneshot_chan_cfg_t {biaoshi}_channel = {{ .atten = {attenuation}, .bitwidth = ADC_BITWIDTH_DEFAULT }};");
                     foreach (var pin in project.Pins.Where(a => a.Function.StartsWith(p.Instance + "_CH")))
-                        Add($"ESP_ERROR_CHECK(adc_oneshot_config_channel(mx_{id}, ADC_CHANNEL_{pin.Function.Split("CH")[1]}, &{id}_channel));");
+                        Add($"ESP_ERROR_CHECK(adc_oneshot_config_channel(mx_{biaoshi}, ADC_CHANNEL_{pin.Function.Split("CH")[1]}, &{biaoshi}_channel));");
                     break;
                 case "LEDC":
                     includes.Add("driver/ledc.h");
-                    int bits = Param(p,"ResolutionBits",10), timer = ConfigValidator.LedcTimer(p);
+                    int bits = Param(p,"ResolutionBits",10), dingshiqi = ConfigValidator.LedcTimer(p);
                     int duty = (int)(((1L << bits) - 1) * Param(p,"DutyPercent",50) / 100);
-                    if(peripherals.Where(x=>x.Kind=="LEDC"&&ConfigValidator.LedcTimer(x)==timer).First()==p)
+                    if(peripherals.Where(x=>x.Kind=="LEDC"&&ConfigValidator.LedcTimer(x)==dingshiqi).First()==p)
                     {
-                        Add($"ledc_timer_config_t {id}_timer = {{ .speed_mode = LEDC_LOW_SPEED_MODE, .duty_resolution = (ledc_timer_bit_t){bits}, .timer_num = LEDC_TIMER_{timer}, .freq_hz = {Param(p,"FrequencyHz",1000)}, .clk_cfg = {ClockCatalog.Resolve(project,p,"LEDC_AUTO_CLK")} }};");
-                        Add($"ESP_ERROR_CHECK(ledc_timer_config(&{id}_timer));");
+                        Add($"ledc_timer_config_t {biaoshi}_timer = {{ .speed_mode = LEDC_LOW_SPEED_MODE, .duty_resolution = (ledc_timer_bit_t){bits}, .timer_num = LEDC_TIMER_{dingshiqi}, .freq_hz = {Param(p,"FrequencyHz",1000)}, .clk_cfg = {ClockCatalog.Resolve(project,p,"LEDC_AUTO_CLK")} }};");
+                        Add($"ESP_ERROR_CHECK(ledc_timer_config(&{biaoshi}_timer));");
                     }
                     string interruptType = profile.IsSixOrNewer ? "" : ".intr_type = LEDC_INTR_DISABLE, ";
-                    Add($"ledc_channel_config_t {id}_channel = {{ .gpio_num = {Pin(p.Instance,"PWM")}, .speed_mode = LEDC_LOW_SPEED_MODE, .channel = LEDC_CHANNEL_{index}, {interruptType}.timer_sel = LEDC_TIMER_{timer}, .duty = {duty}, .hpoint = 0 }};");
-                    Add($"ESP_ERROR_CHECK(ledc_channel_config(&{id}_channel));");
+                    Add($"ledc_channel_config_t {biaoshi}_channel = {{ .gpio_num = {Pin(p.Instance,"PWM")}, .speed_mode = LEDC_LOW_SPEED_MODE, .channel = LEDC_CHANNEL_{suoyin}, {interruptType}.timer_sel = LEDC_TIMER_{dingshiqi}, .duty = {duty}, .hpoint = 0 }};");
+                    Add($"ESP_ERROR_CHECK(ledc_channel_config(&{biaoshi}_channel));");
                     break;
                 case "GPTimer":
                     includes.Add("driver/gptimer.h");
                     int resolution = Param(p,"ResolutionHz",1000000);
                     int periodUs = Param(p,"PeriodUs",1000000);
-                    declarations.AppendLine($"gptimer_handle_t mx_{id};");
-                    Add($"gptimer_config_t {id}_cfg = {{ .clk_src = {ClockCatalog.Resolve(project,p,"GPTIMER_CLK_SRC_DEFAULT")}, .direction = GPTIMER_COUNT_UP, .resolution_hz = {resolution}, .intr_priority = {Param(p,"InterruptPriority",0)} }};");
-                    Add($"ESP_ERROR_CHECK(gptimer_new_timer(&{id}_cfg, &mx_{id}));");
-                    Add($"uint32_t {id}_actual_hz = 0;");
-                    Add($"ESP_ERROR_CHECK(gptimer_get_resolution(mx_{id}, &{id}_actual_hz));");
-                    Add($"uint64_t {id}_ticks = ((uint64_t){id}_actual_hz * {periodUs}ULL + 500000ULL) / 1000000ULL;");
-                    Add($"gptimer_alarm_config_t {id}_alarm = {{ .alarm_count = {id}_ticks ? {id}_ticks : 1, .reload_count = 0, .flags.auto_reload_on_alarm = {Bool(Param(p,"AutoReload",1)==1)} }};");
-                    Add($"ESP_ERROR_CHECK(gptimer_set_alarm_action(mx_{id}, &{id}_alarm));");
-                    Add($"ESP_ERROR_CHECK(gptimer_enable(mx_{id}));");
-                    Add($"ESP_ERROR_CHECK(gptimer_start(mx_{id}));");
+                    declarations.AppendLine($"gptimer_handle_t mx_{biaoshi};");
+                    Add($"gptimer_config_t {biaoshi}_cfg = {{ .clk_src = {ClockCatalog.Resolve(project,p,"GPTIMER_CLK_SRC_DEFAULT")}, .direction = GPTIMER_COUNT_UP, .resolution_hz = {resolution}, .intr_priority = {Param(p,"InterruptPriority",0)} }};");
+                    Add($"ESP_ERROR_CHECK(gptimer_new_timer(&{biaoshi}_cfg, &mx_{biaoshi}));");
+                    Add($"uint32_t {biaoshi}_actual_hz = 0;");
+                    Add($"ESP_ERROR_CHECK(gptimer_get_resolution(mx_{biaoshi}, &{biaoshi}_actual_hz));");
+                    Add($"uint64_t {biaoshi}_ticks = ((uint64_t){biaoshi}_actual_hz * {periodUs}ULL + 500000ULL) / 1000000ULL;");
+                    Add($"gptimer_alarm_config_t {biaoshi}_alarm = {{ .alarm_count = {biaoshi}_ticks ? {biaoshi}_ticks : 1, .reload_count = 0, .flags.auto_reload_on_alarm = {Bool(Param(p,"AutoReload",1)==1)} }};");
+                    Add($"ESP_ERROR_CHECK(gptimer_set_alarm_action(mx_{biaoshi}, &{biaoshi}_alarm));");
+                    Add($"ESP_ERROR_CHECK(gptimer_enable(mx_{biaoshi}));");
+                    Add($"ESP_ERROR_CHECK(gptimer_start(mx_{biaoshi}));");
                     break;
                 case "ULP": UlpGenerator.Render(project,p,includes,declarations,Add);break;
                 default:
-                    AdvancedPeripheralGenerator.Render(project,p,index,profile,includes,declarations,Add);
+                    AdvancedPeripheralGenerator.Render(project,p,suoyin,profile,includes,declarations,Add);
                     break;
             }
         }
@@ -647,15 +647,15 @@ public static class ProjectGenerator
             SystemConfiguration.RenderBluetooth(project,profile,includes,declarations,Add);
         SystemConfiguration.RenderRtos(project,includes,declarations,Add);
         int timingIndex=0;
-        foreach (var task in project.Tasks)
+        foreach (var renwu in project.Tasks)
         {
-            if(task.PeriodMs>0)
+            if(renwu.PeriodMs>0)
             {
                 includes.Add("esp32mx_timing.h");includes.Add("esp_timer.h");
-                declarations.AppendLine(RtosTiming.RenderTask(task,timingIndex++));
+                declarations.AppendLine(RtosTiming.RenderTask(renwu,timingIndex++));
             }
-            else declarations.AppendLine($"__attribute__((weak)) void mx_task_{task.Name}(void *arg) {{ (void)arg; for (;;) vTaskDelay(pdMS_TO_TICKS(1000)); }}");
-            Add($"ESP_ERROR_CHECK(xTaskCreatePinnedToCore(mx_task_{task.Name}, \"{task.Name}\", {task.StackSize}, NULL, {task.Priority}, NULL, {(task.Core < 0 ? "tskNO_AFFINITY" : task.Core.ToString())}) == pdPASS ? ESP_OK : ESP_FAIL);");
+            else declarations.AppendLine($"__attribute__((weak)) void mx_task_{renwu.Name}(void *arg) {{ (void)arg; for (;;) vTaskDelay(pdMS_TO_TICKS(1000)); }}");
+            Add($"ESP_ERROR_CHECK(xTaskCreatePinnedToCore(mx_task_{renwu.Name}, \"{renwu.Name}\", {renwu.StackSize}, NULL, {renwu.Priority}, NULL, {(renwu.Core < 0 ? "tskNO_AFFINITY" : renwu.Core.ToString())}) == pdPASS ? ESP_OK : ESP_FAIL);");
         }
         return string.Join('\n', includes.Select(header => "#include \"" + header + "\"")) + "\n\n/* USER CODE BEGIN Includes / 用户头文件 */\n/* USER CODE END Includes */\n\n" +
             declarations + "\n/* USER CODE BEGIN Declarations / 用户变量及函数 */\n/* USER CODE END Declarations */\n\nvoid esp32mx_init(void)\n{\n    /* USER CODE BEGIN BeforeInit */\n    /* USER CODE END BeforeInit */\n" + initialization + "    /* USER CODE BEGIN AfterInit */\n    /* USER CODE END AfterInit */\n}\n";

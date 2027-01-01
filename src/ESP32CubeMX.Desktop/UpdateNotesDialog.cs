@@ -17,10 +17,10 @@ internal static class UpdateWindowLayout
     internal static void LimitToWorkArea(Window window,PixelSize workArea,double scaling,double preferredWidth=600)
     {
         if(!double.IsFinite(scaling)||scaling<=0)scaling=1;
-        double width=Math.Max(1,workArea.Width/scaling-28);
-        double height=Math.Max(1,workArea.Height/scaling-60);
-        window.MaxWidth=width;window.MaxHeight=Math.Min(760,height);
-        window.Width=Math.Min(preferredWidth,width);
+        double kuandu=Math.Max(1,workArea.Width/scaling-28);
+        double gaodu=Math.Max(1,workArea.Height/scaling-60);
+        window.MaxWidth=kuandu;window.MaxHeight=Math.Min(760,gaodu);
+        window.Width=Math.Min(preferredWidth,kuandu);
     }
     internal static void Attach(Window window,Window? owner,double preferredWidth=600)
     {
@@ -37,9 +37,9 @@ internal static class UpdateWindowLayout
     }
     internal static WrapPanel Actions(params Control[] controls)
     {
-        var row=new WrapPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
-        foreach(var c in controls){c.Margin=new Thickness(4,2);row.Children.Add(c);}
-        return row;
+        var hang=new WrapPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
+        foreach(var c in controls){c.Margin=new Thickness(4,2);hang.Children.Add(c);}
+        return hang;
     }
     internal static Control Compose(Control body,Control actions,Control? safety=null)
     {
@@ -47,11 +47,11 @@ internal static class UpdateWindowLayout
         var scroller=new ScrollViewer{Content=body,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         AutomationProperties.SetAutomationId(scroller,"UpdateBodyScroll");
-        var footer=new StackPanel{Spacing=6};
-        AutomationProperties.SetAutomationId(footer,"UpdateFooter");
-        footer.Children.Add(new Border{Height=1,Background=Ui.Edge});
-        if(safety!=null)footer.Children.Add(safety);
-        footer.Children.Add(actions);Grid.SetRow(footer,1);shell.Children.Add(scroller);shell.Children.Add(footer);
+        var dibu=new StackPanel{Spacing=6};
+        AutomationProperties.SetAutomationId(dibu,"UpdateFooter");
+        dibu.Children.Add(new Border{Height=1,Background=Ui.Edge});
+        if(safety!=null)dibu.Children.Add(safety);
+        dibu.Children.Add(actions);Grid.SetRow(dibu,1);shell.Children.Add(scroller);shell.Children.Add(dibu);
         return shell;
     }
 }
@@ -63,26 +63,26 @@ internal static class UpdateReleaseSummary
     internal static string[] Extract(string? notes)
     {
         var bullets=new List<string>(5);var paragraphs=new List<string>(5);
-        using var reader=new StringReader(notes??"");
-        string? line;bool fenced=false;
-        while((line=reader.ReadLine())!=null)
+        using var duquqi=new StringReader(notes??"");
+        string? hangWenben;bool fenced=false;
+        while((hangWenben=duquqi.ReadLine())!=null)
         {
-            var value=line.Trim();
-            if(value.StartsWith("```",StringComparison.Ordinal)||value.StartsWith("~~~",StringComparison.Ordinal)){fenced=!fenced;continue;}
-            if(fenced||value.Length==0||value.StartsWith('#')||value=="---"||value.StartsWith("<!--",StringComparison.Ordinal))continue;
-            bool bullet=Regex.IsMatch(value,@"^([-+*]\s+|\d+[.)]\s+)");
-            value=Regex.Replace(value,@"^([-+*]\s+|\d+[.)]\s+|>\s*)","");
-            if(value.Length>2048)value=value[..2048];
-            value=Regex.Replace(value,@"!?\[([^\]]+)\]\([^)]*\)","$1")
+            var zhi=hangWenben.Trim();
+            if(zhi.StartsWith("```",StringComparison.Ordinal)||zhi.StartsWith("~~~",StringComparison.Ordinal)){fenced=!fenced;continue;}
+            if(fenced||zhi.Length==0||zhi.StartsWith('#')||zhi=="---"||zhi.StartsWith("<!--",StringComparison.Ordinal))continue;
+            bool bullet=Regex.IsMatch(zhi,@"^([-+*]\s+|\d+[.)]\s+)");
+            zhi=Regex.Replace(zhi,@"^([-+*]\s+|\d+[.)]\s+|>\s*)","");
+            if(zhi.Length>2048)zhi=zhi[..2048];
+            zhi=Regex.Replace(zhi,@"!?\[([^\]]+)\]\([^)]*\)","$1")
                 .Replace("**","").Replace("__","").Replace("~~","").Replace("`","").Trim();
-            value=Regex.Replace(value,@"<[^>]*>","");
-            if(value.StartsWith("[ ] ",StringComparison.Ordinal)||value.StartsWith("[x] ",StringComparison.OrdinalIgnoreCase))value=value[4..];
-            if(value.Length==0)continue;
-            var target=bullet?bullets:paragraphs;
-            if(target.Count<5)
+            zhi=Regex.Replace(zhi,@"<[^>]*>","");
+            if(zhi.StartsWith("[ ] ",StringComparison.Ordinal)||zhi.StartsWith("[x] ",StringComparison.OrdinalIgnoreCase))zhi=zhi[4..];
+            if(zhi.Length==0)continue;
+            var mubiao=bullet?bullets:paragraphs;
+            if(mubiao.Count<5)
             {
-                var info=new System.Globalization.StringInfo(value);
-                target.Add(info.LengthInTextElements>132?info.SubstringByTextElements(0,132)+"…":value);
+                var info=new System.Globalization.StringInfo(zhi);
+                mubiao.Add(info.LengthInTextElements>132?info.SubstringByTextElements(0,132)+"…":zhi);
             }
             if(bullets.Count==5)break;
         }
@@ -97,21 +97,21 @@ internal static class UpdateReleaseSummary
         var head=new TextBlock{Text="本次更新要点",FontSize=14,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink};
         b.Children.Add(head);var rows=new StackPanel{Spacing=5};
         AutomationProperties.SetAutomationId(rows,"UpdateNotesSummary");
-        foreach(var entry in Extract(notes))
+        foreach(var tiaomu in Extract(notes))
         {
-            var row=new Grid{ColumnDefinitions=new("Auto,*"),ColumnSpacing=7};
+            var hang=new Grid{ColumnDefinitions=new("Auto,*"),ColumnSpacing=7};
             var mark=new TextBlock{Text="•",Foreground=Ui.Accent,FontSize=13};
-            var text=new TextBlock{Text=entry,TextWrapping=TextWrapping.Wrap,Foreground=Ui.Ink,FontSize=12.5};
-            Grid.SetColumn(text,1);row.Children.Add(mark);row.Children.Add(text);rows.Children.Add(row);
+            var wenben=new TextBlock{Text=tiaomu,TextWrapping=TextWrapping.Wrap,Foreground=Ui.Ink,FontSize=12.5};
+            Grid.SetColumn(wenben,1);hang.Children.Add(mark);hang.Children.Add(wenben);rows.Children.Add(hang);
         }
         b.Children.Add(rows);
         var link=new Button{Content="查看完整发布说明 ↗",Foreground=Ui.Accent,Background=Brushes.Transparent,
             HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(2,4),FontSize=12.5};
         AutomationProperties.SetAutomationId(link,"UpdateFullNotes");
         AutomationProperties.SetName(link,"查看完整发布说明");
-        string url=OfficialReleaseUrl(tag);ToolTip.SetTip(link,url);
+        string dizhiLianjie=OfficialReleaseUrl(tag);ToolTip.SetTip(link,dizhiLianjie);
         var feedback=new TextBlock{TextWrapping=TextWrapping.Wrap,FontSize=11,Foreground=Ui.Muted,IsVisible=false};
-        link.Click+=(_,_)=>{try{Ui.OpenUrl(url);}catch(Exception){feedback.Text="无法打开浏览器。发布地址："+url;feedback.IsVisible=true;}};
+        link.Click+=(_,_)=>{try{Ui.OpenUrl(dizhiLianjie);}catch(Exception){feedback.Text="无法打开浏览器。发布地址："+dizhiLianjie;feedback.IsVisible=true;}};
         b.Children.Add(link);b.Children.Add(feedback);
         return new Border{Background=Ui.Subtle,BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(8),Padding=new Thickness(12,10),Child=b};
     }
@@ -124,15 +124,15 @@ internal sealed class UpdateNotesDialog:Window
         Title=title;Icon=Ui.AppIcon;Width=600;SizeToContent=SizeToContent.Height;
         WindowStartupLocation=WindowStartupLocation.CenterOwner;CanResize=false;ShowInTaskbar=false;
         Background=Ui.Panel;Foreground=Ui.Ink;FontFamily=new("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI");
-        var content=new StackPanel{Spacing=10};
-        content.Children.Add(new TextBlock{Text=heading,FontSize=20,FontWeight=FontWeight.SemiBold,
+        var neirong=new StackPanel{Spacing=10};
+        neirong.Children.Add(new TextBlock{Text=heading,FontSize=20,FontWeight=FontWeight.SemiBold,
             Foreground=Ui.Ink,TextWrapping=TextWrapping.Wrap});
-        if(completed)content.Children.Add(UpdateReleaseSummary.SummaryCard(body,tag));
-        else content.Children.Add(new TextBlock{Text=body,FontSize=12.5,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap});
+        if(completed)neirong.Children.Add(UpdateReleaseSummary.SummaryCard(body,tag));
+        else neirong.Children.Add(new TextBlock{Text=body,FontSize=12.5,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap});
         var close=new Button{Content="确定",Background=Ui.Accent,Foreground=Brushes.White,Padding=new Thickness(16,7),
             CornerRadius=new CornerRadius(8),FontWeight=FontWeight.SemiBold,IsDefault=true,IsCancel=true};
         AutomationProperties.SetAutomationId(close,"UpdateComplete");close.Click+=(_,_)=>Close();
-        Content=UpdateWindowLayout.Compose(content,UpdateWindowLayout.Actions(close));
+        Content=UpdateWindowLayout.Compose(neirong,UpdateWindowLayout.Actions(close));
     }
     public Task ShowForOwnerAsync(Window owner)
     {

@@ -39,14 +39,14 @@ internal sealed class SchematicWaitWindow : Window
             Text = $"仅本机回环地址 127.0.0.1:{port} · 只在本次点击后的等待期间开放 · 取消或软件关闭后立即停止监听",
             Foreground = Ui.Muted, FontSize = 11.5, TextWrapping = TextWrapping.Wrap
         });
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var caozuoJi = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var cancel = new Button
         {
             Content = "取消等待", Padding = new Thickness(18, 8), CornerRadius = new CornerRadius(8)
         };
         cancel.Click += (_, _) => Close(false);
-        actions.Children.Add(cancel);
-        stack.Children.Add(actions);
+        caozuoJi.Children.Add(cancel);
+        stack.Children.Add(caozuoJi);
         Content = stack;
     }
 

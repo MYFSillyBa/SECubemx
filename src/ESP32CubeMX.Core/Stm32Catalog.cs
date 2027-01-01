@@ -55,24 +55,24 @@ public static class Stm32Catalog
     public static IReadOnlyList<Stm32PinFunction> Functions(Stm32Mcu mcu,Stm32PinInfo pin)
     {
         if(!pin.IsIo)return [];
-        var list=new List<Stm32PinFunction>{new("GPIO_Input",false,0),new("GPIO_Output",false,0),new("GPIO_OpenDrain",false,0),new("GPIO_Interrupt",false,0)};
-        foreach(var signal in pin.Signals)
+        var liebiao=new List<Stm32PinFunction>{new("GPIO_Input",false,0),new("GPIO_Output",false,0),new("GPIO_OpenDrain",false,0),new("GPIO_Interrupt",false,0)};
+        foreach(var xinhao in pin.Signals)
         {
             // A few pads have the same signal twice through different aliases; keep one entry per function name.
-            if(list.Any(f=>f.Name==signal.Name))continue;
-            bool analog=signal.Name.StartsWith("ADC1_",StringComparison.Ordinal);
-            list.Add(new(signal.Name,analog,signal.Af));
+            if(liebiao.Any(f=>f.Name==xinhao.Name))continue;
+            bool analog=xinhao.Name.StartsWith("ADC1_",StringComparison.Ordinal);
+            liebiao.Add(new(xinhao.Name,analog,xinhao.Af));
         }
-        return list;
+        return liebiao;
     }
     public static bool IsAllowed(Stm32Mcu mcu,Stm32PinInfo pin,string function)=>Functions(mcu,pin).Any(f=>f.Name==function);
     public static int AlternateFunction(Stm32Mcu mcu,Stm32PinInfo pin,string function)=>pin.Signals.FirstOrDefault(s=>s.Name==function)?.Af??0;
 
     private static IReadOnlyDictionary<string,Stm32Mcu> Read()
     {
-        using var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("ESP32CubeMX.Core.Database.stm32f407vg.json")
+        using var shujuliu=Assembly.GetExecutingAssembly().GetManifestResourceStream("ESP32CubeMX.Core.Database.stm32f407vg.json")
             ?? throw new InvalidDataException("找不到 STM32 芯片数据库 stm32f407vg.json。");
-        var mcu=JsonSerializer.Deserialize<Stm32Mcu>(stream,ProjectStore.Json)
+        var mcu=JsonSerializer.Deserialize<Stm32Mcu>(shujuliu,ProjectStore.Json)
             ?? throw new InvalidDataException("STM32 芯片数据库为空。");
         return new Dictionary<string,Stm32Mcu>(StringComparer.OrdinalIgnoreCase){[mcu.Id]=mcu};
     }

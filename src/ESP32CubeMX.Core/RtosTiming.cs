@@ -13,37 +13,37 @@ public static class RtosTiming
     public static IEnumerable<Diagnostic> Validate(ProjectConfig project)
     {
         int tickHz=project.Kconfig.TryGetValue("CONFIG_FREERTOS_HZ",out string? hz)&&int.TryParse(hz,out int n)&&n>0?n:100;
-        foreach(var task in project.Tasks)
+        foreach(var renwu in project.Tasks)
         {
-            if(task.PeriodMs<0||task.DeadlineMs<0||task.WorstExecutionUs<0||task.BlockingUs<0||task.ReleaseJitterUs<0||task.PeriodMs>3600000||task.DeadlineMs>3600000)
-                yield return new("错误",$"任务 {task.Name} 的时序参数超出范围。","RTOS 时序");
-            if(task.PeriodMs==0&&(task.DeadlineMs>0||task.WorstExecutionUs>0))yield return new("错误",$"任务 {task.Name} 配置时序时需要执行周期。","RTOS 时序");
-            if(task.PeriodMs>0&&(long)task.PeriodMs*tickHz%1000!=0)
-                yield return new("警告",$"任务 {task.Name} 周期与 {tickHz} Hz RTOS tick 不整除，实际定时向上取整，请检查截止时间及 SDK tick 配置。","RTOS 时序");
+            if(renwu.PeriodMs<0||renwu.DeadlineMs<0||renwu.WorstExecutionUs<0||renwu.BlockingUs<0||renwu.ReleaseJitterUs<0||renwu.PeriodMs>3600000||renwu.DeadlineMs>3600000)
+                yield return new("错误",$"任务 {renwu.Name} 的时序参数超出范围。","RTOS 时序");
+            if(renwu.PeriodMs==0&&(renwu.DeadlineMs>0||renwu.WorstExecutionUs>0))yield return new("错误",$"任务 {renwu.Name} 配置时序时需要执行周期。","RTOS 时序");
+            if(renwu.PeriodMs>0&&(long)renwu.PeriodMs*tickHz%1000!=0)
+                yield return new("警告",$"任务 {renwu.Name} 周期与 {tickHz} Hz RTOS tick 不整除，实际定时向上取整，请检查截止时间及 SDK tick 配置。","RTOS 时序");
         }
         if(project.Verification.InterruptBudgetUs<0)yield return new("错误","中断干扰预算不能为负数。","RTOS 时序");
     }
 
     public static IReadOnlyList<TaskTimingResult> Analyze(ProjectConfig project)
     {
-        var tasks=project.Tasks.Where(t=>t.PeriodMs>0).ToArray();
+        var renwuJi=project.Tasks.Where(t=>t.PeriodMs>0).ToArray();
         int cores=ChipCatalog.Get(project.Target).CoreCount;
-        var results=new List<TaskTimingResult>();
-        foreach(var task in tasks)
+        var jieguoJi=new List<TaskTimingResult>();
+        foreach(var renwu in renwuJi)
         {
-            long period=(long)task.PeriodMs*1000,deadline=(long)(task.DeadlineMs>0?task.DeadlineMs:task.PeriodMs)*1000;
-            long execution=task.WorstExecutionUs;
-            int core=cores==1?0:task.Core;
-            double utilization=(double)execution/period;
-            var conflicts=tasks.Where(t=>!ReferenceEquals(t,task)&&(cores==1||t.Core<0||t.Core==core)&&t.Priority>=task.Priority).ToArray();
-            bool unmodeled=project.Tasks.Any(t=>!ReferenceEquals(t,task)&&t.PeriodMs<=0&&t.Priority>=task.Priority&&(cores==1||t.Core<0||t.Core==core));
-            bool unknown=execution<=0||core<0||deadline>period||unmodeled||conflicts.Any(t=>t.WorstExecutionUs<=0||cores>1&&t.Core<0);
+            long zhouqi=(long)renwu.PeriodMs*1000,deadline=(long)(renwu.DeadlineMs>0?renwu.DeadlineMs:renwu.PeriodMs)*1000;
+            long execution=renwu.WorstExecutionUs;
+            int core=cores==1?0:renwu.Core;
+            double utilization=(double)execution/zhouqi;
+            var conflicts=renwuJi.Where(t=>!ReferenceEquals(t,renwu)&&(cores==1||t.Core<0||t.Core==core)&&t.Priority>=renwu.Priority).ToArray();
+            bool unmodeled=project.Tasks.Any(t=>!ReferenceEquals(t,renwu)&&t.PeriodMs<=0&&t.Priority>=renwu.Priority&&(cores==1||t.Core<0||t.Core==core));
+            bool unknown=execution<=0||core<0||deadline>zhouqi||unmodeled||conflicts.Any(t=>t.WorstExecutionUs<=0||cores>1&&t.Core<0);
             if(unknown)
             {
-                results.Add(new(task.Name,core,period,deadline,execution,null,utilization,"待测","需确认 WCET、固定核亲和性、同核干扰任务及不大于周期的截止时间。"));continue;
+                jieguoJi.Add(new(renwu.Name,core,zhouqi,deadline,execution,null,utilization,"待测","需确认 WCET、固定核亲和性、同核干扰任务及不大于周期的截止时间。"));continue;
             }
-            long baseline=execution+task.BlockingUs+project.Verification.InterruptBudgetUs;
-            long response=baseline;
+            long baseline=execution+renwu.BlockingUs+project.Verification.InterruptBudgetUs;
+            long xiangying=baseline;
             bool stable=false;
             for(int i=0;i<100;i++)
             {
@@ -51,48 +51,48 @@ public static class RtosTiming
                 foreach(var other in conflicts)
                 {
                     long interval=(long)other.PeriodMs*1000;
-                    long occurrences=(response+other.ReleaseJitterUs+interval-1)/interval;
+                    long occurrences=(xiangying+other.ReleaseJitterUs+interval-1)/interval;
                     if(occurrences>1000000){next=deadline+1;break;}
                     next+=occurrences*other.WorstExecutionUs;
-                    if(next>deadline+period){break;}
+                    if(next>deadline+zhouqi){break;}
                 }
-                if(next==response){stable=true;break;}
-                response=next;
-                if(response>deadline)break;
+                if(next==xiangying){stable=true;break;}
+                xiangying=next;
+                if(xiangying>deadline)break;
             }
-            bool feasible=stable&&response<=deadline;
-            results.Add(new(task.Name,core,period,deadline,execution,response,utilization,feasible?"估算可调度":"可能超期",
+            bool feasible=stable&&xiangying<=deadline;
+            jieguoJi.Add(new(renwu.Name,core,zhouqi,deadline,execution,xiangying,utilization,feasible?"估算可调度":"可能超期",
                 "固定优先级、周期性任务模型，同优先级按最坏干扰估计；阻塞和中断预算由用户提供。"));
         }
-        return results;
+        return jieguoJi;
     }
 
     public static TraceFileResult ReadTrace(string path)
     {
         var rows=new List<TraceMeasurement>();
-        using var stream=File.OpenRead(path);
-        string hash=Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
-        stream.Position=0;
-        using var reader=new StreamReader(stream);
-        string? header=reader.ReadLine();
-        if(header?.Trim()!="Task,Count,MaxExecutionUs,MaxResponseUs,MaxJitterUs,DeadlineMisses,StackWatermark")
+        using var shujuliu=File.OpenRead(path);
+        string haxi=Convert.ToHexString(SHA256.HashData(shujuliu)).ToLowerInvariant();
+        shujuliu.Position=0;
+        using var duquqi=new StreamReader(shujuliu);
+        string? toubu=duquqi.ReadLine();
+        if(toubu?.Trim()!="Task,Count,MaxExecutionUs,MaxResponseUs,MaxJitterUs,DeadlineMisses,StackWatermark")
             throw new InvalidDataException("时序 CSV 列应为 Task,Count,MaxExecutionUs,MaxResponseUs,MaxJitterUs,DeadlineMisses,StackWatermark。");
         int lineNumber=1;
-        while(reader.ReadLine() is string line)
+        while(duquqi.ReadLine() is string hangWenben)
         {
             lineNumber++;
-            if(string.IsNullOrWhiteSpace(line))continue;
-            string[] fields=line.Split(',',StringSplitOptions.TrimEntries);
+            if(string.IsNullOrWhiteSpace(hangWenben))continue;
+            string[] fields=hangWenben.Split(',',StringSplitOptions.TrimEntries);
             long[] counts=new long[5];
-            bool valid=fields.Length==7&&fields[0].Length>0;
-            for(int i=0;valid&&i<counts.Length;i++)
-                valid=long.TryParse(fields[i+1],NumberStyles.Integer,CultureInfo.InvariantCulture,out counts[i])&&counts[i]>=0;
-            if(!valid||!uint.TryParse(fields[6],NumberStyles.Integer,CultureInfo.InvariantCulture,out uint watermark))
+            bool youxiao=fields.Length==7&&fields[0].Length>0;
+            for(int i=0;youxiao&&i<counts.Length;i++)
+                youxiao=long.TryParse(fields[i+1],NumberStyles.Integer,CultureInfo.InvariantCulture,out counts[i])&&counts[i]>=0;
+            if(!youxiao||!uint.TryParse(fields[6],NumberStyles.Integer,CultureInfo.InvariantCulture,out uint watermark))
                 throw new InvalidDataException($"时序 CSV 第 {lineNumber} 行无效：需要任务名、五个非负计数和一个 32 位无符号栈水位。");
             rows.Add(new(fields[0],counts[0],counts[1],counts[2],counts[3],counts[4],watermark));
         }
         if(rows.Count==0)throw new InvalidDataException("时序 CSV 没有采样记录。");
-        return new(hash,rows);
+        return new(haxi,rows);
     }
 
     public static (string Header,string Source) Render(ProjectConfig project)

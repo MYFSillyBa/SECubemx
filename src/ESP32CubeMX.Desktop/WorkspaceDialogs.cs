@@ -18,45 +18,45 @@ internal static class WorkspaceDialogs
 
     private static void SetContent(Window dialog,string message,double bodySpacing,double actionSpacing,params Button[] buttons)
     {
-        var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Spacing=actionSpacing};
-        foreach(var button in buttons)actions.Children.Add(button);
+        var caozuoJi=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Spacing=actionSpacing};
+        foreach(var anniu in buttons)caozuoJi.Children.Add(anniu);
         dialog.Content=new StackPanel
         {
             Spacing=bodySpacing,Margin=new Thickness(22),
-            Children={new TextBlock{Text=message,TextWrapping=TextWrapping.Wrap},actions}
+            Children={new TextBlock{Text=message,TextWrapping=TextWrapping.Wrap},caozuoJi}
         };
     }
 
     internal static Task<bool> ConfirmAsync(Window owner,string title,string message,bool espLayout)
     {
-        var dialog=Create(title,espLayout?440:460);
+        var duihuakuang=Create(title,espLayout?440:460);
         var no=new Button{Content="取消"};
-        no.Click+=(_,_)=>dialog.Close(false);
+        no.Click+=(_,_)=>duihuakuang.Close(false);
         var yes=new Button{Content="确认"};
-        yes.Click+=(_,_)=>dialog.Close(true);
-        SetContent(dialog,message,espLayout?20:18,espLayout?10:8,no,yes);
-        return dialog.ShowDialog<bool>(owner);
+        yes.Click+=(_,_)=>duihuakuang.Close(true);
+        SetContent(duihuakuang,message,espLayout?20:18,espLayout?10:8,no,yes);
+        return duihuakuang.ShowDialog<bool>(owner);
     }
 
     internal static Task<Stm32SaveChoice> AskStm32SaveAsync(Window owner)
     {
-        var dialog=Create("STM32 工程尚未保存",500);
+        var duihuakuang=Create("STM32 工程尚未保存",500);
         var save=new Button{Content="保存"};
-        save.Click+=(_,_)=>dialog.Close(Stm32SaveChoice.Save);
+        save.Click+=(_,_)=>duihuakuang.Close(Stm32SaveChoice.Save);
         var discard=new Button{Content="不保存"};
-        discard.Click+=(_,_)=>dialog.Close(Stm32SaveChoice.Discard);
+        discard.Click+=(_,_)=>duihuakuang.Close(Stm32SaveChoice.Discard);
         var cancel=new Button{Content="取消"};
-        cancel.Click+=(_,_)=>dialog.Close(Stm32SaveChoice.Cancel);
-        SetContent(dialog,"是否保存 STM32 工程？",18,8,cancel,discard,save);
-        return dialog.ShowDialog<Stm32SaveChoice>(owner);
+        cancel.Click+=(_,_)=>duihuakuang.Close(Stm32SaveChoice.Cancel);
+        SetContent(duihuakuang,"是否保存 STM32 工程？",18,8,cancel,discard,save);
+        return duihuakuang.ShowDialog<Stm32SaveChoice>(owner);
     }
 
     internal static Task MessageAsync(Window owner,string title,string message)
     {
-        var dialog=Create(title,560);
+        var duihuakuang=Create(title,560);
         var ok=new Button{Content="确定"};
-        ok.Click+=(_,_)=>dialog.Close();
-        SetContent(dialog,message,18,0,ok);
-        return dialog.ShowDialog(owner);
+        ok.Click+=(_,_)=>duihuakuang.Close();
+        SetContent(duihuakuang,message,18,0,ok);
+        return duihuakuang.ShowDialog(owner);
     }
 }

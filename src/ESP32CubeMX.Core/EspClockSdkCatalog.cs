@@ -36,14 +36,14 @@ public static class EspClockSdkCatalog
     {
         if(root.Length==0)return "";
         try{
-            string path=segments.Aggregate(root,Path.Combine);
-            var f=new FileInfo(path);
+            string lujing=segments.Aggregate(root,Path.Combine);
+            var f=new FileInfo(lujing);
             if(!f.Exists||f.Length>1_000_000)return "";
             long stamp=f.LastWriteTimeUtc.Ticks,len=f.Length;
-            if(Cache.TryGetValue(path,out var entry)&&entry.stamp==stamp&&entry.bytes==len)return entry.body;
-            string body=File.ReadAllText(path);
+            if(Cache.TryGetValue(lujing,out var tiaomu)&&tiaomu.stamp==stamp&&tiaomu.bytes==len)return tiaomu.body;
+            string body=File.ReadAllText(lujing);
             if(Cache.Count>300)Cache.Clear();
-            Cache[path]=(stamp,len,body);return body;
+            Cache[lujing]=(stamp,len,body);return body;
         }
         catch(IOException){return "";}catch(UnauthorizedAccessException){return "";}catch(ArgumentException){return "";}
     }
@@ -71,13 +71,13 @@ public static class EspClockSdkCatalog
         var specs=new List<Spec>();
         bool pio=p.Framework==ProjectFrameworks.PlatformIO;
         if(!pio&&p.Framework!=ProjectFrameworks.EspIdf)return specs;
-        string root=pio?"":p.SdkPath?.Trim()??"", t=p.Target;
-        string? version=pio?ProjectFrameworks.PlatformIoIdfVersion:root.Length!=0?SdkRunner.ReadVersion(root):t=="esp32s31"?"v6.1.1":"v5.5.4";
-        if(!IdfVersionSupport.IsSupported(version)||!IdfVersionSupport.SupportsTarget(version,t))return specs;
-        bool live=root.Length!=0;
-        string rtc=Read(root,"components","esp_hw_support","port",t,"Kconfig.rtc");
-        string selected=ClockTreeCatalog.SelectedRtc(p);
-        string src=selected==ClockTreeCatalog.Automatic?"RTC_CLK_SRC_INT_RC":selected.Replace("CONFIG_","",StringComparison.Ordinal);
+        string gen=pio?"":p.SdkPath?.Trim()??"", t=p.Target;
+        string? banben=pio?ProjectFrameworks.PlatformIoIdfVersion:gen.Length!=0?SdkRunner.ReadVersion(gen):t=="esp32s31"?"v6.1.1":"v5.5.4";
+        if(!IdfVersionSupport.IsSupported(banben)||!IdfVersionSupport.SupportsTarget(banben,t))return specs;
+        bool live=gen.Length!=0;
+        string rtc=Read(gen,"components","esp_hw_support","port",t,"Kconfig.rtc");
+        string yiXuanxiang=ClockTreeCatalog.SelectedRtc(p);
+        string src=yiXuanxiang==ClockTreeCatalog.Automatic?"RTC_CLK_SRC_INT_RC":yiXuanxiang.Replace("CONFIG_","",StringComparison.Ordinal);
         bool internalRc=src=="RTC_CLK_SRC_INT_RC";
         string cal=Block(rtc,"config","RTC_CLK_CAL_CYCLES");
         bool MatchCondition(string condition)=>condition.Split("||",StringSplitOptions.TrimEntries).Contains(src);
@@ -91,9 +91,9 @@ public static class EspClockSdkCatalog
         if(src=="RTC_CLK_SRC_EXT_CRYS"&&(t=="esp32"||t=="esp32s2")&&(!live||Block(rtc,"config","RTC_XTAL_CAL_RETRY").Length>0))
             specs.Add(new(Retry,"RTC","32 kHz 晶振校准重试","次",0,int.MaxValue,t=="esp32"?1:3,null,"按外晶振实测选择；重试过多会延长启动。"));
 
-        string ff=Read(root,"components","spi_flash",t,"Kconfig.flash_freq");
+        string ff=Read(gen,"components","spi_flash",t,"Kconfig.flash_freq");
         bool oldLayout=live&&ff.Length==0;
-        if(oldLayout)ff=Read(root,"components","esptool_py","Kconfig.projbuild");
+        if(oldLayout)ff=Read(gen,"components","esptool_py","Kconfig.projbuild");
         string flashBlock=Block(ff,"choice","ESPTOOLPY_FLASHFREQ");
         int[] flash=FlashSnapshot(t);
         if(live)flash=flash.Intersect(Members(flashBlock,"ESPTOOLPY_FLASHFREQ")).ToArray();
@@ -101,7 +101,7 @@ public static class EspClockSdkCatalog
             flash=flash.Where(n=>n!=120).ToArray();
         if(t=="esp32p4"){
             bool exp=live?Block(flashBlock,"config","ESPTOOLPY_FLASHFREQ_120M").Contains("depends on IDF_EXPERIMENTAL_FEATURES"):
-                !IdfVersionSupport.TryParse(version,out var v)||v.Major<6;
+                !IdfVersionSupport.TryParse(banben,out var v)||v.Major<6;
             flash=flash.Where(n=>n<80||!RevisionZero(p)&&(n!=120||!exp||Bool(p,"IDF_EXPERIMENTAL_FEATURES"))).ToArray();
         }
         if(t=="esp32"&&p.EnablePsram)flash=flash.Where(n=>n>=40).ToArray();
@@ -111,7 +111,7 @@ public static class EspClockSdkCatalog
                 "选择芯片与板上 Flash 共同支持的频率；这是运行时钟，不等同于镜像头的启动频率。"));
 
         if(!p.EnablePsram)return specs;
-        string ramBlock=Block(Read(root,"components","esp_psram",t,"Kconfig.spiram"),"choice","SPIRAM_SPEED");
+        string ramBlock=Block(Read(gen,"components","esp_psram",t,"Kconfig.spiram"),"choice","SPIRAM_SPEED");
         int[] ram=RamSnapshot(t);
         if(live)ram=ram.Intersect(Members(ramBlock,"SPIRAM_SPEED")).ToArray();
         if(t=="esp32"&&(Selected(p,Flash)??flashDefault)!=80)ram=ram.Where(n=>n!=80).ToArray();
@@ -134,13 +134,13 @@ public static class EspClockSdkCatalog
     {
         var live=Specs(p).Select(s=>s.Id).ToHashSet(StringComparer.Ordinal);
         var rows=new List<EspClockSdkField>();
-        foreach(string id in Ids.Where(id=>!live.Contains(id))){
-            var entries=p.Kconfig.Where(k=>Matches(id,k.Key)&&(!IsChoice(id)||k.Value!="n")).ToArray();
-            if(entries.Length==0)continue;
-            string label=id switch{Flash=>"Flash 总线频率",Ram=>"PSRAM 总线频率",Retry=>"32 kHz 晶振校准重试",_=>"慢时钟校准周期"};
-            string val=IsChoice(id)&&entries.Length==1&&entries[0].Value=="y"?entries[0].Key[(id.Length+1)..^1]:
-                string.Join("；",entries.Select(k=>IsChoice(id)?k.Key+"="+k.Value:k.Value));
-            rows.Add(new(id,"待恢复",label,val,"当前芯片或启用条件下无效；清空恢复 SDK 默认，不影响其他配置。",IsChoice(id)?"MHz":id==Retry?"次":"周期"));
+        foreach(string biaoshi in Ids.Where(id=>!live.Contains(id))){
+            var tiaomuJi=p.Kconfig.Where(k=>Matches(biaoshi,k.Key)&&(!IsChoice(biaoshi)||k.Value!="n")).ToArray();
+            if(tiaomuJi.Length==0)continue;
+            string biaoqian=biaoshi switch{Flash=>"Flash 总线频率",Ram=>"PSRAM 总线频率",Retry=>"32 kHz 晶振校准重试",_=>"慢时钟校准周期"};
+            string val=IsChoice(biaoshi)&&tiaomuJi.Length==1&&tiaomuJi[0].Value=="y"?tiaomuJi[0].Key[(biaoshi.Length+1)..^1]:
+                string.Join("；",tiaomuJi.Select(k=>IsChoice(biaoshi)?k.Key+"="+k.Value:k.Value));
+            rows.Add(new(biaoshi,"待恢复",biaoqian,val,"当前芯片或启用条件下无效；清空恢复 SDK 默认，不影响其他配置。",IsChoice(biaoshi)?"MHz":biaoshi==Retry?"次":"周期"));
         }
         return rows;
     }
@@ -175,18 +175,18 @@ public static class EspClockSdkCatalog
     {
         if(!p.Kconfig.Any(k=>Ids.Any(id=>Matches(id,k.Key))))yield break;
         var specs=Specs(p);
-        foreach(string id in Ids){
-            var all=p.Kconfig.Where(k=>Matches(id,k.Key)).ToArray();
+        foreach(string biaoshi in Ids){
+            var all=p.Kconfig.Where(k=>Matches(biaoshi,k.Key)).ToArray();
             if(all.Length==0)continue;
-            var s=specs.FirstOrDefault(x=>x.Id==id);
-            if(IsChoice(id)){
-                if(all.Any(k=>k.Value is not ("y" or "n")))yield return $"{id} 选项只能为 y 或 n。";
-                var active=all.Where(k=>k.Value=="y").ToArray();
-                if(active.Length>1){yield return $"{id} 不能同时指定多个时钟频率。";continue;}
-                if(active.Length==0)continue;
-                if(s==null||Selected(p,id) is not int n||!s.Accepts(n))yield return $"{active[0].Key} 不适用于当前芯片、SDK、总线模式或启用条件。";
+            var s=specs.FirstOrDefault(x=>x.Id==biaoshi);
+            if(IsChoice(biaoshi)){
+                if(all.Any(k=>k.Value is not ("y" or "n")))yield return $"{biaoshi} 选项只能为 y 或 n。";
+                var huodongXiang=all.Where(k=>k.Value=="y").ToArray();
+                if(huodongXiang.Length>1){yield return $"{biaoshi} 不能同时指定多个时钟频率。";continue;}
+                if(huodongXiang.Length==0)continue;
+                if(s==null||Selected(p,biaoshi) is not int n||!s.Accepts(n))yield return $"{huodongXiang[0].Key} 不适用于当前芯片、SDK、总线模式或启用条件。";
             }else if(s==null||!int.TryParse(all[0].Value,NumberStyles.None,CultureInfo.InvariantCulture,out int n)||!s.Accepts(n))
-                yield return $"{id} 的值或启用条件无效。"+s?.Hint;
+                yield return $"{biaoshi} 的值或启用条件无效。"+s?.Hint;
         }
         if(p.EnablePsram&&p.Target is "esp32c5" or "esp32c61")
         {
@@ -199,9 +199,9 @@ public static class EspClockSdkCatalog
         if(p.EnablePsram&&p.Target=="esp32s3"){
             int f=Selected(p,Flash)??80,r=Selected(p,Ram)??40;
             bool f8=OctFlash(p),r8=OctRam(p);
-            bool valid=f8&&!r8?(f<120&&r<120):
+            bool youxiao=f8&&!r8?(f<120&&r<120):
                 r8?(f==120)==(r==120):!(f==80&&r==120||f==120&&r==80);
-            if(!valid)yield return $"ESP32-S3 的 F{(f8?8:4)}R{(r8?8:4)} 板型不支持 Flash {f} MHz / PSRAM {r} MHz 组合；请一起调整两侧频率。";
+            if(!youxiao)yield return $"ESP32-S3 的 F{(f8?8:4)}R{(r8?8:4)} 板型不支持 Flash {f} MHz / PSRAM {r} MHz 组合；请一起调整两侧频率。";
         }
     }
 }

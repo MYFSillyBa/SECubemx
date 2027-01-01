@@ -58,12 +58,12 @@ public sealed class Stm32Hal2Pinout
     /// For alias bonds, maintain each actual pad name/position. No HAL1 mode or default AF is inferred.</summary>
     public IReadOnlyList<Stm32OfficialPin> ToOfficialPins()
     {
-        var result=new List<Stm32OfficialPin>();
+        var jieguo=new List<Stm32OfficialPin>();
         foreach(var p in Positions)
         {
             if(p.Bonds.Count==0)
             {
-                result.Add(new("NC",p.Position,"NC",[],"HAL2_READ_ONLY"));
+                jieguo.Add(new("NC",p.Position,"NC",[],"HAL2_READ_ONLY"));
                 continue;
             }
             foreach(var b in p.Bonds)
@@ -72,10 +72,10 @@ public sealed class Stm32Hal2Pinout
                 var routes=byPad[pad.Name].Select(s=>new Stm32OfficialSignal(s.Name,s.FunctionType=="user_gpio"?"Input,Output":"",s.Alternate)).Distinct().ToArray();
                 // Signal modes other than plain GPIO must NOT be borrowed from legacy family XML.
                 // Variant is an explicit read-only marker; the HAL2 workspace itself is also read-only.
-                result.Add(new(pad.Name,p.Position,pad.IsGpio?"I/O":pad.PinType=="I/O"?"FIXED I/O":pad.PinType, routes,"HAL2_READ_ONLY"));
+                jieguo.Add(new(pad.Name,p.Position,pad.IsGpio?"I/O":pad.PinType=="I/O"?"FIXED I/O":pad.PinType, routes,"HAL2_READ_ONLY"));
             }
         }
-        return result;
+        return jieguo;
     }
 
     /// <summary>Checks package-level route identity and conflict, not a full HAL2 configuration.
@@ -83,27 +83,27 @@ public sealed class Stm32Hal2Pinout
     /// for edits here. No mode requirements, power domains, ownership or code generation assumed.</summary>
     public IReadOnlyList<string> ValidatePhysicalRoutes(IEnumerable<Stm32Hal2Route> routes)
     {
-        var errors=new List<string>();var usedPositions=new HashSet<string>(StringComparer.Ordinal);
+        var cuowuJi=new List<string>();var usedPositions=new HashSet<string>(StringComparer.Ordinal);
         var usedPads=new HashSet<string>(StringComparer.Ordinal);
         var usedSignals=new HashSet<string>(StringComparer.Ordinal);
         foreach(var r in routes)
         {
             if(!byPosition.TryGetValue(r.Position,out var p)||!p.Bonds.Any(b=>b.DiePad==r.DiePad))
-            {errors.Add($"Unbonded or wrong package position: {r.Position}/{r.DiePad}");continue;}
+            {cuowuJi.Add($"Unbonded or wrong package position: {r.Position}/{r.DiePad}");continue;}
             if(!usedPositions.Add(r.Position)||!usedPads.Add(r.DiePad))
-            {errors.Add($"Duplicate physical route: {r.Position}/{r.DiePad}");continue;}
+            {cuowuJi.Add($"Duplicate physical route: {r.Position}/{r.DiePad}");continue;}
             if(p.Bonds.Count!=1||p.Bonds[0].HasSharing||bondsByPad[r.DiePad].Count()!=1||!DiePads[r.DiePad].IsGpio)
-            {errors.Add($"Ambiguous, shared or non-GPIO pad requires additional HAL2 constraints: {r.DiePad}");continue;}
-            var matches=byPad[r.DiePad].Where(s=>s.Name==r.Signal&&s.Alternate==r.Alternate).ToArray();
-            if(matches.Length!=1)
-            {errors.Add($"No unique exact signal/AF on {r.Position}/{r.DiePad}: {r.Signal}");continue;}
-            var s=matches[0];
+            {cuowuJi.Add($"Ambiguous, shared or non-GPIO pad requires additional HAL2 constraints: {r.DiePad}");continue;}
+            var pipeiJieguoJi=byPad[r.DiePad].Where(s=>s.Name==r.Signal&&s.Alternate==r.Alternate).ToArray();
+            if(pipeiJieguoJi.Length!=1)
+            {cuowuJi.Add($"No unique exact signal/AF on {r.Position}/{r.DiePad}: {r.Signal}");continue;}
+            var s=pipeiJieguoJi[0];
             if((s.FunctionType!="user_gpio"||r.Alternate is not null)&&(s.FunctionType!="alternate"||s.Alternate is null||s.Alternate is <0 or >15))
-            {errors.Add($"Unsupported or non-exclusive pin function: {r.Signal}");continue;}
+            {cuowuJi.Add($"Unsupported or non-exclusive pin function: {r.Signal}");continue;}
             if(s.FunctionType=="alternate"&&!usedSignals.Add(s.Name))
-                errors.Add($"Duplicate peripheral signal (sharing not inferred): {s.Name}");
+                cuowuJi.Add($"Duplicate peripheral signal (sharing not inferred): {s.Name}");
         }
-        return errors;
+        return cuowuJi;
     }
 }
 
@@ -167,9 +167,9 @@ public static partial class Stm32Hal2Metadata
     private static JsonElement Optional(JsonElement obj,string key)=>obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(key,out var v)?v:default;
     private static string Text(JsonElement obj,string key)
     {
-        var v=Require(obj,key,JsonValueKind.String);var text=v.GetString()??"";
-        if(text.Length==0)throw new InvalidDataException("Empty HAL2 "+key);
-        return text;
+        var v=Require(obj,key,JsonValueKind.String);var wenben=v.GetString()??"";
+        if(wenben.Length==0)throw new InvalidDataException("Empty HAL2 "+key);
+        return wenben;
     }
     private static string Str(JsonElement obj,string key)
     {
@@ -190,24 +190,24 @@ public static partial class Stm32Hal2Metadata
         Items(obj,key,required).Select(x=>x.ValueKind==JsonValueKind.String?x.GetString()??"":throw new InvalidDataException("Non-string HAL2 "+key)).ToArray();
     private static string Schema(JsonElement root)
     {
-        string version=Text(root,"schema_version");
-        if(!version.StartsWith("1.",StringComparison.Ordinal))throw new NotSupportedException("Unsupported HAL2 descriptor schema: "+version);
-        return version;
+        string banben=Text(root,"schema_version");
+        if(!banben.StartsWith("1.",StringComparison.Ordinal))throw new NotSupportedException("Unsupported HAL2 descriptor schema: "+banben);
+        return banben;
     }
     private static void Distinct(IEnumerable<string> keys,string kind)
     {
         var seen=new HashSet<string>(StringComparer.Ordinal);
-        foreach(string key in keys)if(key.Length==0||!seen.Add(key))throw new InvalidDataException($"Empty or duplicate HAL2 {kind}: {key}");
+        foreach(string jian in keys)if(jian.Length==0||!seen.Add(jian))throw new InvalidDataException($"Empty or duplicate HAL2 {kind}: {jian}");
     }
 
     public static Stm32Hal2Pinout LoadPinout(string path)
-    {using var stream=File.OpenRead(path);using var document=JsonDocument.Parse(stream);return ReadPinout(document.RootElement);}
+    {using var shujuliu=File.OpenRead(path);using var wendang=JsonDocument.Parse(shujuliu);return ReadPinout(wendang.RootElement);}
     public static Stm32Hal2Peripherals LoadPeripherals(string path)
-    {using var stream=File.OpenRead(path);using var document=JsonDocument.Parse(stream);return ReadPeripherals(document.RootElement);}
+    {using var shujuliu=File.OpenRead(path);using var wendang=JsonDocument.Parse(shujuliu);return ReadPeripherals(wendang.RootElement);}
 
     public static Stm32Hal2Pinout ReadPinout(JsonElement root)
     {
-        var schema=Schema(root);var c=Require(root,"characteristics",JsonValueKind.Object);
+        var jiegouMoshi=Schema(root);var c=Require(root,"characteristics",JsonValueKind.Object);
         var positions=Strings(root,"package_pins",true);Distinct(positions,"package position");
         var properties=Require(root,"die_pads",JsonValueKind.Object).EnumerateObject().ToArray();
         Distinct(properties.Select(p=>p.Name),"die pad");
@@ -218,40 +218,40 @@ public static partial class Stm32Hal2Metadata
         foreach(var b in bonds)
             if(!pads.ContainsKey(b.DiePad)||!packageSet.Contains(b.Position))throw new InvalidDataException($"Unknown die pad or position in bond {b.DiePad}/{b.Position}");
         Distinct(bonds.Select(b=>b.DiePad+"\u001f"+b.Position),"bond identity");
-        var signals=new List<Stm32Hal2Signal>();
-        foreach(var element in Items(root,"signals",true))
+        var xinhaoJi=new List<Stm32Hal2Signal>();
+        foreach(var yuansu in Items(root,"signals",true))
         {
-            string pad=Text(element,"die_pad");
+            string pad=Text(yuansu,"die_pad");
             if(!pads.ContainsKey(pad))throw new InvalidDataException("Signal references unknown die pad: "+pad);
-            var f=Require(element,"function",JsonValueKind.Object);
-            string kind=Text(f,"type"),id=Str(f,"id");
-            var match=Regex.Match(id,@"^AF(\d+)$",RegexOptions.CultureInvariant);
-            int? alternate=kind=="alternate"&&match.Success&&int.TryParse(match.Groups[1].Value,NumberStyles.None,CultureInfo.InvariantCulture,out int af)?af:null;
-            signals.Add(new(Text(element,"name"),Text(element,"instance"),pad,kind,id,alternate,element.Clone()));
+            var f=Require(yuansu,"function",JsonValueKind.Object);
+            string leibie=Text(f,"type"),biaoshi=Str(f,"id");
+            var pipeiJieguo=Regex.Match(biaoshi,@"^AF(\d+)$",RegexOptions.CultureInvariant);
+            int? alternate=leibie=="alternate"&&pipeiJieguo.Success&&int.TryParse(pipeiJieguo.Groups[1].Value,NumberStyles.None,CultureInfo.InvariantCulture,out int af)?af:null;
+            xinhaoJi.Add(new(Text(yuansu,"name"),Text(yuansu,"instance"),pad,leibie,biaoshi,alternate,yuansu.Clone()));
         }
-        return new(schema,Str(root,"version"),Text(c,"package_name"),Text(c,"package_type"),Text(c,"die_name"),Number(c,"NbIOs"),
-            pads,signals.ToArray(),bonds,positions);
+        return new(jiegouMoshi,Str(root,"version"),Text(c,"package_name"),Text(c,"package_type"),Text(c,"die_name"),Number(c,"NbIOs"),
+            pads,xinhaoJi.ToArray(),bonds,positions);
     }
 
     public static Stm32Hal2Peripherals ReadPeripherals(JsonElement root)
     {
-        var schema=Schema(root);
+        var jiegouMoshi=Schema(root);
         var all=new List<Stm32Hal2Peripheral>();
         foreach(var p in Items(root,"peripherals",true))
         {
             var protocols=Items(p,"protocols").Select(q=>new Stm32Hal2Protocol(Text(q,"type"),Str(q,"version"),
                 Strings(q,"modes"),Items(q,"signals").Select(s=>new Stm32Hal2ProtocolSignal(Text(s,"signal"),Str(s,"type"))).ToArray(),
                 Keep(q,"indexed_signals"),q.Clone())).ToArray();
-            var pins=Items(p,"pinout_signals").Select(s=>new Stm32Hal2ProtocolSignal(Text(s,"name"),Str(s,"id"))).ToArray();
-            string name=Text(p,"name");
+            var yinjiaoJi=Items(p,"pinout_signals").Select(s=>new Stm32Hal2ProtocolSignal(Text(s,"name"),Str(s,"id"))).ToArray();
+            string mingcheng=Text(p,"name");
             var connections=Items(p,"interconnect").Select(c=>new Stm32Hal2Connection(Text(c,"type"),Str(c,"id"),
-                name,Str(c,"resource_id"),Str(c,"ip_signal"),Str(c,"direction"),Str(c,"source"),Strings(c,"source_destination"),Str(c,"instance"))).ToArray();
+                mingcheng,Str(c,"resource_id"),Str(c,"ip_signal"),Str(c,"direction"),Str(c,"source"),Strings(c,"source_destination"),Str(c,"instance"))).ToArray();
             // 1.8.0 descriptor (G5/H7P) does not have an id; name alone is declared.
-            all.Add(new(name,Str(p,"id"),Text(p,"peripheralType"),Text(p,"entityType"),Str(p,"peripheralVersionNum"),
+            all.Add(new(mingcheng,Str(p,"id"),Text(p,"peripheralType"),Text(p,"entityType"),Str(p,"peripheralVersionNum"),
                 Str(p,"configurationName"),Str(p,"digitalName"),Str(p,"parent"),Strings(p,"children"),
-                pins,protocols,connections,Keep(p,"features"),Keep(p,"resources"),p.Clone()));
+                yinjiaoJi,protocols,connections,Keep(p,"features"),Keep(p,"resources"),p.Clone()));
         }
         Distinct(all.Select(x=>x.Name),"peripheral name");
-        return new(schema,Str(root,"version"),all.ToArray(),Keep(root,"analogInterconnections"));
+        return new(jiegouMoshi,Str(root,"version"),all.ToArray(),Keep(root,"analogInterconnections"));
     }
 }

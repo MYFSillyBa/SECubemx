@@ -37,7 +37,7 @@ public static class Stm32OfficialAssistance
         static JsonObject Obj(params (string Name, JsonNode Value)[] props)
         {
             var properties = new JsonObject();
-            foreach (var (name, value) in props) properties[name] = value;
+            foreach (var (mingcheng, zhi) in props) properties[mingcheng] = zhi;
             return new JsonObject
             {
                 ["type"] = "object",
@@ -91,35 +91,35 @@ public static class Stm32OfficialAssistance
             return false;
         }
 
-        string kindText = ReadString(element, "kind");
-        if (kindText.Length == 0 || !Enum.TryParse<Stm32OfficialActionKind>(kindText, true, out var kind))
+        string kindText = dqzfc(element, "kind");
+        if (kindText.Length == 0 || !Enum.TryParse<Stm32OfficialActionKind>(kindText, true, out var leibie))
         {
             error = $"Unknown action kind '{kindText}'.";
             return false;
         }
 
-        string target = ReadString(element, "target");
-        string name = ReadString(element, "name");
-        string value = ReadString(element, "value");
-        string extra = ReadString(element, "extra");
+        string mubiao = dqzfc(element, "target");
+        string mingcheng = dqzfc(element, "name");
+        string zhi = dqzfc(element, "value");
+        string extra = dqzfc(element, "extra");
 
-        if (target.Length > 128 || name.Length > 128 || value.Length > 256 || extra.Length > 128)
+        if (mubiao.Length > 128 || mingcheng.Length > 128 || zhi.Length > 256 || extra.Length > 128)
         {
             error = "Action field is too long.";
             return false;
         }
 
-        action = new Stm32OfficialAction(kind, target, name, value, extra);
+        action = new Stm32OfficialAction(leibie, mubiao, mingcheng, zhi, extra);
         return true;
     }
 
-    private static string ReadString(JsonElement element, string name)
+    private static string dqzfc(JsonElement element, string name)
     {
-        if (!element.TryGetProperty(name, out var value)) return "";
-        return value.ValueKind switch
+        if (!element.TryGetProperty(name, out var zhi)) return "";
+        return zhi.ValueKind switch
         {
-            JsonValueKind.String => (value.GetString() ?? "").Trim(),
-            JsonValueKind.Number => value.GetRawText(),
+            JsonValueKind.String => (zhi.GetString() ?? "").Trim(),
+            JsonValueKind.Number => zhi.GetRawText(),
             JsonValueKind.True => "true",
             JsonValueKind.False => "false",
             _ => ""
@@ -133,88 +133,88 @@ public static class Stm32OfficialAssistance
         Stm32OfficialDatabase db,
         IReadOnlyList<Stm32OfficialAction> actions)
     {
-        var errors = new List<string>();
+        var cuowuJi = new List<string>();
         if (actions.Count == 0)
         {
-            errors.Add("No actions were proposed.");
-            return errors;
+            cuowuJi.Add("No actions were proposed.");
+            return cuowuJi;
         }
 
-        var pins = device.Pins.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+        var yinjiaoJi = device.Pins.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
         var ips = device.Peripherals.ToDictionary(p => p.Instance, StringComparer.OrdinalIgnoreCase);
-        var clock = db.LoadClock(device);
-        var clockNodes = clock.Nodes.ToDictionary(n => n.Id, StringComparer.OrdinalIgnoreCase);
+        var shizhong = db.LoadClock(device);
+        var clockNodes = shizhong.Nodes.ToDictionary(n => n.Id, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var action in actions)
+        foreach (var caozuo in actions)
         {
-            switch (action.Kind)
+            switch (caozuo.Kind)
             {
                 case Stm32OfficialActionKind.Pin:
-                    if (!pins.TryGetValue(action.Target, out var pin))
+                    if (!yinjiaoJi.TryGetValue(caozuo.Target, out var yinjiao))
                     {
-                        errors.Add($"Pin '{action.Target}' does not exist on {device.Entry.ReferenceName}.");
+                        cuowuJi.Add($"Pin '{caozuo.Target}' does not exist on {device.Entry.ReferenceName}.");
                         break;
                     }
-                    if (action.Name.Length == 0) break;
-                    if (!pin.Signals.Any(s => string.Equals(s.Name, action.Name, StringComparison.OrdinalIgnoreCase)))
-                        errors.Add($"Signal '{action.Name}' is not available on pin '{action.Target}'.");
+                    if (caozuo.Name.Length == 0) break;
+                    if (!yinjiao.Signals.Any(s => string.Equals(s.Name, caozuo.Name, StringComparison.OrdinalIgnoreCase)))
+                        cuowuJi.Add($"Signal '{caozuo.Name}' is not available on pin '{caozuo.Target}'.");
                     break;
 
                 case Stm32OfficialActionKind.Mode:
-                    if (!ips.TryGetValue(action.Target, out var modeIp))
+                    if (!ips.TryGetValue(caozuo.Target, out var modeIp))
                     {
-                        errors.Add($"Peripheral '{action.Target}' does not exist on {device.Entry.ReferenceName}.");
+                        cuowuJi.Add($"Peripheral '{caozuo.Target}' does not exist on {device.Entry.ReferenceName}.");
                         break;
                     }
                     var modeProfile = db.LoadProfile(modeIp);
-                    if (!modeProfile.Modes.Any(m => string.Equals(m.Name, action.Name, StringComparison.OrdinalIgnoreCase)))
-                        errors.Add($"Mode '{action.Name}' is not defined for '{action.Target}'.");
+                    if (!modeProfile.Modes.Any(m => string.Equals(m.Name, caozuo.Name, StringComparison.OrdinalIgnoreCase)))
+                        cuowuJi.Add($"Mode '{caozuo.Name}' is not defined for '{caozuo.Target}'.");
                     break;
 
                 case Stm32OfficialActionKind.IpParameter:
-                    if (!ips.TryGetValue(action.Target, out var paramIp))
+                    if (!ips.TryGetValue(caozuo.Target, out var paramIp))
                     {
-                        errors.Add($"Peripheral '{action.Target}' does not exist on {device.Entry.ReferenceName}.");
+                        cuowuJi.Add($"Peripheral '{caozuo.Target}' does not exist on {device.Entry.ReferenceName}.");
                         break;
                     }
                     var paramProfile = db.LoadProfile(paramIp);
-                    var parameter = paramProfile.Parameters.FirstOrDefault(p => string.Equals(p.Name, action.Name, StringComparison.OrdinalIgnoreCase));
-                    if (parameter is null)
+                    var canshu = paramProfile.Parameters.FirstOrDefault(p => string.Equals(p.Name, caozuo.Name, StringComparison.OrdinalIgnoreCase));
+                    if (canshu is null)
                     {
-                        errors.Add($"Parameter '{action.Name}' is not defined for '{action.Target}'.");
+                        cuowuJi.Add($"Parameter '{caozuo.Name}' is not defined for '{caozuo.Target}'.");
                         break;
                     }
-                    ValidateParameterValue(parameter, action.Value, errors);
+                    jycsz(canshu, caozuo.Value, cuowuJi);
                     break;
 
                 case Stm32OfficialActionKind.GpioParameter:
-                    if (!pins.ContainsKey(action.Target))
+                    if (!yinjiaoJi.ContainsKey(caozuo.Target))
                     {
-                        errors.Add($"Pin '{action.Target}' does not exist on {device.Entry.ReferenceName}.");
+                        cuowuJi.Add($"Pin '{caozuo.Target}' does not exist on {device.Entry.ReferenceName}.");
                         break;
                     }
-                    if (action.Name.Length == 0 || action.Value.Length == 0)
-                        errors.Add("GPIO parameter requires a name and value.");
+                    if (caozuo.Name.Length == 0 || caozuo.Value.Length == 0)
+                        cuowuJi.Add("GPIO parameter requires a name and value.");
                     break;
 
                 case Stm32OfficialActionKind.Clock:
-                    if (!clockNodes.ContainsKey(action.Target))
+                    if (!clockNodes.ContainsKey(caozuo.Target))
                     {
-                        errors.Add($"Clock node '{action.Target}' does not exist in the clock tree.");
+                        cuowuJi.Add($"Clock node '{caozuo.Target}' does not exist in the clock tree.");
                         break;
                     }
-                    if (action.Value.Length == 0 || !double.TryParse(action.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
-                        errors.Add($"Clock value '{action.Value}' for '{action.Target}' is not numeric.");
+                    if (caozuo.Value.Length == 0 || !double.TryParse(caozuo.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
+                        cuowuJi.Add($"Clock value '{caozuo.Value}' for '{caozuo.Target}' is not numeric.");
                     break;
 
                 case Stm32OfficialActionKind.Driver:
-                    if (!ips.ContainsKey(action.Target))
+                    if (!ips.ContainsKey(caozuo.Target))
                     {
-                        errors.Add($"Peripheral '{action.Target}' does not exist on {device.Entry.ReferenceName}.");
+                        cuowuJi.Add($"Peripheral '{caozuo.Target}' does not exist on {device.Entry.ReferenceName}.");
                         break;
                     }
-                    if (!string.Equals(action.Name, "HAL", StringComparison.OrdinalIgnoreCase) && !string.Equals(action.Name, "LL", StringComparison.OrdinalIgnoreCase))
-                        errors.Add($"Driver '{action.Name}' must be HAL or LL.");
+                    if (!string.Equals(caozuo.Name, "HAL", StringComparison.OrdinalIgnoreCase) && !string.Equals(caozuo.Name, "LL", StringComparison.OrdinalIgnoreCase))
+                        cuowuJi.Add($"Driver '{caozuo.Name}' must be HAL or LL.");
                     break;
 
                 case Stm32OfficialActionKind.NvicEnable:
@@ -223,26 +223,26 @@ public static class Stm32OfficialAssistance
                 case Stm32OfficialActionKind.NvicSubpriority:
                 case Stm32OfficialActionKind.NvicHandler:
                 case Stm32OfficialActionKind.NvicFreeRtos:
-                    if (!int.TryParse(action.Target, out var irq) || irq < 0)
-                        errors.Add($"IRQ '{action.Target}' must be a non-negative number.");
+                    if (!int.TryParse(caozuo.Target, out var irq) || irq < 0)
+                        cuowuJi.Add($"IRQ '{caozuo.Target}' must be a non-negative number.");
                     break;
 
                 case Stm32OfficialActionKind.NvicPriorityGroup:
-                    if (!int.TryParse(action.Target, out var group) || group < 0)
-                        errors.Add($"Priority group '{action.Target}' must be a non-negative number.");
+                    if (!int.TryParse(caozuo.Target, out var fenzu) || fenzu < 0)
+                        cuowuJi.Add($"Priority group '{caozuo.Target}' must be a non-negative number.");
                     break;
 
                 case Stm32OfficialActionKind.DmaAdd:
                 case Stm32OfficialActionKind.DmaDelete:
                 case Stm32OfficialActionKind.DmaFlow:
                 case Stm32OfficialActionKind.DmaParameter:
-                    if (action.Target.Length == 0)
-                        errors.Add("DMA action requires a request target.");
+                    if (caozuo.Target.Length == 0)
+                        cuowuJi.Add("DMA action requires a request target.");
                     break;
 
                 case Stm32OfficialActionKind.UserConstant:
-                    if (action.Target.Length == 0 || !SafeToken.IsMatch(action.Target))
-                        errors.Add($"User constant name '{action.Target}' is not a valid identifier.");
+                    if (caozuo.Target.Length == 0 || !SafeToken.IsMatch(caozuo.Target))
+                        cuowuJi.Add($"User constant name '{caozuo.Target}' is not a valid identifier.");
                     break;
 
                 case Stm32OfficialActionKind.ClockResolve:
@@ -250,15 +250,15 @@ public static class Stm32OfficialAssistance
                     break;
 
                 default:
-                    errors.Add($"Action kind '{action.Kind}' is not allowed from the assistant.");
+                    cuowuJi.Add($"Action kind '{caozuo.Kind}' is not allowed from the assistant.");
                     break;
             }
         }
 
-        return errors;
+        return cuowuJi;
     }
 
-    private static void ValidateParameterValue(Stm32OfficialParameter parameter, string value, List<string> errors)
+    private static void jycsz(Stm32OfficialParameter parameter, string value, List<string> errors)
     {
         if (value.Length == 0)
         {
@@ -317,8 +317,8 @@ public static class Stm32OfficialAssistance
 
         foreach (var component in snapshot.Components)
         {
-            var candidates = new[] { component.DeviceName, component.Value, component.Name };
-            if (candidates.Any(c => targets.Any(t => string.Equals(c?.Trim(), t, StringComparison.OrdinalIgnoreCase))))
+            var houxuanJi = new[] { component.DeviceName, component.Value, component.Name };
+            if (houxuanJi.Any(c => targets.Any(t => string.Equals(c?.Trim(), t, StringComparison.OrdinalIgnoreCase))))
                 return component;
         }
 
@@ -333,13 +333,13 @@ public static class Stm32OfficialAssistance
         var confirmed = new List<PinMatch>();
         var ambiguous = new List<PinMatch>();
         var unidentified = new List<string>();
-        var notes = new List<string>();
+        var shuomingJi = new List<string>();
 
         var officialByPosition = new Dictionary<string, Stm32OfficialPin>(StringComparer.OrdinalIgnoreCase);
-        foreach (var pin in device.Pins)
+        foreach (var yinjiao in device.Pins)
         {
-            if (string.IsNullOrWhiteSpace(pin.Position)) continue;
-            officialByPosition.TryAdd(pin.Position.Trim(), pin);
+            if (string.IsNullOrWhiteSpace(yinjiao.Position)) continue;
+            officialByPosition.TryAdd(yinjiao.Position.Trim(), yinjiao);
         }
 
         foreach (var schematicPin in controller.Pins)
@@ -355,40 +355,40 @@ public static class Stm32OfficialAssistance
 
             if (!official.IsIo || official.IsVirtual)
             {
-                notes.Add($"{official.Name} ({official.Position}) is not an I/O pin; skipped.");
+                shuomingJi.Add($"{official.Name} ({official.Position}) is not an I/O pin; skipped.");
                 continue;
             }
 
-            var label = schematicPin.Name.Trim();
-            if (label.Length == 0 || string.Equals(label, schematicPin.Number, StringComparison.OrdinalIgnoreCase))
+            var biaoqian = schematicPin.Name.Trim();
+            if (biaoqian.Length == 0 || string.Equals(biaoqian, schematicPin.Number, StringComparison.OrdinalIgnoreCase))
             {
                 unidentified.Add($"{official.Name} ({official.Position}) → {schematicPin.Net}: pin has no function label.");
                 continue;
             }
 
-            var match = MatchSignal(official, label, device, db);
-            if (match is null)
+            var pipeiJieguo = MatchSignal(official, biaoqian, device, db);
+            if (pipeiJieguo is null)
             {
-                unidentified.Add($"{official.Name} ({official.Position}) → {schematicPin.Net}: label '{label}' does not match an official signal.");
+                unidentified.Add($"{official.Name} ({official.Position}) → {schematicPin.Net}: label '{biaoqian}' does not match an official signal.");
                 continue;
             }
 
-            var result = new PinMatch(
+            var jieguo = new PinMatch(
                 schematicPin.Number,
                 schematicPin.Name,
                 schematicPin.Net,
                 official.Name,
-                match.Value.Signal,
-                match.Value.Mode,
-                match.Value.Peripheral,
-                match.Value.Confidence,
-                match.Value.Reason);
+                pipeiJieguo.Value.Signal,
+                pipeiJieguo.Value.Mode,
+                pipeiJieguo.Value.Peripheral,
+                pipeiJieguo.Value.Confidence,
+                pipeiJieguo.Value.Reason);
 
-            if (match.Value.Confidence == "confirmed") confirmed.Add(result);
-            else ambiguous.Add(result);
+            if (pipeiJieguo.Value.Confidence == "confirmed") confirmed.Add(jieguo);
+            else ambiguous.Add(jieguo);
         }
 
-        return new SchematicImportPlan(controller, confirmed, ambiguous, unidentified, notes);
+        return new SchematicImportPlan(controller, confirmed, ambiguous, unidentified, shuomingJi);
     }
 
     private static (string Signal, string? Mode, string? Peripheral, string Confidence, string Reason)? MatchSignal(
@@ -412,14 +412,14 @@ public static class Stm32OfficialAssistance
         }
 
         // 3. Function label with instance, e.g. USART1_TX, I2C1_SCL, TIM2_CH1.
-        var parsed = FunctionLabelRegex.Match(label);
-        if (parsed.Success)
+        var jiexiJieguo = FunctionLabelRegex.Match(label);
+        if (jiexiJieguo.Success)
         {
-            var function = parsed.Groups["fn"].Value;
-            var instance = parsed.Groups["inst"].Value;
-            var suffix = parsed.Groups["sig"].Value;
+            var function = jiexiJieguo.Groups["fn"].Value;
+            var shili = jiexiJieguo.Groups["inst"].Value;
+            var houzhui = jiexiJieguo.Groups["sig"].Value;
 
-            var candidates = pin.Signals.Where(s => SignalMatchesFunction(s.Name, function, instance, suffix)).ToList();
+            var candidates = pin.Signals.Where(s => SignalMatchesFunction(s.Name, function, shili, houzhui)).ToList();
             if (candidates.Count == 1)
             {
                 var signal = candidates[0];
@@ -472,21 +472,21 @@ public static class Stm32OfficialAssistance
     private static bool SignalMatchesFunction(string signalName, string function, string instance, string suffix)
     {
         if (signalName.Length == 0) return false;
-        var upper = signalName.ToUpperInvariant();
+        var shangjie = signalName.ToUpperInvariant();
         var fn = function.ToUpperInvariant();
         var inst = instance.ToUpperInvariant();
         var suf = suffix.ToUpperInvariant();
 
         if (inst.Length > 0)
         {
-            if (!upper.StartsWith(fn + inst, StringComparison.Ordinal)) return false;
-            var rest = upper[(fn.Length + inst.Length)..];
+            if (!shangjie.StartsWith(fn + inst, StringComparison.Ordinal)) return false;
+            var rest = shangjie[(fn.Length + inst.Length)..];
             if (suf.Length == 0) return rest.Length == 0 || rest.StartsWith('_');
             return rest == "_" + suf || rest.EndsWith("_" + suf, StringComparison.Ordinal);
         }
 
-        if (!upper.StartsWith(fn, StringComparison.Ordinal)) return false;
-        var remainder = upper[fn.Length..];
+        if (!shangjie.StartsWith(fn, StringComparison.Ordinal)) return false;
+        var remainder = shangjie[fn.Length..];
         if (suf.Length == 0) return true;
         return remainder.EndsWith("_" + suf, StringComparison.Ordinal) || remainder == suf;
     }
@@ -503,13 +503,13 @@ public static class Stm32OfficialAssistance
 
     private static string? ResolveMode(string signalName, Stm32OfficialDevice device, Stm32OfficialDatabase db)
     {
-        var peripheral = PeripheralOf(signalName, device);
-        if (peripheral is null) return null;
-        var ip = device.Peripherals.FirstOrDefault(p => string.Equals(p.Instance, peripheral, StringComparison.OrdinalIgnoreCase));
+        var waishe = PeripheralOf(signalName, device);
+        if (waishe is null) return null;
+        var ip = device.Peripherals.FirstOrDefault(p => string.Equals(p.Instance, waishe, StringComparison.OrdinalIgnoreCase));
         if (ip is null) return null;
         var profile = db.LoadProfile(ip);
-        var mode = profile.Modes.FirstOrDefault(m => m.Signals.Any(s => string.Equals(s, signalName, StringComparison.OrdinalIgnoreCase)));
-        return mode?.Name;
+        var moshi = profile.Modes.FirstOrDefault(m => m.Signals.Any(s => string.Equals(s, signalName, StringComparison.OrdinalIgnoreCase)));
+        return moshi?.Name;
     }
 
     private static bool IsPowerPin(string name)

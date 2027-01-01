@@ -483,8 +483,8 @@ internal static class Stm32ChineseUi
     public static string Field(string name,string? label=null)
     {
         if(name=="Mode"&&string.Equals(label?.Trim(),"Data Direction",StringComparison.OrdinalIgnoreCase))return "收发方向";
-        if(Regex.Match(name,@"^(?<field>OCMode|OCPolarity|ICPolarity|ICSelection|ICFilter|ICPrescaler|Pulse|OCFastMode)(?:_(?:CH)?(?<num>\d+)|_PWM)$") is {Success:true} timer)
-            return Field(timer.Groups["field"].Value)+(timer.Groups["num"].Success?" (CH"+timer.Groups["num"].Value+")":"");
+        if(Regex.Match(name,@"^(?<field>OCMode|OCPolarity|ICPolarity|ICSelection|ICFilter|ICPrescaler|Pulse|OCFastMode)(?:_(?:CH)?(?<num>\d+)|_PWM)$") is {Success:true} dingshiqi)
+            return Field(dingshiqi.Groups["field"].Value)+(dingshiqi.Groups["num"].Success?" (CH"+dingshiqi.Groups["num"].Value+")":"");
         if(name.StartsWith("GPIO_Mode",StringComparison.Ordinal))return "GPIO 模式";
         if(name.StartsWith("GPIO_Speed",StringComparison.Ordinal))return "输出速度";
         if(name.StartsWith("GPIO_Pu",StringComparison.Ordinal))return "上下拉配置";
@@ -519,9 +519,9 @@ internal static class Stm32ChineseUi
     public static string Signal(string name)
     {
         if(name.Length==0)return "未分配";
-        string? caption=name switch{"GPIO_Input"=>"GPIO 输入","GPIO_Output"=>"GPIO 输出","GPIO_Analog"=>"GPIO 模拟模式",
+        string? shuomingWenzi=name switch{"GPIO_Input"=>"GPIO 输入","GPIO_Output"=>"GPIO 输出","GPIO_Analog"=>"GPIO 模拟模式",
             "LPGPIO_Input"=>"低功耗 GPIO 输入","LPGPIO_Output"=>"低功耗 GPIO 输出","EVENTOUT"=>"事件输出",_=>null};
-        if(caption is not null)return WithToken(caption,name);
+        if(shuomingWenzi is not null)return WithToken(shuomingWenzi,name);
         if(name.StartsWith("GPIO_EXTI",StringComparison.Ordinal))return WithToken("外部中断",name);
         return name; // alternate-function signal IDs (e.g. USART1_TX, PA9) never renamed
     }

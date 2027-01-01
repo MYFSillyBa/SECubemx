@@ -169,21 +169,21 @@ public static class ProjectStore
 
     public static ProjectConfig Load(string file)
     {
-        ProjectConfig project;
+        ProjectConfig gongcheng;
         try
         {
-            project=JsonSerializer.Deserialize<ProjectConfig>(File.ReadAllText(file),Json)
+            gongcheng=JsonSerializer.Deserialize<ProjectConfig>(File.ReadAllText(file),Json)
                 ?? throw new InvalidDataException("工程文件内容为空。");
         }
         catch(JsonException ex)
         {
             throw new InvalidDataException($"ESP 工程 JSON 格式或字段类型无效（{ex.Path??"$"}）。",ex);
         }
-        if (project.FormatVersion != 1) throw new InvalidDataException("工程文件格式版本不受支持。");
-        if (string.IsNullOrWhiteSpace(project.Framework)) project.Framework = ProjectFrameworks.EspIdf;
-        EspProjectStructure.Check(project);
-        _ = ChipCatalog.Get(project.Target);
-        return project;
+        if (gongcheng.FormatVersion != 1) throw new InvalidDataException("工程文件格式版本不受支持。");
+        if (string.IsNullOrWhiteSpace(gongcheng.Framework)) gongcheng.Framework = ProjectFrameworks.EspIdf;
+        EspProjectStructure.Check(gongcheng);
+        _ = ChipCatalog.Get(gongcheng.Target);
+        return gongcheng;
     }
 
     public static void Save(ProjectConfig project, string file) => WriteAtomically(file, JsonSerializer.Serialize(project, Json));

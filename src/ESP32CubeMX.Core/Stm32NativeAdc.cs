@@ -26,14 +26,14 @@ public static class Stm32NativeAdc
     }
     private static Stm32OfficialParameter? Parameter(Stm32OfficialIpProfile p,string name)
     {
-        var matches=p.Parameters.Where(x=>x.Name==name&&x.Conditions.Count==0&&x.Visible).ToArray();
-        return matches.Length==1?matches[0]:null;
+        var pipeiJieguoJi=p.Parameters.Where(x=>x.Name==name&&x.Conditions.Count==0&&x.Visible).ToArray();
+        return pipeiJieguoJi.Length==1?pipeiJieguoJi[0]:null;
     }
     private static string DefaultSample(Stm32OfficialIpProfile p)
     {
-        var sample=Parameter(p,"SamplingTime")??throw Error("器件没有唯一的常规采样时间参数。");
-        if(!sample.Choices.Any(c=>c.Value==sample.DefaultValue&&c.Condition.Length==0))throw Error("采样时间默认值不在此芯片的合法枚举中。");
-        return sample.DefaultValue;
+        var yangben=Parameter(p,"SamplingTime")??throw Error("器件没有唯一的常规采样时间参数。");
+        if(!yangben.Choices.Any(c=>c.Value==yangben.DefaultValue&&c.Condition.Length==0))throw Error("采样时间默认值不在此芯片的合法枚举中。");
+        return yangben.DefaultValue;
     }
     private static bool SimpleValues(IReadOnlyDictionary<string,string> v)
     {
@@ -45,7 +45,7 @@ public static class Stm32NativeAdc
             v.GetValueOrDefault("ADC1.DiscontinuousConvMode","DISABLE")!="DISABLE"||v.GetValueOrDefault("ADC1.ContinuousConvMode","DISABLE")!="DISABLE"||
             v.GetValueOrDefault("ADC1.ExternalTrigConv","ADC_SOFTWARE_START")!="ADC_SOFTWARE_START"||v.GetValueOrDefault("ADC1.ExternalTrigConvEdge","ADC_EXTERNALTRIGCONVEDGE_NONE")!="ADC_EXTERNALTRIGCONVEDGE_NONE"||v.GetValueOrDefault("ADC1.EnableRegularConversion","ENABLE")!="ENABLE"||
             v.GetValueOrDefault("ADC1.DMAAccessMode","ADC_DMAACCESSMODE_DISABLED")!="ADC_DMAACCESSMODE_DISABLED"||
-            v.TryGetValue("ADC1.Mode",out var mode)&&mode is not("ADC_MODE_INDEPENDENT" or "__NULL"))return false;
+            v.TryGetValue("ADC1.Mode",out var moshi)&&moshi is not("ADC_MODE_INDEPENDENT" or "__NULL"))return false;
         return true;
     }
     internal static bool RecordedSingle(Stm32OfficialIpProfile profile,string mode,IReadOnlyDictionary<string,string> v)
@@ -63,12 +63,12 @@ public static class Stm32NativeAdc
     internal static bool HasOnlyIndependentSettings(Stm32OfficialIpProfile p,IReadOnlyDictionary<string,string> v)
     {
         foreach(var k in v.Where(x=>x.Key.StartsWith("ADC1.",StringComparison.Ordinal))){
-            string name=k.Key["ADC1.".Length..];
-            if(name=="IPParameters"){
+            string mingcheng=k.Key["ADC1.".Length..];
+            if(mingcheng=="IPParameters"){
                 if(k.Value.Split(',',StringSplitOptions.RemoveEmptyEntries).Any(f=>f is not("Resolution" or "DataAlign")))return false;
                 continue;
             }
-            if(name is not("Resolution" or "DataAlign")||Parameter(p,name)?.Choices.Any(c=>c.Value==k.Value&&c.Condition.Length==0)!=true)return false;
+            if(mingcheng is not("Resolution" or "DataAlign")||Parameter(p,mingcheng)?.Choices.Any(c=>c.Value==k.Value&&c.Condition.Length==0)!=true)return false;
         }
         return true;
     }
@@ -77,7 +77,7 @@ public static class Stm32NativeAdc
         if(!SimpleValues(v))throw Error("仅支持可独立确认的 ADC1 单通道常规转换。");
         var sample=v.GetValueOrDefault("ADC1."+SampleKey)??DefaultSample(p);
         if(!Parameter(p,"SamplingTime")!.Choices.Any(c=>c.Value==sample&&c.Condition.Length==0))throw Error("现有 ADC 采样时间不在当前芯片的合法范围。");
-        foreach(var (field,value) in new[]{(RankKey,"1"),(ChannelKey,Channel(p,mode)),(SampleKey,sample),("NbrOfConversionFlag","1"),("master","1")})v["ADC1."+field]=value;
+        foreach(var (field,zhi) in new[]{(RankKey,"1"),(ChannelKey,Channel(p,mode)),(SampleKey,sample),("NbrOfConversionFlag","1"),("master","1")})v["ADC1."+field]=zhi;
         var fields=v.GetValueOrDefault("ADC1.IPParameters","").Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).ToList();
         foreach(var f in Required)if(!fields.Contains(f))fields.Add(f);
         v["ADC1.IPParameters"]=string.Join(',',fields);
@@ -92,14 +92,14 @@ public static class Stm32NativeAdc
     {
         if(!Supports(d,p.Ip)||modes.Count!=1||!RecordedSingle(p,modes[0],v))return null;
         var rows=new List<Stm32PeripheralField>();
-        foreach(var (name,stored,editable) in new[]{("Channel",ChannelKey,false),("Rank",RankKey,false),("SamplingTime",SampleKey,true),("Resolution","Resolution",true),("DataAlign","DataAlign",true)}){
-            var def=Parameter(p,name);if(def is null&&name is "Channel" or "Rank"){
-                def=p.Parameters.FirstOrDefault(x=>x.Name==name&&x.Visible);
+        foreach(var (mingcheng,stored,editable) in new[]{("Channel",ChannelKey,false),("Rank",RankKey,false),("SamplingTime",SampleKey,true),("Resolution","Resolution",true),("DataAlign","DataAlign",true)}){
+            var def=Parameter(p,mingcheng);if(def is null&&mingcheng is "Channel" or "Rank"){
+                def=p.Parameters.FirstOrDefault(x=>x.Name==mingcheng&&x.Visible);
             }
             if(def is null)continue;
-            var choices=def.Choices.Where(c=>c.Condition.Length==0).ToArray();var raw=v.GetValueOrDefault("ADC1."+stored);
+            var choices=def.Choices.Where(c=>c.Condition.Length==0).ToArray();var yuanshiZhi=v.GetValueOrDefault("ADC1."+stored);
             var safe=editable&&choices.Length>0;
-            rows.Add(new(def with{Group=name is "Channel" or "Rank" or "SamplingTime"?"Regular channel / 单通道":"Basic Parameters"},raw??def.DefaultValue,safe,raw!=null,safe?"":"由已选原生 ADC 通道/位次决定。",choices));
+            rows.Add(new(def with{Group=mingcheng is "Channel" or "Rank" or "SamplingTime"?"Regular channel / 单通道":"Basic Parameters"},yuanshiZhi??def.DefaultValue,safe,yuanshiZhi!=null,safe?"":"由已选原生 ADC 通道/位次决定。",choices));
         }
         return rows;
     }

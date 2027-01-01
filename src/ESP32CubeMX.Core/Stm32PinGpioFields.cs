@@ -15,22 +15,22 @@ public static class Stm32PinGpioFields
     public static IReadOnlyList<Stm32PinField> For(Stm32OfficialIpProfile gpio,Stm32PinChoice choice)
     {
         if(choice.Value.Length==0||gpio.MissingReason is not null)return [];
-        string mode=choice.GpioMode;
-        if(mode.Length==0)mode=choice.Value.StartsWith("ADC",StringComparison.OrdinalIgnoreCase)||choice.Value.StartsWith("DAC",StringComparison.OrdinalIgnoreCase)?"Analog":"GPIO";
-        var modes=Cache.GetOrAdd(gpio.SourceFile,ReadModes);
-        if(!modes.TryGetValue(mode,out var declarations)&&(!mode.StartsWith("EXTI",StringComparison.OrdinalIgnoreCase)||!modes.TryGetValue("EXTI",out declarations))) return [];
-        var result=new List<Stm32PinField>();
-        foreach(var (name,allowed) in declarations)
+        string moshi=choice.GpioMode;
+        if(moshi.Length==0)moshi=choice.Value.StartsWith("ADC",StringComparison.OrdinalIgnoreCase)||choice.Value.StartsWith("DAC",StringComparison.OrdinalIgnoreCase)?"Analog":"GPIO";
+        var moshiJi=Cache.GetOrAdd(gpio.SourceFile,ReadModes);
+        if(!moshiJi.TryGetValue(moshi,out var declarations)&&(!moshi.StartsWith("EXTI",StringComparison.OrdinalIgnoreCase)||!moshiJi.TryGetValue("EXTI",out declarations))) return [];
+        var jieguo=new List<Stm32PinField>();
+        foreach(var (mingcheng,allowed) in declarations)
         {
-            if(!(name.StartsWith("GPIO_Pu",StringComparison.Ordinal)||name.StartsWith("GPIO_Speed",StringComparison.Ordinal)||
-                name.StartsWith("GPIO_Mode",StringComparison.Ordinal)||name=="PinState"))continue;
-            if(choice.GpioMode.Length==0 && name.StartsWith("GPIO_Mode",StringComparison.Ordinal))continue;
-            var p=gpio.Parameters.FirstOrDefault(x=>Eq.Equals(x.Name,name));
+            if(!(mingcheng.StartsWith("GPIO_Pu",StringComparison.Ordinal)||mingcheng.StartsWith("GPIO_Speed",StringComparison.Ordinal)||
+                mingcheng.StartsWith("GPIO_Mode",StringComparison.Ordinal)||mingcheng=="PinState"))continue;
+            if(choice.GpioMode.Length==0 && mingcheng.StartsWith("GPIO_Mode",StringComparison.Ordinal))continue;
+            var p=gpio.Parameters.FirstOrDefault(x=>Eq.Equals(x.Name,mingcheng));
             if(p is null||!p.Visible)continue;
-            var values=p.Choices.Where(c=>allowed.Count==0||allowed.Contains(c.Value)).ToArray();
-            if(values.Length!=0)result.Add(new(p,values));
+            var zhiJi=p.Choices.Where(c=>allowed.Count==0||allowed.Contains(c.Value)).ToArray();
+            if(zhiJi.Length!=0)jieguo.Add(new(p,zhiJi));
         }
-        return result;
+        return jieguo;
     }
 
     private static Dictionary<string,Dictionary<string,HashSet<string>>> ReadModes(string file)
@@ -39,18 +39,18 @@ public static class Stm32PinGpioFields
         if(string.IsNullOrWhiteSpace(file)||!File.Exists(file))return map;
         try
         {
-            using var reader=XmlReader.Create(file,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null});
-            var xml=XDocument.Load(reader);
-            foreach(var item in xml.Descendants().Where(e=>e.Name.LocalName=="RefMode"))
+            using var duquqi=XmlReader.Create(file,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null});
+            var xml=XDocument.Load(duquqi);
+            foreach(var xiangmuXiang in xml.Descendants().Where(e=>e.Name.LocalName=="RefMode"))
             {
-                var name=(string?)item.Attribute("Name"); if(string.IsNullOrWhiteSpace(name))continue;
+                var mingcheng=(string?)xiangmuXiang.Attribute("Name"); if(string.IsNullOrWhiteSpace(mingcheng))continue;
                 var fields=new Dictionary<string,HashSet<string>>(Eq);
-                foreach(var p in item.Elements().Where(e=>e.Name.LocalName=="Parameter"))
+                foreach(var p in xiangmuXiang.Elements().Where(e=>e.Name.LocalName=="Parameter"))
                 {
                     var key=(string?)p.Attribute("Name");if(string.IsNullOrWhiteSpace(key))continue;
                     fields[key]=p.Elements().Where(e=>e.Name.LocalName=="PossibleValue").Select(e=>(string?)e.Attribute("Value")??e.Value.Trim()).ToHashSet(Eq);
                 }
-                if(!map.TryGetValue(name,out var prior))map[name]=fields;
+                if(!map.TryGetValue(mingcheng,out var prior))map[mingcheng]=fields;
                 else
                 {
                     // Several variants of U5/MP2 reuse a mode name with pad-dependent constraints.

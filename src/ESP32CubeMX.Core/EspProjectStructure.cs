@@ -13,10 +13,10 @@ internal static class EspProjectStructure
     private static readonly ConcurrentDictionary<Type,Field[]> Fields=new();
     private static Field[] SerializableFields(Type type)=>Fields.GetOrAdd(type,static t=>
     {
-        var context=new NullabilityInfoContext();
+        var shangxiawen=new NullabilityInfoContext();
         return t.GetProperties(BindingFlags.Public|BindingFlags.Instance)
             .Where(p=>p.GetMethod is not null&&p.SetMethod is not null&&p.GetIndexParameters().Length==0&&p.GetCustomAttribute<JsonIgnoreAttribute>() is null)
-            .Select(p=>new Field(p,context.Create(p))).ToArray();
+            .Select(p=>new Field(p,shangxiawen.Create(p))).ToArray();
     });
 
     public static void Check(ProjectConfig project)=>CheckObject(project,"$");
@@ -24,9 +24,9 @@ internal static class EspProjectStructure
     private static void CheckObject(object dto,string path)
     {
         foreach(var field in SerializableFields(dto.GetType()))
-            CheckValue(field.Property.GetValue(dto),field.Shape,path+"."+field.Property.Name);
+            jcsz(field.Property.GetValue(dto),field.Shape,path+"."+field.Property.Name);
     }
-    private static void CheckValue(object? value,NullabilityInfo shape,string path)
+    private static void jcsz(object? value,NullabilityInfo shape,string path)
     {
         if(value is null)
         {
@@ -38,14 +38,14 @@ internal static class EspProjectStructure
         {
             var v=shape.GenericTypeArguments.LastOrDefault();
             if(v is null||v.Type.IsValueType)return;
-            foreach(DictionaryEntry entry in dictionary)
-                CheckValue(entry.Value,v,path+"["+JsonSerializer.Serialize(entry.Key.ToString())+"]");
+            foreach(DictionaryEntry tiaomu in dictionary)
+                jcsz(tiaomu.Value,v,path+"["+JsonSerializer.Serialize(tiaomu.Key.ToString())+"]");
         }
         else if(value is IEnumerable collection)
         {
             var e=shape.ElementType??shape.GenericTypeArguments.FirstOrDefault();
             if(e is null||e.Type.IsValueType)return;
-            int i=0;foreach(var item in collection){CheckValue(item,e,$"{path}[{i}]");i++;}
+            int i=0;foreach(var xiangmuXiang in collection){jcsz(xiangmuXiang,e,$"{path}[{i}]");i++;}
         }
         else if(value.GetType().Assembly==typeof(ProjectConfig).Assembly)CheckObject(value,path);
     }

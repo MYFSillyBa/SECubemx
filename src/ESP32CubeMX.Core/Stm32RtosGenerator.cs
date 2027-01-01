@@ -50,7 +50,7 @@ public static class Stm32RtosGenerator
 
     public static string Render(Stm32MigrationResult plan,string local,string logic,string init,bool firmware)
     {
-        var source=new StringBuilder("""
+        var laiyuan=new StringBuilder("""
             extern void xPortSysTickHandler(void);
             void SysTick_Handler(void)
             {
@@ -60,16 +60,16 @@ public static class Stm32RtosGenerator
             """+"\n");
         foreach(var task in plan.Tasks)
         {
-            string name=task.Name;
-            source.AppendLine($"__attribute__((weak)) void mx_task_{name}_step(void *arg) {{ (void)arg; }}");
-            source.AppendLine($"static void mx_task_{name}(void *arg)\n{{\n    TickType_t previous = xTaskGetTickCount();\n    for (;;) {{ mx_task_{name}_step(arg); vTaskDelayUntil(&previous, pdMS_TO_TICKS({task.PeriodMs})); }}\n}}");
+            string mingcheng=task.Name;
+            laiyuan.AppendLine($"__attribute__((weak)) void mx_task_{mingcheng}_step(void *arg) {{ (void)arg; }}");
+            laiyuan.AppendLine($"static void mx_task_{mingcheng}(void *arg)\n{{\n    TickType_t previous = xTaskGetTickCount();\n    for (;;) {{ mx_task_{mingcheng}_step(arg); vTaskDelayUntil(&previous, pdMS_TO_TICKS({task.PeriodMs})); }}\n}}");
         }
-        source.AppendLine("static void mx_application(void *arg)\n{\n    (void)arg;\n"+local+(firmware?"    mx_logic_reset();\n":""));
-        source.AppendLine("    /* USER CODE BEGIN BeforeLoop */\n    /* USER CODE END BeforeLoop */\n    for (;;) {\n"+logic+"        /* USER CODE BEGIN Application */\n        /* USER CODE END Application */\n        vTaskDelay(1);\n    }\n}");
-        source.AppendLine("int main(void)\n{\n    HAL_Init(); configure_clock();\n"+init);
-        foreach(var task in plan.Tasks)source.AppendLine($"    if (xTaskCreate(mx_task_{task.Name}, \"{task.Name}\", {task.StackWords}, NULL, {task.Priority}, NULL) != pdPASS) Error_Handler();");
-        source.AppendLine("    if (xTaskCreate(mx_application, \"mx_application\", 1024, NULL, 5, NULL) != pdPASS) Error_Handler();\n    vTaskStartScheduler(); Error_Handler();\n    return 0;\n}");
-        return source.ToString();
+        laiyuan.AppendLine("static void mx_application(void *arg)\n{\n    (void)arg;\n"+local+(firmware?"    mx_logic_reset();\n":""));
+        laiyuan.AppendLine("    /* USER CODE BEGIN BeforeLoop */\n    /* USER CODE END BeforeLoop */\n    for (;;) {\n"+logic+"        /* USER CODE BEGIN Application */\n        /* USER CODE END Application */\n        vTaskDelay(1);\n    }\n}");
+        laiyuan.AppendLine("int main(void)\n{\n    HAL_Init(); configure_clock();\n"+init);
+        foreach(var task in plan.Tasks)laiyuan.AppendLine($"    if (xTaskCreate(mx_task_{task.Name}, \"{task.Name}\", {task.StackWords}, NULL, {task.Priority}, NULL) != pdPASS) Error_Handler();");
+        laiyuan.AppendLine("    if (xTaskCreate(mx_application, \"mx_application\", 1024, NULL, 5, NULL) != pdPASS) Error_Handler();\n    vTaskStartScheduler(); Error_Handler();\n    return 0;\n}");
+        return laiyuan.ToString();
     }
 
     public const string CMake="""

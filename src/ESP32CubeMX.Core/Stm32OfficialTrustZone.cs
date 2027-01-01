@@ -24,9 +24,9 @@ public static class Stm32OfficialTrustZone
 
     public static bool RequiresChoice(Stm32OfficialDevice device)
     {
-        var names = AvailableContexts(device);
-        return names.Count == 2 && names.Contains(EnabledContext, StringComparer.Ordinal)
-            && names.Contains(DisabledContext, StringComparer.Ordinal);
+        var mingchengJi = AvailableContexts(device);
+        return mingchengJi.Count == 2 && mingchengJi.Contains(EnabledContext, StringComparer.Ordinal)
+            && mingchengJi.Contains(DisabledContext, StringComparer.Ordinal);
     }
 
     public static string? ReadContext(string? ioc) =>
@@ -35,17 +35,17 @@ public static class Stm32OfficialTrustZone
     /// <summary>Reuse an explicit choice from the original IOC, or only from a current, same-device verified snapshot.</summary>
     public static string? ReadSavedContext(Stm32OfficialProject project, Stm32OfficialDevice device)
     {
-        var text = project.InitialIoc;
-        if (string.IsNullOrWhiteSpace(text))
+        var wenben = project.InitialIoc;
+        if (string.IsNullOrWhiteSpace(wenben))
         {
             if (string.IsNullOrWhiteSpace(project.VerifiedIoc) || string.IsNullOrWhiteSpace(project.VerifiedFingerprint)
                 || project.VerifiedFingerprint != Stm32OfficialProjectStore.Fingerprint(project)) return null;
-            text = project.VerifiedIoc;
+            wenben = project.VerifiedIoc;
         }
-        var values = Stm32IocDocument.Parse(text);
-        if (!Stm32IocDocument.MatchesReference(values, device.Entry.ReferenceName)) return null;
-        var context = Stm32IocDocument.GetValue(values, "Mcu.ContextProject")?.Trim();
-        return !string.IsNullOrEmpty(context) && AvailableContexts(device).Contains(context, StringComparer.Ordinal) ? context : null;
+        var zhiJi = Stm32IocDocument.Parse(wenben);
+        if (!Stm32IocDocument.MatchesReference(zhiJi, device.Entry.ReferenceName)) return null;
+        var shangxiawen = Stm32IocDocument.GetValue(zhiJi, "Mcu.ContextProject")?.Trim();
+        return !string.IsNullOrEmpty(shangxiawen) && AvailableContexts(device).Contains(shangxiawen, StringComparer.Ordinal) ? shangxiawen : null;
     }
 
     public static Stm32TrustZoneProjectMode? ReadChoice(string? ioc) => ReadContext(ioc) switch
@@ -72,51 +72,51 @@ public static class Stm32OfficialTrustZone
         if (device.Properties.TryGetValue("ImportError", out var missing))
         { error = "未能读取所选型号的官方描述，未启动 STM32CubeMX：" + missing; return null; }
         var choices = AvailableContexts(device);
-        var input = project.InitialIoc ?? "";
-        var fromFile = ReadContext(input);
-        var selected = string.IsNullOrWhiteSpace(project.ContextProjectName) ? null : project.ContextProjectName.Trim();
-        if (project.TrustZoneMode is { } mode)
+        var shuru = project.InitialIoc ?? "";
+        var fromFile = ReadContext(shuru);
+        var yiXuanxiang = string.IsNullOrWhiteSpace(project.ContextProjectName) ? null : project.ContextProjectName.Trim();
+        if (project.TrustZoneMode is { } moshi)
         {
-            if (!Enum.IsDefined(mode) || !RequiresChoice(device))
+            if (!Enum.IsDefined(moshi) || !RequiresChoice(device))
             { error = "所选型号不提供这一 TrustZone 新建工程选项。"; return null; }
-            var choice = ContextFor(mode);
-            if (selected is not null && selected != choice)
+            var choice = ContextFor(moshi);
+            if (yiXuanxiang is not null && yiXuanxiang != choice)
             { error = "工程中保存的两项上下文选择不一致，未启动官方引擎。"; return null; }
-            selected = choice;
+            yiXuanxiang = choice;
         }
 
-        if (input.Length > 0 && !Stm32IocDocument.MatchesReference(Stm32IocDocument.Parse(input), device.Entry.ReferenceName))
+        if (shuru.Length > 0 && !Stm32IocDocument.MatchesReference(Stm32IocDocument.Parse(shuru), device.Entry.ReferenceName))
         { error = $"Initial IOC does not match device '{device.Entry.ReferenceName}'."; return null; }
 
-        if (selected is null && input.Length == 0) selected = ReadSavedContext(project, device);
+        if (yiXuanxiang is null && shuru.Length == 0) yiXuanxiang = ReadSavedContext(project, device);
         if (choices.Count == 0)
         {
-            if (selected is not null || !string.IsNullOrWhiteSpace(fromFile) || (project.Actions ?? []).Any(a => a.Kind == Stm32OfficialActionKind.ContextProject))
+            if (yiXuanxiang is not null || !string.IsNullOrWhiteSpace(fromFile) || (project.Actions ?? []).Any(a => a.Kind == Stm32OfficialActionKind.ContextProject))
             { error = "当前数据库没有为此型号声明该工程上下文；原工程未更改。"; return null; }
-            return input;
+            return shuru;
         }
 
-        if (input.Length > 0)
+        if (shuru.Length > 0)
         {
             if (string.IsNullOrWhiteSpace(fromFile) || !choices.Contains(fromFile, StringComparer.Ordinal))
             { error = "现有 .ioc 未明确记录此型号支持的 Mcu.ContextProject；请从 STM32CubeMX 导出带原始上下文的文件。不会覆盖或推断其安全配置。"; return null; }
-            if (selected is not null && selected != fromFile)
+            if (yiXuanxiang is not null && yiXuanxiang != fromFile)
             { error = "选择的工程上下文与导入 .ioc 的原始上下文不一致。不会更改原始安全配置；如需另一布局，请新建工程。"; return null; }
-            selected = fromFile;
+            yiXuanxiang = fromFile;
         }
         else
         {
-            if (selected is null)
+            if (yiXuanxiang is null)
             { error = "请先在本应用选择此型号的工程上下文（如 TrustZone 工程模式）。未启动 STM32CubeMX。"; return null; }
             if (!CanSeedContext(device))
             { error = "当前版本没有验证此型号的无界面新建流程，请导入已选定上下文的官方 .ioc 工程。"; return null; }
         }
-        if (!choices.Contains(selected!, StringComparer.Ordinal))
+        if (!choices.Contains(yiXuanxiang!, StringComparer.Ordinal))
         { error = "所选上下文不在该型号官方 XML 中，未启动 STM32CubeMX。"; return null; }
         if ((project.Actions ?? []).Where(a => a.Kind == Stm32OfficialActionKind.ContextProject).Any(a =>
-            !string.Equals(a.Target, device.Entry.ReferenceName, StringComparison.OrdinalIgnoreCase) || a.Name != selected))
+            !string.Equals(a.Target, device.Entry.ReferenceName, StringComparison.OrdinalIgnoreCase) || a.Name != yiXuanxiang))
         { error = "配置操作与已确认的工程上下文冲突，未启动 STM32CubeMX。"; return null; }
-        if (input.Length > 0) return input;
+        if (shuru.Length > 0) return shuru;
 
         // Preserve explicit layout identity in the seed. The independent editor does not claim
         // a complete rule model for these security contexts, and opens them read-only.
@@ -124,7 +124,7 @@ public static class Stm32OfficialTrustZone
         var e = device.Entry;
         return string.Join('\n', new[] { "#MicroXplorer Configuration settings - do not modify", "File.Version=6",
             "Mcu.Family=" + e.Family, "Mcu.Name=" + e.DescriptorName, "Mcu.UserName=" + e.ReferenceName,
-            "Mcu.Package=" + e.Package, "Mcu.ContextProject=" + selected, "" });
+            "Mcu.Package=" + e.Package, "Mcu.ContextProject=" + yiXuanxiang, "" });
     }
 
     public static string ContextFor(Stm32TrustZoneProjectMode mode) => mode switch

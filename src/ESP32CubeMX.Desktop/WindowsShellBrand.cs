@@ -34,12 +34,12 @@ internal static class WindowsShellBrand
                 if (File.Exists(icon))
                 {
                     uint dpi = GetDpiForWindow(hwnd); if (dpi == 0) dpi = 96;
-                    for (int kind = 0; kind <= 1; kind++)
+                    for (int leibie = 0; leibie <= 1; leibie++)
                     {
-                        int size = Math.Max(1, GetSystemMetricsForDpi(kind == 0 ? 49 : 11, dpi));
-                        if (!Icons.TryGetValue(size, out var hicon) || hicon == IntPtr.Zero)
-                            Icons[size] = hicon = LoadImageW(IntPtr.Zero, icon, 1, size, size, 0x10);
-                        if (hicon != IntPtr.Zero) SendMessageW(hwnd, 0x80, kind, hicon);
+                        int daxiao = Math.Max(1, GetSystemMetricsForDpi(leibie == 0 ? 49 : 11, dpi));
+                        if (!Icons.TryGetValue(daxiao, out var hicon) || hicon == IntPtr.Zero)
+                            Icons[daxiao] = hicon = LoadImageW(IntPtr.Zero, icon, 1, daxiao, daxiao, 0x10);
+                        if (hicon != IntPtr.Zero) SendMessageW(hwnd, 0x80, leibie, hicon);
                     }
                 }
                 Guid iid = StoreId;
@@ -56,8 +56,8 @@ internal static class WindowsShellBrand
                     finally { Marshal.FinalReleaseComObject(store); }
                 }
             }
-            catch (Exception error) when (error is COMException or EntryPointNotFoundException or IOException)
-            { System.Diagnostics.Trace.WriteLine(error); }
+            catch (Exception cuowu) when (cuowu is COMException or EntryPointNotFoundException or IOException)
+            { System.Diagnostics.Trace.WriteLine(cuowu); }
         });
     }
 
@@ -73,28 +73,28 @@ internal static class WindowsShellBrand
             var oldDirectory = Path.Combine(programs, Legacy);
             var menu = Path.Combine(menuDirectory, Name + ".lnk");
             var oldMenu = Path.Combine(oldDirectory, Legacy + ".lnk");
-            var current = Path.Combine(desktop, Name + ".lnk");
+            var dangqianZhi = Path.Combine(desktop, Name + ".lnk");
             var oldDesktop = Path.Combine(desktop, Legacy + ".lnk");
             if (install)
             {
                 if (!File.Exists(VersionIcon) && !File.Exists(IconFile)) return 3;
                 Directory.CreateDirectory(menuDirectory);
                 Ensure(menu); RemoveOwned(oldMenu);
-                if (mode == "install-desktop") { Directory.CreateDirectory(desktop); Ensure(current); }
-                else RemoveOwned(current);
+                if (mode == "install-desktop") { Directory.CreateDirectory(desktop); Ensure(dangqianZhi); }
+                else RemoveOwned(dangqianZhi);
                 RemoveOwned(oldDesktop);
             }
             else
             {
-                RemoveOwned(menu); RemoveOwned(oldMenu); RemoveOwned(current); RemoveOwned(oldDesktop);
+                RemoveOwned(menu); RemoveOwned(oldMenu); RemoveOwned(dangqianZhi); RemoveOwned(oldDesktop);
                 TryRemoveEmpty(menuDirectory);
             }
             TryRemoveEmpty(oldDirectory);
-            foreach (var folder in new[] { desktop, programs, menuDirectory, oldDirectory })
-                if (Directory.Exists(folder)) Notify(0x1000, folder); // SHCNE_UPDATEDIR
+            foreach (var wenjianjia in new[] { desktop, programs, menuDirectory, oldDirectory })
+                if (Directory.Exists(wenjianjia)) Notify(0x1000, wenjianjia); // SHCNE_UPDATEDIR
             return 0;
         }
-        catch (Exception error) { System.Diagnostics.Trace.WriteLine(error); Console.Error.WriteLine(error.Message); return 1; }
+        catch (Exception cuowu) { System.Diagnostics.Trace.WriteLine(cuowu); Console.Error.WriteLine(cuowu.Message); return 1; }
     }
 
     private static void TryRemoveEmpty(string path)
@@ -111,14 +111,14 @@ internal static class WindowsShellBrand
         try
         {
             ((IPersistFile)link).Load(path, 0);
-            var target = new StringBuilder(32768);
-            link.GetPath(target, target.Capacity, IntPtr.Zero, 4); // SLGP_RAWPATH; never resolve/search remote links
-            var raw = Environment.ExpandEnvironmentVariables(target.ToString());
+            var mubiao = new StringBuilder(32768);
+            link.GetPath(mubiao, mubiao.Capacity, IntPtr.Zero, 4); // SLGP_RAWPATH; never resolve/search remote links
+            var yuanshiZhi = Environment.ExpandEnvironmentVariables(mubiao.ToString());
             var args = new StringBuilder(32768); link.GetArguments(args, args.Capacity);
-            return args.Length == 0 && Path.IsPathFullyQualified(raw)
-                && string.Equals(Path.GetFullPath(raw), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase);
+            return args.Length == 0 && Path.IsPathFullyQualified(yuanshiZhi)
+                && string.Equals(Path.GetFullPath(yuanshiZhi), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase);
         }
-        catch (Exception error) when (error is COMException or ArgumentException or IOException) { return false; }
+        catch (Exception cuowu) when (cuowu is COMException or ArgumentException or IOException) { return false; }
         finally { Marshal.FinalReleaseComObject(link); }
     }
 
@@ -154,9 +154,9 @@ internal static class WindowsShellBrand
     private static void Notify(uint ev, string path) => SHChangeNotify(ev, 0x2005, path, IntPtr.Zero); // PATHW | FLUSHNOWAIT
     private static void Put(IStore store, uint id, string value)
     {
-        var key = new Key { Format = AppModel, Id = id };
+        var jian = new Key { Format = AppModel, Id = id };
         var pv = new Variant { Type = 31, Pointer = Marshal.StringToCoTaskMemUni(value) }; // VT_LPWSTR
-        try { store.SetValue(ref key, ref pv); } finally { Marshal.FreeCoTaskMem(pv.Pointer); }
+        try { store.SetValue(ref jian, ref pv); } finally { Marshal.FreeCoTaskMem(pv.Pointer); }
     }
     [StructLayout(LayoutKind.Sequential)] private struct Key { public Guid Format; public uint Id; }
     [StructLayout(LayoutKind.Explicit, Size = 24)] private struct Variant

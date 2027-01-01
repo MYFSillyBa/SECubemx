@@ -17,10 +17,10 @@ public static class AiToolCatalog
 
     private static JsonObject String(string? description=null,string[]? choices=null)
     {
-        var schema=new JsonObject{{"type","string"}};
-        if(description is not null)schema["description"]=description;
-        if(choices is not null)schema["enum"]=new JsonArray(choices.Select(choice=>(JsonNode?)JsonValue.Create(choice)).ToArray());
-        return schema;
+        var jiegouMoshi=new JsonObject{{"type","string"}};
+        if(description is not null)jiegouMoshi["description"]=description;
+        if(choices is not null)jiegouMoshi["enum"]=new JsonArray(choices.Select(choice=>(JsonNode?)JsonValue.Create(choice)).ToArray());
+        return jiegouMoshi;
     }
 
     private static JsonObject Schema(Type type)
@@ -37,13 +37,13 @@ public static class AiToolCatalog
 
     private static JsonObject Properties(Type type,IEnumerable<string>? included=null)
     {
-        var result=new JsonObject();
+        var jieguo=new JsonObject();
         foreach(var property in type.GetProperties(BindingFlags.Instance|BindingFlags.Public).Where(p=>p.CanWrite))
         {
-            string name=JsonNamingPolicy.CamelCase.ConvertName(property.Name);
-            if(included is null||included.Contains(name))result[name]=Schema(property.PropertyType);
+            string mingcheng=JsonNamingPolicy.CamelCase.ConvertName(property.Name);
+            if(included is null||included.Contains(mingcheng))jieguo[mingcheng]=Schema(property.PropertyType);
         }
-        return result;
+        return jieguo;
     }
 
     private static JsonObject Array(JsonObject items)=>new(){{"type","array"},{"items",items}};
@@ -51,12 +51,12 @@ public static class AiToolCatalog
 
     public static JsonArray CreateDefinitions()
     {
-        var pins=Properties(typeof(PinAssignment));pins["remove"]=Schema(typeof(bool));
-        var peripherals=Properties(typeof(PeripheralConfig));peripherals["enabled"]=Schema(typeof(bool));peripherals["autoAssign"]=Schema(typeof(bool));
+        var yinjiaoJi=Properties(typeof(PinAssignment));yinjiaoJi["remove"]=Schema(typeof(bool));
+        var waisheJi=Properties(typeof(PeripheralConfig));waisheJi["enabled"]=Schema(typeof(bool));waisheJi["autoAssign"]=Schema(typeof(bool));
         var apply=new JsonObject
         {
             ["options"]=Object(Properties(typeof(ProjectConfig),OptionNames)),
-            ["pins"]=Array(Object(pins,"pin")),["peripherals"]=Array(Object(peripherals,"instance")),
+            ["pins"]=Array(Object(yinjiaoJi,"pin")),["peripherals"]=Array(Object(waisheJi,"instance")),
             ["power"]=Schema(typeof(PowerConfig)),["wireless"]=Schema(typeof(WirelessConfig)),["watchdog"]=Schema(typeof(WatchdogConfig)),
             ["partitions"]=Array(Schema(typeof(PartitionConfig))),["tasks"]=Array(Schema(typeof(TaskConfig))),
             ["rtosObjects"]=Array(Schema(typeof(RtosObjectConfig))),["components"]=Array(Schema(typeof(ComponentDependency))),

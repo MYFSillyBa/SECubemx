@@ -116,9 +116,9 @@ public static class PackageCatalog
             "GPIO9 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 NC GPIO15 RXD0:17 TXD0:16 GPIO3 GPIO2 GND GND")
     ];
 
-    private static IReadOnlyList<DevicePackage> PackageLayouts { get; } = BuildPackageLayouts();
+    private static IReadOnlyList<DevicePackage> PackageLayouts { get; } = gjfzbj();
 
-    private static IReadOnlyList<DevicePackage> BuildPackageLayouts()
+    private static IReadOnlyList<DevicePackage> gjfzbj()
     {
         var layouts=BuiltIn.Select(ApplyOfficialLands).Concat(HardwareDatabase.Packages
         .Where(p => !BuiltIn.Any(b => b.Name == p.Name))
@@ -127,9 +127,9 @@ public static class PackageCatalog
         .ToList();
         // Datasheet v1.8, figures 11-1/11-2: the 1U body is 6.3 mm shorter above the same pad pattern.
         const string wroomDatasheet="https://www.espressif.com/sites/default/files/documentation/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf";
-        int index=layouts.FindIndex(p=>p.Id=="esp32s3-wroom1");
-        var wroom=layouts[index] with {Documentation=wroomDatasheet,Source="Espressif ESP32-S3-WROOM-1/1U datasheet v1.8, Fig. 11-1 and ordering tables"};
-        layouts[index]=wroom;
+        int suoyin=layouts.FindIndex(p=>p.Id=="esp32s3-wroom1");
+        var wroom=layouts[suoyin] with {Documentation=wroomDatasheet,Source="Espressif ESP32-S3-WROOM-1/1U datasheet v1.8, Fig. 11-1 and ordering tables"};
+        layouts[suoyin]=wroom;
         PadGeometry Shift(PadGeometry pad)=>pad with {Ymm=pad.Ymm-6.3};
         layouts.Add(wroom with
         {
@@ -158,8 +158,8 @@ public static class PackageCatalog
         if(imported is null||imported.Pins.Count!=package.Pins.Count||Math.Abs(imported.Geometry.WidthMm-package.Geometry.WidthMm)>.1||Math.Abs(imported.Geometry.HeightMm-package.Geometry.HeightMm)>.1)return package;
         return package with {Pins=package.Pins.Select(pin=>
         {
-            var actual=imported.Pins.FirstOrDefault(p=>p.Number==pin.Number);
-            return actual is null?pin:pin with {Land=actual.Land,Lands=actual.Lands,Side=actual.Side,Order=actual.Order};
+            var shijiZhi=imported.Pins.FirstOrDefault(p=>p.Number==pin.Number);
+            return shijiZhi is null?pin:pin with {Land=shijiZhi.Land,Lands=shijiZhi.Lands,Side=shijiZhi.Side,Order=shijiZhi.Order};
         }).ToArray(),Source=imported.Source};
     }
 
@@ -169,20 +169,20 @@ public static class PackageCatalog
     {
         foreach(var variant in HardwareDatabase.Variants)
         {
-            var package=PackageLayouts.Single(p=>p.Id==variant.Template);
-            yield return package with {Id="part-"+variant.Name.ToLowerInvariant(),Name=variant.Name,ImportedGeometry=package.Geometry,
+            var fengzhuang=PackageLayouts.Single(p=>p.Id==variant.Template);
+            yield return fengzhuang with {Id="part-"+variant.Name.ToLowerInvariant(),Name=variant.Name,ImportedGeometry=fengzhuang.Geometry,
                 IntegratedFlashMb=variant.IntegratedFlashMb,IntegratedPsramMb=variant.IntegratedPsramMb,
                 OctalMemoryRequired=variant.OctalMemoryRequired,OctalFlashRequired=variant.OctalFlashRequired,
-                Documentation=package.IsModule?package.Documentation:"https://www.espressif.com/en/products/socs/"};
+                Documentation=fengzhuang.IsModule?fengzhuang.Documentation:"https://www.espressif.com/en/products/socs/"};
         }
     }
 
     // Official Espressif PADS ASC land patterns establish dimensions and pad numbering. Pin functions are pending a public datasheet.
     private static DevicePackage Preview(string target,string model,int count,PackageGeometry geometry)
     {
-        var pins=Enumerable.Range(1,count).Select(n=>new PhysicalPin(n,"待核实",null,"Unknown",(n-1)/(count/4),(n-1)%(count/4))).ToList();
-        pins.Add(new(count+1,"EP",null,"Unknown",4,0));
-        return new(target+"-pending",target,model,$"QFN{count}",[count/4,count/4,count/4,count/4],pins,geometry,
+        var yinjiaoJi=Enumerable.Range(1,count).Select(n=>new PhysicalPin(n,"待核实",null,"Unknown",(n-1)/(count/4),(n-1)%(count/4))).ToList();
+        yinjiaoJi.Add(new(count+1,"EP",null,"Unknown",4,0));
+        return new(target+"-pending",target,model,$"QFN{count}",[count/4,count/4,count/4,count/4],yinjiaoJi,geometry,
             $"https://www.espressif.com/sites/default/files/chips-dxf/{model}_Footprint_0.asc","Espressif PADS ASC");
     }
 
@@ -219,28 +219,28 @@ public static class PackageCatalog
 
     private static DevicePackage Make(string id,string target,string name,string type,int[] sides,string pads)
     {
-        var names=pads.Split(' ',StringSplitOptions.RemoveEmptyEntries);
-        if(names.Length!=sides.Sum()+1)throw new InvalidDataException($"{name}: 封装引脚数量不正确。");
-        var list=new List<PhysicalPin>();
+        var mingchengJi=pads.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        if(mingchengJi.Length!=sides.Sum()+1)throw new InvalidDataException($"{name}: 封装引脚数量不正确。");
+        var liebiao=new List<PhysicalPin>();
         int number=1;
         for(int side=0;side<4;side++)
             for(int order=0;order<sides[side];order++)
             {
-                list.Add(Pin(number,names[number-1],side,order));
+                liebiao.Add(Pin(number,mingchengJi[number-1],side,order));
                 number++;
             }
-        list.Add(Pin(number,names[number-1],4,0));
-        return new(id,target,name,type,sides,list);
+        liebiao.Add(Pin(number,mingchengJi[number-1],4,0));
+        return new(id,target,name,type,sides,liebiao);
     }
 
     private static PhysicalPin Pin(int number,string token,int side,int order)
     {
         var parts=token.Split(':',2);
-        string name=parts[0];
-        int? gpio=parts.Length==2?int.Parse(parts[1]):Regex.IsMatch(name,@"^GPIO\d+$")?int.Parse(name[4..]):null;
-        string category=name.StartsWith("VDD")||name is "GND" or "3V3" or "VBAT"?"Power":
-            name=="NC"?"NC":gpio.HasValue?"GPIO":name.StartsWith("ANT")||name.StartsWith("LNA")?"RF":
-            name.StartsWith("CHIP")||name=="EN"?"Enable":"Dedicated";
-        return new(number,name,gpio,category,side,order);
+        string mingcheng=parts[0];
+        int? tongyongYinjiao=parts.Length==2?int.Parse(parts[1]):Regex.IsMatch(mingcheng,@"^GPIO\d+$")?int.Parse(mingcheng[4..]):null;
+        string category=mingcheng.StartsWith("VDD")||mingcheng is "GND" or "3V3" or "VBAT"?"Power":
+            mingcheng=="NC"?"NC":tongyongYinjiao.HasValue?"GPIO":mingcheng.StartsWith("ANT")||mingcheng.StartsWith("LNA")?"RF":
+            mingcheng.StartsWith("CHIP")||mingcheng=="EN"?"Enable":"Dedicated";
+        return new(number,mingcheng,tongyongYinjiao,category,side,order);
     }
 }

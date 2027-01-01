@@ -53,32 +53,32 @@ public sealed partial class UpdateManager
     private ManifestCache? staticCache,mirrorCache;
     private DateTimeOffset mirrorCacheUntil;
 
-    private CheckState LoadCheckState()
+    private CheckState jzjczt()
     {
         try{return File.Exists(CheckStatePath)?JsonSerializer.Deserialize<CheckState>(File.ReadAllText(CheckStatePath))??new():new();}
         catch(Exception e) when(e is IOException or UnauthorizedAccessException or JsonException){return new();}
     }
     private static DateTimeOffset Later(DateTimeOffset a,DateTimeOffset b)=>a>=b?a:b;
-    private void MergeRetryDeadlines(CheckState disk)
+    private void hbcsqx(CheckState disk)
     {
         checkState.ApiNotBeforeUtc=Later(checkState.ApiNotBeforeUtc,disk.ApiNotBeforeUtc);
         checkState.StaticNotBeforeUtc=Later(checkState.StaticNotBeforeUtc,disk.StaticNotBeforeUtc);
         checkState.MirrorNotBeforeUtc=Later(checkState.MirrorNotBeforeUtc,disk.MirrorNotBeforeUtc);
     }
-    private void WriteCheckStateUnderLock()
+    private void jsxrjczt()
     {
         string temp=CheckStatePath+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{File.WriteAllText(temp,JsonSerializer.Serialize(checkState));File.Move(temp,CheckStatePath,true);}
         finally{if(File.Exists(temp))File.Delete(temp);}
     }
-    private bool PersistCheckState()
+    private bool cjhjczt()
     {
         try
         {
             Directory.CreateDirectory(home);
             using var gate=new FileStream(CheckStatePath+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-            MergeRetryDeadlines(LoadCheckState());
-            WriteCheckStateUnderLock();
+            hbcsqx(jzjczt());
+            jsxrjczt();
             return true;
         }
         catch(Exception e) when(e is IOException or UnauthorizedAccessException){return false;}
@@ -86,17 +86,17 @@ public sealed partial class UpdateManager
     // Reserve the API budget BEFORE issuing a fallback request. Persist and
     // synchronize the reservation so an app restart or another window/process
     // cannot repeatedly make the same unauthenticated REST request.
-    private bool ReserveApiRequest(out DateTimeOffset retry)
+    private bool yljkqq(out DateTimeOffset retry)
     {
         retry=Now+SourceCooldown;
         try
         {
             Directory.CreateDirectory(home);
             using var gate=new FileStream(CheckStatePath+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-            MergeRetryDeadlines(LoadCheckState());
+            hbcsqx(jzjczt());
             if(checkState.ApiNotBeforeUtc>Now){retry=checkState.ApiNotBeforeUtc;return false;}
             checkState.ApiNotBeforeUtc=retry;
-            WriteCheckStateUnderLock();
+            jsxrjczt();
             return true;
         }
         catch(Exception e) when(e is IOException or UnauthorizedAccessException){return false;}
@@ -121,18 +121,18 @@ public sealed partial class UpdateManager
                 return recentRelease;
             }
 
-            MergeRetryDeadlines(LoadCheckState());
+            hbcsqx(jzjczt());
             recentProgress=[];
-            var mirror=CheckMirror(token);
-            var github=CheckGitHub(token);
+            var mirror=jcjx(token);
+            var github=jcgithub(token);
             var first=await Task.WhenAny(mirror,github);
             bool mirrorFirst=ReferenceEquals(first,mirror);
             var firstResult=await first;
             token.ThrowIfCancellationRequested();
             void Report(int completed,string source,SourceResult result)
             {
-                var item=new UpdateCheckProgress(completed,source,!result.Failed,result.Cached);
-                recentProgress.Add(item);progress?.Report(item);
+                var xiangmuXiang=new UpdateCheckProgress(completed,source,!result.Failed,result.Cached);
+                recentProgress.Add(xiangmuXiang);progress?.Report(xiangmuXiang);
             }
             Report(1,mirrorFirst?"Gitee":"GitHub",firstResult);
             await Task.WhenAll(mirror,github);
@@ -171,39 +171,39 @@ public sealed partial class UpdateManager
                         "暂时无法确认最新版本。更新来源可能正在维护、限流或尚未同步；请稍后重试。",
                     checkState.NextAutomaticUtc);
             }
-            PersistCheckState();
+            cjhjczt();
             if(recentFailure is not null)throw recentFailure;
             return update;
         }
         finally{checkGate.Release();}
     }
 
-    private async Task<SourceResult> CheckGitHub(CancellationToken token)
+    private async Task<SourceResult> jcgithub(CancellationToken token)
     {
-        var primary=await ReadManifest(github:true,token);
-        if(primary.Release is {} release&&release.Version>=installed)return primary;
+        var primary=await dqqd(github:true,token);
+        if(primary.Release is {} faxingBan&&faxingBan.Version>=installed)return primary;
         // The primary pointer may be missing, temporarily unavailable, invalid
         // or behind the installed build. Only then use the separately rate-
         // budgeted official REST endpoint; never try multiple API paths.
-        var fallback=await CheckGitHubApi(token);
+        var fallback=await jcgithubjk(token);
         if(fallback.Release is not null)return fallback;
-        var kind=primary.Failure==UpdateCheckFailureKind.InvalidMetadata||fallback.Failure==UpdateCheckFailureKind.InvalidMetadata
+        var leibie=primary.Failure==UpdateCheckFailureKind.InvalidMetadata||fallback.Failure==UpdateCheckFailureKind.InvalidMetadata
             ?UpdateCheckFailureKind.InvalidMetadata:UpdateCheckFailureKind.TemporaryUnavailable;
-        return new SourceResult(null,kind,fallback.RetryAfterUtc??primary.RetryAfterUtc);
+        return new SourceResult(null,leibie,fallback.RetryAfterUtc??primary.RetryAfterUtc);
     }
 
-    private async Task<SourceResult> CheckMirror(CancellationToken token)
+    private async Task<SourceResult> jcjx(CancellationToken token)
     {
         if(mirrorCache is {} cached&&Now<mirrorCacheUntil)return new(cached.Release,Cached:true);
-        return await ReadManifest(github:false,token);
+        return await dqqd(github:false,token);
     }
 
-    private async Task<SourceResult> ReadManifest(bool github,CancellationToken token)
+    private async Task<SourceResult> dqqd(bool github,CancellationToken token)
     {
         var notBefore=github?checkState.StaticNotBeforeUtc:checkState.MirrorNotBeforeUtc;
         if(Now<notBefore)return new(null,UpdateCheckFailureKind.TemporaryUnavailable,notBefore);
-        var url=github?GitHubManifestUrl:MirrorManifestUrl;
-        var cache=github?staticCache:mirrorCache;
+        var dizhiLianjie=github?GitHubManifestUrl:MirrorManifestUrl;
+        var huancun=github?staticCache:mirrorCache;
         void Cooldown(DateTimeOffset until)
         {
             if(github)checkState.StaticNotBeforeUtc=Later(checkState.StaticNotBeforeUtc,until);
@@ -230,29 +230,29 @@ public sealed partial class UpdateManager
 
         try
         {
-            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(5));
+            using var chaoshiShijian=CancellationTokenSource.CreateLinkedTokenSource(token);chaoshiShijian.CancelAfter(TimeSpan.FromSeconds(5));
             // GitHub metadata is an exact fixed endpoint; the Gitee mirror
             // uses one observed canonical raw CDN redirect for the same file.
             // Downloads continue to use the separate existing HTTPS allowlist.
-            using var response=await SendFixedManifest(url,github,cache,timeout.Token);
-            if(response.StatusCode==HttpStatusCode.NotModified)
-                return cache is not null&&cache.ETag is not null
-                    ?Valid(cache.Release,response.Headers.ETag??cache.ETag,true):Invalid();
-            if((int)response.StatusCode>=300&&(int)response.StatusCode<400)return Invalid();
-            if(response.StatusCode!=HttpStatusCode.OK)return Temporary(RateDeadline(response));
+            using var xiangying=await fsgdqdqq(dizhiLianjie,github,huancun,chaoshiShijian.Token);
+            if(xiangying.StatusCode==HttpStatusCode.NotModified)
+                return huancun is not null&&huancun.ETag is not null
+                    ?Valid(huancun.Release,xiangying.Headers.ETag??huancun.ETag,true):Invalid();
+            if((int)xiangying.StatusCode>=300&&(int)xiangying.StatusCode<400)return Invalid();
+            if(xiangying.StatusCode!=HttpStatusCode.OK)return Temporary(jsxlqx(xiangying));
             ReleaseUpdate? update;
             if(github)
             {
-                await using var stream=await response.Content.ReadAsStreamAsync(timeout.Token);
-                using var doc=await JsonDocument.ParseAsync(stream,cancellationToken:timeout.Token);
-                update=ParseOfficialManifest(doc.RootElement);
+                await using var shujuliu=await xiangying.Content.ReadAsStreamAsync(chaoshiShijian.Token);
+                using var doc=await JsonDocument.ParseAsync(shujuliu,cancellationToken:chaoshiShijian.Token);
+                update=jxgfqd(doc.RootElement);
             }
             else
             {
-                var manifest=await response.Content.ReadFromJsonAsync<MirrorManifest>(cancellationToken:timeout.Token);
+                var manifest=await xiangying.Content.ReadFromJsonAsync<MirrorManifest>(cancellationToken:chaoshiShijian.Token);
                 update=manifest is null?null:Create(manifest.tag,manifest.notes,manifest.force_update,manifest.size,manifest.sha256,true);
             }
-            return update is null?Invalid():Valid(update,response.Headers.ETag,false);
+            return update is null?Invalid():Valid(update,xiangying.Headers.ETag,false);
         }
         catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
         catch(JsonException){return Invalid();}
@@ -260,30 +260,30 @@ public sealed partial class UpdateManager
         catch(Exception e) when(e is HttpRequestException or OperationCanceledException or IOException){return Temporary();}
     }
 
-    private async Task<HttpResponseMessage> SendFixedManifest(string url,bool github,ManifestCache? cache,CancellationToken token)
+    private async Task<HttpResponseMessage> fsgdqdqq(string url,bool github,ManifestCache? cache,CancellationToken token)
     {
         async Task<HttpResponseMessage> Send(Uri target)
         {
-            using var request=new HttpRequestMessage(HttpMethod.Get,target);
-            request.Headers.CacheControl=new CacheControlHeaderValue{NoCache=true};
-            if(cache?.ETag is {} etag)request.Headers.IfNoneMatch.Add(etag);
-            var response=await client.SendAsync(request,HttpCompletionOption.ResponseContentRead,token);
-            if(response.RequestMessage?.RequestUri is {} actual&&actual.AbsoluteUri!=target.AbsoluteUri)
+            using var qingqiu=new HttpRequestMessage(HttpMethod.Get,target);
+            qingqiu.Headers.CacheControl=new CacheControlHeaderValue{NoCache=true};
+            if(cache?.ETag is {} etag)qingqiu.Headers.IfNoneMatch.Add(etag);
+            var xiangying=await client.SendAsync(qingqiu,HttpCompletionOption.ResponseContentRead,token);
+            if(xiangying.RequestMessage?.RequestUri is {} shijiZhi&&shijiZhi.AbsoluteUri!=target.AbsoluteUri)
             {
-                response.Dispose();
+                xiangying.Dispose();
                 throw new InvalidDataException("更新清单地址不匹配。");
             }
-            return response;
+            return xiangying;
         }
-        var expected=new Uri(url);
-        var initial=await Send(expected);
+        var yuqiZhi=new Uri(url);
+        var initial=await Send(yuqiZhi);
         if(github||initial.StatusCode==HttpStatusCode.NotModified||(int)initial.StatusCode<300||(int)initial.StatusCode>=400)
             return initial;
         // The real Gitee legacy raw endpoint redirects once to this exact
         // resource on its own CDN with a server-provided query. No other repo,
         // path, host, scheme, credentials or extra redirect may be followed.
         Uri? next=null;
-        try{if(initial.Headers.Location is {} location)next=new Uri(expected,location);}
+        try{if(initial.Headers.Location is {} location)next=new Uri(yuqiZhi,location);}
         catch(UriFormatException){throw new InvalidDataException("Gitee 更新清单跳转地址无效。");}
         finally{initial.Dispose();}
         if(next is null||next.Scheme!="https"||!next.IsDefaultPort||next.Host!="raw.giteeusercontent.com"||
@@ -293,31 +293,31 @@ public sealed partial class UpdateManager
         return await Send(next);
     }
 
-    private static ReleaseUpdate? ParseOfficialManifest(JsonElement root)
+    private static ReleaseUpdate? jxgfqd(JsonElement root)
     {
         // The schema is deliberately closed; in particular there is no URL
         // supplied by remote JSON. Reject duplicate keys and wrong JSON types.
         if(root.ValueKind!=JsonValueKind.Object)return null;
-        var names=new HashSet<string>(StringComparer.Ordinal);
+        var mingchengJi=new HashSet<string>(StringComparer.Ordinal);
         foreach(var property in root.EnumerateObject())
-            if(property.Name is not ("schema" or "tag" or "size" or "sha256" or "notes" or "force_update")||!names.Add(property.Name))return null;
-        if(!root.TryGetProperty("schema",out var schema)||schema.ValueKind!=JsonValueKind.Number||!schema.TryGetInt32(out int number)||number!=1||
+            if(property.Name is not ("schema" or "tag" or "size" or "sha256" or "notes" or "force_update")||!mingchengJi.Add(property.Name))return null;
+        if(!root.TryGetProperty("schema",out var jiegouMoshi)||jiegouMoshi.ValueKind!=JsonValueKind.Number||!jiegouMoshi.TryGetInt32(out int number)||number!=1||
            !root.TryGetProperty("tag",out var tag)||tag.ValueKind!=JsonValueKind.String||
-           !root.TryGetProperty("size",out var size)||size.ValueKind!=JsonValueKind.Number||!size.TryGetInt64(out long bytes)||
-           !root.TryGetProperty("sha256",out var sha)||sha.ValueKind!=JsonValueKind.String||
+           !root.TryGetProperty("size",out var daxiao)||daxiao.ValueKind!=JsonValueKind.Number||!daxiao.TryGetInt64(out long zijie)||
+           !root.TryGetProperty("sha256",out var haxiZhaiyao)||haxiZhaiyao.ValueKind!=JsonValueKind.String||
            !root.TryGetProperty("force_update",out var force)||force.ValueKind is not (JsonValueKind.True or JsonValueKind.False))return null;
-        string? notes=null;
+        string? shuomingJi=null;
         if(root.TryGetProperty("notes",out var n))
         {
             if(n.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))return null;
-            notes=n.GetString();
+            shuomingJi=n.GetString();
         }
-        return Create(tag.GetString(),notes,force.GetBoolean(),bytes,sha.GetString(),false);
+        return Create(tag.GetString(),shuomingJi,force.GetBoolean(),zijie,haxiZhaiyao.GetString(),false);
     }
 
-    private async Task<SourceResult> CheckGitHubApi(CancellationToken token)
+    private async Task<SourceResult> jcgithubjk(CancellationToken token)
     {
-        if(!ReserveApiRequest(out var retry))return new(null,UpdateCheckFailureKind.TemporaryUnavailable,retry);
+        if(!yljkqq(out var retry))return new(null,UpdateCheckFailureKind.TemporaryUnavailable,retry);
         SourceResult Temporary(DateTimeOffset? until=null)
         {
             checkState.ApiNotBeforeUtc=Later(checkState.ApiNotBeforeUtc,until??DateTimeOffset.MinValue);
@@ -325,23 +325,23 @@ public sealed partial class UpdateManager
         }
         try
         {
-            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(10));
-            using var request=new HttpRequestMessage(HttpMethod.Get,GitHubApiUrl);
-            using var response=await client.SendAsync(request,HttpCompletionOption.ResponseContentRead,timeout.Token);
-            if(response.RequestMessage?.RequestUri is {} actual&&actual.AbsoluteUri!=GitHubApiUrl)
+            using var chaoshiShijian=CancellationTokenSource.CreateLinkedTokenSource(token);chaoshiShijian.CancelAfter(TimeSpan.FromSeconds(10));
+            using var qingqiu=new HttpRequestMessage(HttpMethod.Get,GitHubApiUrl);
+            using var xiangying=await client.SendAsync(qingqiu,HttpCompletionOption.ResponseContentRead,chaoshiShijian.Token);
+            if(xiangying.RequestMessage?.RequestUri is {} shijiZhi&&shijiZhi.AbsoluteUri!=GitHubApiUrl)
                 return new(null,UpdateCheckFailureKind.InvalidMetadata);
             // Honor both the HTTP and GitHub rate-limit headers. The reservation
             // already caps REST calls to one per five minutes even on success.
-            var deadline=RateDeadline(response);
+            var deadline=jsxlqx(xiangying);
             if(deadline is {} until)checkState.ApiNotBeforeUtc=Later(checkState.ApiNotBeforeUtc,until);
-            if((int)response.StatusCode>=300&&(int)response.StatusCode<400)return new(null,UpdateCheckFailureKind.InvalidMetadata);
-            if(response.StatusCode!=HttpStatusCode.OK)return Temporary(deadline);
-            var release=await response.Content.ReadFromJsonAsync<GitHubRelease>(cancellationToken:timeout.Token);
-            if(release is null||release.draft||release.prerelease)return new(null,UpdateCheckFailureKind.InvalidMetadata);
-            var asset=release.assets?.FirstOrDefault(a=>a.name==InstallerAsset&&a.state=="uploaded"&&a.digest?.StartsWith("sha256:",StringComparison.OrdinalIgnoreCase)==true);
-            string notes=release.body??"";
-            bool force=notes.Contains(ForceMarker,StringComparison.Ordinal);
-            var update=Create(release.tag_name,notes.Replace(ForceMarker,"").Trim(),force,asset?.size??0,asset?.digest?[7..]??"",false);
+            if((int)xiangying.StatusCode>=300&&(int)xiangying.StatusCode<400)return new(null,UpdateCheckFailureKind.InvalidMetadata);
+            if(xiangying.StatusCode!=HttpStatusCode.OK)return Temporary(deadline);
+            var faxingBan=await xiangying.Content.ReadFromJsonAsync<GitHubRelease>(cancellationToken:chaoshiShijian.Token);
+            if(faxingBan is null||faxingBan.draft||faxingBan.prerelease)return new(null,UpdateCheckFailureKind.InvalidMetadata);
+            var asset=faxingBan.assets?.FirstOrDefault(a=>a.name==InstallerAsset&&a.state=="uploaded"&&a.digest?.StartsWith("sha256:",StringComparison.OrdinalIgnoreCase)==true);
+            string shuomingJi=faxingBan.body??"";
+            bool force=shuomingJi.Contains(ForceMarker,StringComparison.Ordinal);
+            var update=Create(faxingBan.tag_name,shuomingJi.Replace(ForceMarker,"").Trim(),force,asset?.size??0,asset?.digest?[7..]??"",false);
             return update is null?new(null,UpdateCheckFailureKind.InvalidMetadata):new(update);
         }
         catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
@@ -351,34 +351,34 @@ public sealed partial class UpdateManager
         {
             // Persist the actual rate-limit deadline even if the application is
             // cancelled right after receiving the response.
-            PersistCheckState();
+            cjhjczt();
         }
     }
 
-    private DateTimeOffset? RateDeadline(HttpResponseMessage response)
+    private DateTimeOffset? jsxlqx(HttpResponseMessage response)
     {
-        DateTimeOffset? result=null;
+        DateTimeOffset? jieguo=null;
         var retry=response.Headers.RetryAfter;
-        if(retry?.Date is {} date)result=date;
+        if(retry?.Date is {} date)jieguo=date;
         if(retry?.Delta is {} delta&&delta>=TimeSpan.Zero)
         {
-            try{var date2=Now+delta;result=result is {} d?Later(d,date2):date2;}catch(ArgumentOutOfRangeException){}
+            try{var date2=Now+delta;jieguo=jieguo is {} d?Later(d,date2):date2;}catch(ArgumentOutOfRangeException){}
         }
         if((response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests||
             response.Headers.TryGetValues("x-ratelimit-remaining",out var remaining)&&remaining.Any(v=>v.Trim()=="0"))&&
            response.Headers.TryGetValues("x-ratelimit-reset",out var reset))
         {
-            foreach(var raw in reset)
-                if(long.TryParse(raw,out long seconds))
-                    try{var date3=DateTimeOffset.FromUnixTimeSeconds(seconds);result=result is {} d?Later(d,date3):date3;}catch(ArgumentOutOfRangeException){}
+            foreach(var yuanshiZhi in reset)
+                if(long.TryParse(yuanshiZhi,out long seconds))
+                    try{var date3=DateTimeOffset.FromUnixTimeSeconds(seconds);jieguo=jieguo is {} d?Later(d,date3):date3;}catch(ArgumentOutOfRangeException){}
         }
-        return result;
+        return jieguo;
     }
 
     private static ReleaseUpdate? Create(string? tag,string? notes,bool force,long size,string? hash,bool mirror)
     {
-        if(tag is null||!Regex.IsMatch(tag,@"\A[vV]?[0-9]+\.[0-9]+\.[0-9]+\z")||!Version.TryParse(tag.TrimStart('v','V'),out var version))return null;
-        var update=new ReleaseUpdate(tag,version,notes??"",force,size,hash??"",mirror);
+        if(tag is null||!Regex.IsMatch(tag,@"\A[vV]?[0-9]+\.[0-9]+\.[0-9]+\z")||!Version.TryParse(tag.TrimStart('v','V'),out var banben))return null;
+        var update=new ReleaseUpdate(tag,banben,notes??"",force,size,hash??"",mirror);
         return IsValid(update)?update:null;
     }
 }

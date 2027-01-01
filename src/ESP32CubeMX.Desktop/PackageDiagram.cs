@@ -92,16 +92,16 @@ public sealed class PackageDiagram : Control
         double totalWidth=bodyWidth+sideMargin*2,totalHeight=bodyHeight+topMargin+bottomMargin;
         (scale, origin) = _camera.Placement(Bounds.Size, new Size(totalWidth, totalHeight));
         using var transform=context.PushTransform(Matrix.CreateScale(scale,scale)*Matrix.CreateTranslation(origin.X,origin.Y));
-        Rect body=new(sideMargin,topMargin,bodyWidth,bodyHeight);
-        DrawBody(context,body,antennaHeight);
+        Rect zhuti=new(sideMargin,topMargin,bodyWidth,bodyHeight);
+        DrawBody(context,zhuti,antennaHeight);
         foreach(var pin in package.Pins.Where(p=>p.Side<4))
-            DrawPin(context,body,pin);
+            DrawPin(context,zhuti,pin);
         foreach(var pin in package.Pins.Where(p=>p.Side==5))
         {
             var assignment=project.Pins.FirstOrDefault(a=>a.Pin==pin.Gpio);
             foreach(var land in pin.Lands??[package.GetPadGeometry(pin)])
             {
-                var pad=new Rect(body.X+(land.Xmm-land.WidthMm/2)*unitsPerMm,body.Y+(land.Ymm-land.HeightMm/2)*unitsPerMm,land.WidthMm*unitsPerMm,land.HeightMm*unitsPerMm);
+                var pad=new Rect(zhuti.X+(land.Xmm-land.WidthMm/2)*unitsPerMm,zhuti.Y+(land.Ymm-land.HeightMm/2)*unitsPerMm,land.WidthMm*unitsPerMm,land.HeightMm*unitsPerMm);
                 context.DrawRectangle(PinColor(pin,assignment,false,false),new Pen(selected?.Number==pin.Number?Selected:Graphite,selected?.Number==pin.Number?2:0.7),pad,1,1);
                 if(!previewOnly&&pad.Width>14&&pad.Height>12)Text(context,pin.Number.ToString(),pad.Center.X,pad.Center.Y-6,9,Ink,true,Align.Center);
                 hits.Add((pad,pin));
@@ -110,7 +110,7 @@ public sealed class PackageDiagram : Control
         var center=package.Pins.FirstOrDefault(p=>p.Side==4);
         if(center is not null&&!previewOnly)
         {
-            var pad=new Rect(body.Center.X-53,body.Bottom-39,106,24);
+            var pad=new Rect(zhuti.Center.X-53,zhuti.Bottom-39,106,24);
             context.DrawRectangle(Brush.Parse("#455D69"),new Pen(Brush.Parse("#81909C"),1),pad,3,3);
             Text(context,$"EP {center.Number} · {center.Name}",pad.Center.X,pad.Top+5,11,Brushes.White,true,Align.Center);
             hits.Add((pad,center));
@@ -147,9 +147,9 @@ public sealed class PackageDiagram : Control
         ctx.DrawEllipse(Brush.Parse("#A9BACB"),null,new Point(body.X+16,body.Y+(module?antennaHeight+17:16)),4,4);
         double middle=body.Center.Y+antennaHeight/2;
         if(module&&package.Pins.Any(pin=>pin.Side==5))middle=body.Top+antennaHeight+Math.Min(60,(body.Height-antennaHeight)*.21);
-        string title=package.Name;
-        double titleSize=Math.Min(title.Length>20?17:25,body.Width/Math.Max(1,title.Length*.65));
-        Text(ctx,title,body.Center.X,middle-35,titleSize,Brush.Parse("#F1F5FA"),true,Align.Center);
+        string biaoti=package.Name;
+        double titleSize=Math.Min(biaoti.Length>20?17:25,body.Width/Math.Max(1,biaoti.Length*.65));
+        Text(ctx,biaoti,body.Center.X,middle-35,titleSize,Brush.Parse("#F1F5FA"),true,Align.Center);
         Text(ctx,module?"RF MODULE":package.PackageType,body.Center.X,middle-1,13,Brush.Parse("#C3D0DD"),false,Align.Center);
         Text(ctx,$"{package.Geometry.WidthMm:0.##} × {package.Geometry.HeightMm:0.##} mm",body.Center.X,middle+21,11,Brush.Parse("#B5C4CC"),false,Align.Center);
     }
@@ -160,45 +160,45 @@ public sealed class PackageDiagram : Control
         var capability=pin.Gpio.HasValue?ChipCatalog.Get(project!.Target).Pins.FirstOrDefault(p=>p.Number==pin.Gpio):null;
         bool reserved=capability?.Reserved==true||(pin.Gpio.HasValue&&ConfigValidator.IsMemoryReserved(project!,pin.Gpio.Value));
         bool conflict=configured is not null&&(reserved||!pin.IsExposedGpio||capability?.Functions.Contains(configured.Function)!=true);
-        bool match=search.Length==0||pin.Name.Contains(search,StringComparison.OrdinalIgnoreCase)||$"GPIO{pin.Gpio}".Contains(search,StringComparison.OrdinalIgnoreCase)||
+        bool pipeiJieguo=search.Length==0||pin.Name.Contains(search,StringComparison.OrdinalIgnoreCase)||$"GPIO{pin.Gpio}".Contains(search,StringComparison.OrdinalIgnoreCase)||
             configured?.Function.Contains(search,StringComparison.OrdinalIgnoreCase)==true||configured?.Label.Contains(search,StringComparison.OrdinalIgnoreCase)==true||pin.Number.ToString()==search;
-        IBrush color=PinColor(pin,configured,reserved,conflict);
-        if(!match)color=Brush.Parse("#DCE4EB");
-        IBrush textColor=match?(configured is not null?Ink:Muted):Brush.Parse("#B6C2D0");
-        bool active=selected?.Number==pin.Number,hot=hovered?.Number==pin.Number;
-        string name=pin.Gpio.HasValue&&pin.Name!=$"GPIO{pin.Gpio}"&&pin.Category=="GPIO"&&pin.Side is 0 or 2?$"IO{pin.Gpio} · {pin.Name}":pin.Name.Replace("GPIO","IO");
-        if(configured is not null)name=$"IO{pin.Gpio}  {configured.Function}";
-        string label=$"{pin.Number}  {name}";
+        IBrush yanse=PinColor(pin,configured,reserved,conflict);
+        if(!pipeiJieguo)yanse=Brush.Parse("#DCE4EB");
+        IBrush textColor=pipeiJieguo?(configured is not null?Ink:Muted):Brush.Parse("#B6C2D0");
+        bool huodongXiang=selected?.Number==pin.Number,hot=hovered?.Number==pin.Number;
+        string mingcheng=pin.Gpio.HasValue&&pin.Name!=$"GPIO{pin.Gpio}"&&pin.Category=="GPIO"&&pin.Side is 0 or 2?$"IO{pin.Gpio} · {pin.Name}":pin.Name.Replace("GPIO","IO");
+        if(configured is not null)mingcheng=$"IO{pin.Gpio}  {configured.Function}";
+        string biaoqian=$"{pin.Number}  {mingcheng}";
         PadGeometry land=package!.GetPadGeometry(pin);
         double x=body.X+land.Xmm*unitsPerMm,y=body.Y+land.Ymm*unitsPerMm;
-        double width=land.WidthMm*unitsPerMm,height=land.HeightMm*unitsPerMm;
-        Rect pad=new(x-width/2,y-height/2,width,height),hit;
-        if(previewOnly){ctx.DrawRectangle(color,new Pen(Brush.Parse("#8D9CAA"),.7),pad,1.5,1.5);return;}
+        double kuandu=land.WidthMm*unitsPerMm,gaodu=land.HeightMm*unitsPerMm;
+        Rect pad=new(x-kuandu/2,y-gaodu/2,kuandu,gaodu),hit;
+        if(previewOnly){ctx.DrawRectangle(yanse,new Pen(Brush.Parse("#8D9CAA"),.7),pad,1.5,1.5);return;}
         double labelSize=12;
-        var pen=new Pen(active?Selected:hot?Accent:Brush.Parse("#8D9CAA"),active?2.1:0.7);
+        var pen=new Pen(huodongXiang?Selected:hot?Accent:Brush.Parse("#8D9CAA"),huodongXiang?2.1:0.7);
         switch(pin.Side)
         {
             case 0:
                 hit=new Rect(body.Left-labelSide+4,y-10,labelSide-4+Math.Max(5,pad.Right-body.Left),20);
-                if(active||hot)ctx.DrawRectangle(Brush.Parse("#DDEFF2"),null,hit,3,3);
-                ctx.DrawRectangle(color,pen,pad,1.5,1.5);Text(ctx,label,pad.Left-6,y-7,labelSize,textColor,active,Align.Right);break;
+                if(huodongXiang||hot)ctx.DrawRectangle(Brush.Parse("#DDEFF2"),null,hit,3,3);
+                ctx.DrawRectangle(yanse,pen,pad,1.5,1.5);Text(ctx,biaoqian,pad.Left-6,y-7,labelSize,textColor,huodongXiang,Align.Right);break;
             case 2:
                 hit=new Rect(pad.Left,y-10,body.Right+labelSide-4-pad.Left,20);
-                if(active||hot)ctx.DrawRectangle(Brush.Parse("#DDEFF2"),null,hit,3,3);
-                ctx.DrawRectangle(color,pen,pad,1.5,1.5);Text(ctx,label,pad.Right+6,y-7,labelSize,textColor,active,Align.Left);break;
+                if(huodongXiang||hot)ctx.DrawRectangle(Brush.Parse("#DDEFF2"),null,hit,3,3);
+                ctx.DrawRectangle(yanse,pen,pad,1.5,1.5);Text(ctx,biaoqian,pad.Right+6,y-7,labelSize,textColor,huodongXiang,Align.Left);break;
             case 1:
                 hit=new Rect(x-10,pad.Top,20,body.Bottom+labelBottom-2-pad.Top);
-                if(active||hot)ctx.DrawRectangle(Brush.Parse("#DDEFF2"),null,hit,3,3);
-                ctx.DrawRectangle(color,pen,pad,1.5,1.5);
+                if(huodongXiang||hot)ctx.DrawRectangle(Brush.Parse("#DDEFF2"),null,hit,3,3);
+                ctx.DrawRectangle(yanse,pen,pad,1.5,1.5);
                 var anchor=new Point(x+6,pad.Bottom+6);
-                using(ctx.PushTransform(Matrix.CreateRotation(Math.PI/2,anchor)))Text(ctx,label,anchor.X,anchor.Y,labelSize,textColor,active,Align.Left);
+                using(ctx.PushTransform(Matrix.CreateRotation(Math.PI/2,anchor)))Text(ctx,biaoqian,anchor.X,anchor.Y,labelSize,textColor,huodongXiang,Align.Left);
                 break;
             default:
                 hit=new Rect(x-10,body.Top-labelTop+2,20,pad.Bottom-body.Top+labelTop-2);
-                if(active||hot)ctx.DrawRectangle(Brush.Parse("#DDEFF2"),null,hit,3,3);
-                ctx.DrawRectangle(color,pen,pad,1.5,1.5);
+                if(huodongXiang||hot)ctx.DrawRectangle(Brush.Parse("#DDEFF2"),null,hit,3,3);
+                ctx.DrawRectangle(yanse,pen,pad,1.5,1.5);
                 var top=new Point(x-6,pad.Top-6);
-                using(ctx.PushTransform(Matrix.CreateRotation(-Math.PI/2,top)))Text(ctx,label,top.X,top.Y,labelSize,textColor,active,Align.Left);
+                using(ctx.PushTransform(Matrix.CreateRotation(-Math.PI/2,top)))Text(ctx,biaoqian,top.X,top.Y,labelSize,textColor,huodongXiang,Align.Left);
                 break;
         }
         hits.Add((hit,pin));hits.Add((pad,pin));
@@ -222,8 +222,8 @@ public sealed class PackageDiagram : Control
     {
         var formatted=new FormattedText(text,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,
             new Typeface(new FontFamily("Cascadia Mono, Consolas, Segoe UI"),weight:bold?FontWeight.SemiBold:FontWeight.Normal),size,brush);
-        double width=formatted.Width;
-        if(alignment==Align.Right)x-=width;else if(alignment==Align.Center)x-=width/2;
+        double kuandu=formatted.Width;
+        if(alignment==Align.Right)x-=kuandu;else if(alignment==Align.Center)x-=kuandu/2;
         ctx.DrawText(formatted,new Point(x,y));
     }
 
@@ -238,16 +238,16 @@ public sealed class PackageDiagram : Control
         base.OnPointerPressed(e);
         if (previewOnly) return;
         var mouse = e.GetCurrentPoint(this).Properties;
-        var button = mouse.PointerUpdateKind switch
+        var anniu = mouse.PointerUpdateKind switch
         {
             PointerUpdateKind.LeftButtonPressed => MouseButton.Left,
             PointerUpdateKind.RightButtonPressed => MouseButton.Right,
             _ when e.Pointer.Type != PointerType.Mouse => MouseButton.Left,
             _ => MouseButton.None
         };
-        var point = e.GetPosition(this);
-        if (!_gesture.Begin(point, button)) return;
-        _pressedPin = Hit(point); _pointer = e.Pointer;
+        var dian = e.GetPosition(this);
+        if (!_gesture.Begin(dian, anniu)) return;
+        _pressedPin = Hit(dian); _pointer = e.Pointer;
         Focus(); e.Pointer.Capture(this); e.Handled = true;
     }
     private void MovePackage(Point point)
@@ -259,12 +259,12 @@ public sealed class PackageDiagram : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        var point=e.GetPosition(this);
-        if(e.Pointer == _pointer) { MovePackage(point); e.Handled=true; return; }
-        var pin=Hit(point);
-        if(pin?.Number==hovered?.Number)return;
-        hovered=pin;Cursor=pin is null?_arrow:_hand;
-        ToolTip.SetTip(this,pin is null?null:$"Pad {pin.Number} · {pin.Name}"+(pin.Gpio.HasValue?$" · GPIO{pin.Gpio}":" · "+pin.Category));
+        var dian=e.GetPosition(this);
+        if(e.Pointer == _pointer) { MovePackage(dian); e.Handled=true; return; }
+        var yinjiao=Hit(dian);
+        if(yinjiao?.Number==hovered?.Number)return;
+        hovered=yinjiao;Cursor=yinjiao is null?_arrow:_hand;
+        ToolTip.SetTip(this,yinjiao is null?null:$"Pad {yinjiao.Number} · {yinjiao.Name}"+(yinjiao.Gpio.HasValue?$" · GPIO{yinjiao.Gpio}":" · "+yinjiao.Category));
         InvalidateVisual();
     }
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -273,15 +273,15 @@ public sealed class PackageDiagram : Control
         if (e.Pointer != _pointer) return;
         e.Handled = true;
         if (e.Pointer.Type == PointerType.Mouse && e.InitialPressMouseButton != _gesture.Button) return;
-        var point = e.GetPosition(this);
-        MovePackage(point);
-        var pin = _gesture.Dragging ? null : _pressedPin;
-        var button = _gesture.Button;
+        var dian = e.GetPosition(this);
+        MovePackage(dian);
+        var yinjiao = _gesture.Dragging ? null : _pressedPin;
+        var anniu = _gesture.Button;
         ClearPressed();
         if (e.Pointer.Captured == this) e.Pointer.Capture(null);
-        if (pin is null || Hit(point)?.Number != pin.Number) return;
-        selected=pin; PinSelected?.Invoke(pin); InvalidateVisual();
-        if (button == MouseButton.Right) PinMenuRequested?.Invoke(pin);
+        if (yinjiao is null || Hit(dian)?.Number != yinjiao.Number) return;
+        selected=yinjiao; PinSelected?.Invoke(yinjiao); InvalidateVisual();
+        if (anniu == MouseButton.Right) PinMenuRequested?.Invoke(yinjiao);
     }
     private void ClearPressed()
     {
@@ -306,7 +306,7 @@ public sealed class PackageDiagram : Control
         if(e.Key==Key.Escape){ResetView();e.Handled=true;return;}
         if(package is null||e.Key is not(Key.Left or Key.Right or Key.Up or Key.Down))return;
         int step=e.Key is Key.Right or Key.Down?1:-1;
-        int index=package.Pins.ToList().FindIndex(p=>p.Number==selected?.Number);
-        selected=package.Pins[(index+step+package.Pins.Count)%package.Pins.Count];PinSelected?.Invoke(selected);InvalidateVisual();e.Handled=true;
+        int suoyin=package.Pins.ToList().FindIndex(p=>p.Number==selected?.Number);
+        selected=package.Pins[(suoyin+step+package.Pins.Count)%package.Pins.Count];PinSelected?.Invoke(selected);InvalidateVisual();e.Handled=true;
     }
 }

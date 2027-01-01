@@ -31,12 +31,12 @@ public static class ResourceAllocation
         var usage=new List<PeripheralResourceUsage>();
         int gpioCount=project.Pins.Count(p=>p.Function=="GPIO_Interrupt");
         if(gpioCount>0)usage.Add(new("GPIO","—",Priority(project.GpioInterruptPriority),$"{gpioCount} 个引脚，共享 GPIO ISR 服务"));
-        foreach(var config in ConfigValidator.EffectivePeripherals(project))
+        foreach(var peizhi in ConfigValidator.EffectivePeripherals(project))
         {
-            int N(string parameter,int fallback=0)=>ConfigValidator.Number(config,parameter,fallback);
+            int N(string parameter,int fallback=0)=>ConfigValidator.Number(peizhi,parameter,fallback);
             string dma="—",detail="";
-            string irq=config.Kind is "LEDC" or "DAC" or "ULP" or "LP_UART" or "LP_I2C"?"—":config.Parameters.ContainsKey("InterruptPriority")||PeripheralCatalog.Definitions.GetValueOrDefault(config.Kind)?.Parameters.Any(p=>p.Key=="InterruptPriority")==true?Priority(N("InterruptPriority")):"驱动管理";
-            switch(config.Kind)
+            string irq=peizhi.Kind is "LEDC" or "DAC" or "ULP" or "LP_UART" or "LP_I2C"?"—":peizhi.Parameters.ContainsKey("InterruptPriority")||PeripheralCatalog.Definitions.GetValueOrDefault(peizhi.Kind)?.Parameters.Any(p=>p.Key=="InterruptPriority")==true?Priority(N("InterruptPriority")):"驱动管理";
+            switch(peizhi.Kind)
             {
                 case "UART" when N("DmaMode")>0:
                     dma=N("DmaMode") switch {1=>"UHCI TX",2=>"UHCI RX",_=>"UHCI TX / RX"};
@@ -55,7 +55,7 @@ public static class ResourceAllocation
                 case "LCD" or "MIPI_DSI":dma="TX 驱动管理";break;
                 case "Ethernet" or "SDMMC" or "USB" or "USBDevice" or "PPA" or "JpegDecode" or "JpegEncode" or "H264":dma="专用驱动管理";break;
             }
-            usage.Add(new(config.Instance,dma,irq,detail));
+            usage.Add(new(peizhi.Instance,dma,irq,detail));
         }
         return usage;
     }

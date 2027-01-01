@@ -11,8 +11,8 @@ public static class PortableFirmwareGenerator
     public static Dictionary<string,string> RenderPortable(ProjectConfig project)
     {
         var program=project.Firmware??throw new InvalidOperationException("没有业务程序。");
-        var output=new Dictionary<string,string>();
-        var header=new StringBuilder("""
+        var shuchu=new Dictionary<string,string>();
+        var toubu=new StringBuilder("""
             #pragma once
             #include <stdint.h>
             #include <stdbool.h>
@@ -30,10 +30,10 @@ public static class PortableFirmwareGenerator
             void mx_logic_poll(uint32_t now_ms);
             bool mx_logic_variable(const char *name, int32_t *value);
             """+"\n");
-        for(int i=0;i<project.BoardDevices.Count;i++)header.AppendLine($"#define MX_DEVICE_{Macro(project.BoardDevices[i].Name)} {i}");
-        for(int i=0;i<program.Registers.Count;i++)header.AppendLine($"#define MX_REG_{Macro(program.Registers[i].Name)} {i}");
-        if(program.ExtensionCode.Length>0)header.AppendLine("void mx_logic_extension(uint32_t now_ms);");
-        output["mx_logic_port.h"]=header.ToString();
+        for(int i=0;i<project.BoardDevices.Count;i++)toubu.AppendLine($"#define MX_DEVICE_{Macro(project.BoardDevices[i].Name)} {i}");
+        for(int i=0;i<program.Registers.Count;i++)toubu.AppendLine($"#define MX_REG_{Macro(program.Registers[i].Name)} {i}");
+        if(program.ExtensionCode.Length>0)toubu.AppendLine("void mx_logic_extension(uint32_t now_ms);");
+        shuchu["mx_logic_port.h"]=toubu.ToString();
         var code=new StringBuilder("#include \"mx_logic_port.h\"\n#include <limits.h>\n#include <string.h>\n\n");
         if(program.Registers.Count>0)
         {
@@ -77,20 +77,20 @@ public static class PortableFirmwareGenerator
             {
                 string a=Operand(step.A),b=Operand(step.B),variable="v_"+step.Variable;
                 string reg=step.Register.Length==0?"-1":"MX_REG_"+step.Register;
-                string device="MX_DEVICE_"+step.Device;
-                string result=step.Status.Length>0?"v_"+step.Status:"";
+                string qijian="MX_DEVICE_"+step.Device;
+                string jieguo=step.Status.Length>0?"v_"+step.Status:"";
                 switch(step.Op)
                 {
                     case "Set":code.AppendLine($"{indent}{variable} = {a};");break;
                     case "Calc":code.AppendLine($"{indent}{variable} = calculate({Array.IndexOf(FirmwareProgramRules.Operators,step.Operator)}, {a}, {b});");break;
                     case "Read":
-                        int id=serial++;
-                        code.AppendLine($"{indent}{{ int32_t value_{id} = 0; int status_{id} = mx_port_read({device}, {reg}, &value_{id});");
-                        code.AppendLine($"{indent}    if (status_{id} == 0) {variable} = value_{id};");
-                        if(result.Length>0)code.AppendLine($"{indent}    {result} = status_{id};");
+                        int biaoshi=serial++;
+                        code.AppendLine($"{indent}{{ int32_t value_{biaoshi} = 0; int status_{biaoshi} = mx_port_read({qijian}, {reg}, &value_{biaoshi});");
+                        code.AppendLine($"{indent}    if (status_{biaoshi} == 0) {variable} = value_{biaoshi};");
+                        if(jieguo.Length>0)code.AppendLine($"{indent}    {jieguo} = status_{biaoshi};");
                         code.AppendLine(indent+"}");break;
                     case "Write":
-                        code.AppendLine($"{indent}{(result.Length>0?result+" = ":"(void)")}mx_port_write({device}, {reg}, {a});");break;
+                        code.AppendLine($"{indent}{(jieguo.Length>0?jieguo+" = ":"(void)")}mx_port_write({qijian}, {reg}, {a});");break;
                     case "If":
                         string comparison=step.Operator switch{"Eq"=>"==","Ne"=>"!=","Lt"=>"<","Le"=>"<=","Gt"=>">",_=>">="};
                         code.AppendLine($"{indent}if ({a} {comparison} {b}) {{");Steps(step.Then,depth+1);
@@ -114,15 +114,15 @@ public static class PortableFirmwareGenerator
         code.AppendLine("}\nvoid mx_logic_poll(uint32_t now_ms)\n{\n    (void)now_ms;");
         foreach(var job in program.Jobs.OrderByDescending(j=>j.Priority).ThenBy(j=>j.Name,StringComparer.Ordinal))
         {
-            string name=job.Name;
-            code.AppendLine($"    if (!ready_{name}) {{ due_{name} = now_ms; ready_{name} = true; }}");
-            code.AppendLine($"    if ((int32_t)(now_ms - due_{name}) >= 0) {{ job_{name}(); due_{name} += {job.PeriodMs}u; if ((int32_t)(now_ms - due_{name}) >= 0) due_{name} = now_ms + {job.PeriodMs}u; }}");
+            string mingcheng=job.Name;
+            code.AppendLine($"    if (!ready_{mingcheng}) {{ due_{mingcheng} = now_ms; ready_{mingcheng} = true; }}");
+            code.AppendLine($"    if ((int32_t)(now_ms - due_{mingcheng}) >= 0) {{ job_{mingcheng}(); due_{mingcheng} += {job.PeriodMs}u; if ((int32_t)(now_ms - due_{mingcheng}) >= 0) due_{mingcheng} = now_ms + {job.PeriodMs}u; }}");
         }
         if(program.ExtensionCode.Length>0)code.AppendLine("    mx_logic_extension(now_ms);");
         code.AppendLine("}\n");
-        output["mx_logic.c"]=code.ToString();
-        if(program.ExtensionCode.Length>0)output["mx_logic_extension.c"]="#include \"mx_logic_port.h\"\n"+program.ExtensionCode.TrimEnd()+"\n";
-        return output;
+        shuchu["mx_logic.c"]=code.ToString();
+        if(program.ExtensionCode.Length>0)shuchu["mx_logic_extension.c"]="#include \"mx_logic_port.h\"\n"+program.ExtensionCode.TrimEnd()+"\n";
+        return shuchu;
     }
 
     private const string Conversion="""

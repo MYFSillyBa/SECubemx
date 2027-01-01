@@ -40,14 +40,14 @@ public static class Stm32NativeModeRules
             if(Eq.Equals(raw,"true"))return true;
             if(Eq.Equals(raw,"false"))return false;
             if(raw.Contains("$IpNumber",StringComparison.Ordinal)&&number.Length==0)return null;
-            var token=raw.Replace("$IpNumber",number,StringComparison.Ordinal).Replace("$IpInstance",ip.Instance,StringComparison.Ordinal);
-            if(token.Contains('$'))return null;
+            var lingpai=raw.Replace("$IpNumber",number,StringComparison.Ordinal).Replace("$IpInstance",ip.Instance,StringComparison.Ordinal);
+            if(lingpai.Contains('$'))return null;
             // The SPI parent condition is explicitly the competing I2S activation, not hardware existence.
-            if(Regex.IsMatch(token,@"^I2S\d+_Used$"))return Present(token[..^5]);
-            if(token=="S_LPBAM_CONF")return false; // native editable context rejects LPBAM
-            if(token.StartsWith("STM32",StringComparison.OrdinalIgnoreCase)||token.EndsWith("_Exist",StringComparison.OrdinalIgnoreCase)||
-                Regex.IsMatch(token,@"^DIE[0-9A-F]+$",RegexOptions.IgnoreCase)||token=="S_SINGLE_CORE")
-                return Stm32OfficialDatabase.ResolveClockConditionToken(token,device,null);
+            if(Regex.IsMatch(lingpai,@"^I2S\d+_Used$"))return Present(lingpai[..^5]);
+            if(lingpai=="S_LPBAM_CONF")return false; // native editable context rejects LPBAM
+            if(lingpai.StartsWith("STM32",StringComparison.OrdinalIgnoreCase)||lingpai.EndsWith("_Exist",StringComparison.OrdinalIgnoreCase)||
+                Regex.IsMatch(lingpai,@"^DIE[0-9A-F]+$",RegexOptions.IgnoreCase)||lingpai=="S_SINGLE_CORE")
+                return Stm32OfficialDatabase.ResolveClockConditionToken(lingpai,device,null);
             // Other activation semaphores, arbitrary parameter actions and context locks need a complete
             // contribution index; absence from the snapshot alone does not prove false.
             return null;
@@ -62,11 +62,11 @@ public static class Stm32NativeModeRules
         {
             bool? eligible=true;
             void Combine(bool? value){if(value==false)eligible=false;else if(value==null&&eligible!=false)eligible=null;}
-            foreach(var owner in leaf.AncestorsAndSelf().Where(e=>K(e,"Mode")||K(e,"ModeLogicOperator")||K(e,"IP")))
+            foreach(var suoyouzhe in leaf.AncestorsAndSelf().Where(e=>K(e,"Mode")||K(e,"ModeLogicOperator")||K(e,"IP")))
             {
-                if(A(owner,"RemoveCondition") is {Length:>0} remove)Combine(!predicate(remove));
-                if(A(owner,"Condition") is {Length:>0} condition)Combine(predicate(condition));
-                foreach(var c in owner.Elements().Where(e=>K(e,"Condition")||K(e,"RemoveCondition")))
+                if(A(suoyouzhe,"RemoveCondition") is {Length:>0} remove)Combine(!predicate(remove));
+                if(A(suoyouzhe,"Condition") is {Length:>0} condition)Combine(predicate(condition));
+                foreach(var c in suoyouzhe.Elements().Where(e=>K(e,"Condition")||K(e,"RemoveCondition")))
                 {
                     string expression=A(c,"Expression");
                     if(expression.Length==0)Combine(null);
@@ -82,36 +82,36 @@ public static class Stm32NativeModeRules
 
     internal static string[] MandatorySignals(XElement leaf)
     {
-        var names=new List<string>();
+        var mingchengJi=new List<string>();
         void Walk(XElement node)
         {
             if(A(node,"Condition").Length>0||A(node,"RemoveCondition").Length>0)throw new InvalidDataException("未证明的信号条件。");
             if(K(node,"SignalLogicalOp")&&A(node,"Name")=="AND")
-            {foreach(var child in node.Elements())Walk(child);return;}
-            if(K(node,"Signal")&&!node.HasElements&&A(node,"Name").Length>0){names.Add(A(node,"Name"));return;}
+            {foreach(var ziji in node.Elements())Walk(ziji);return;}
+            if(K(node,"Signal")&&!node.HasElements&&A(node,"Name").Length>0){mingchengJi.Add(A(node,"Name"));return;}
             throw new InvalidDataException("未证明的信号逻辑树节点："+node.Name.LocalName+"/"+A(node,"Name"));
         }
         var ops=leaf.Elements().Where(e=>K(e,"SignalLogicalOp")).ToArray();
         if(ops.Length!=1)throw new InvalidDataException("模式未定义唯一信号逻辑树。");
         Walk(ops[0]);
-        if(names.Count==0||names.Distinct(Eq).Count()!=names.Count)throw new InvalidDataException("模式必需信号缺失或重复。");
-        return names.ToArray();
+        if(mingchengJi.Count==0||mingchengJi.Distinct(Eq).Count()!=mingchengJi.Count)throw new InvalidDataException("模式必需信号缺失或重复。");
+        return mingchengJi.ToArray();
     }
 
     // Only fields witnessed in actual IOC and with explicitly fixed single XML definitions.
     // No inferred preference, enum default, virtual control, or multi-value option is written.
     public static IReadOnlyDictionary<string,string> FixedSettings(Stm32OfficialIpProfile profile,string mode)
     {
-        var requested=profile.Ip.Name switch{
+        var qingqiuZhi=profile.Ip.Name switch{
             "SPI" when SpiProfiles.Contains(profile.Ip.Version)&&SpiModes.Contains(mode,Eq)=>new[]{"VirtualType","Mode","Direction"},
             "USART" when UsartProfiles.Contains(profile.Ip.Version)&&ExpandedModes(profile.Ip).Contains(mode,Eq)=>new[]{"VirtualMode"},
             _=>Array.Empty<string>()};
-        var result=new Dictionary<string,string>(Eq);if(requested.Length==0)return result;
+        var jieguo=new Dictionary<string,string>(Eq);if(qingqiuZhi.Length==0)return jieguo;
         var definitions=Stm32NativeAuxiliary.Schema(profile).Elements().Where(e=>K(e,"RefMode")&&Eq.Equals(A(e,"Name"),mode)).ToArray();
         if(definitions.Length==0)throw new InvalidDataException("模式固定参数无法证明："+mode);
-        foreach(var field in requested)
+        foreach(var field in qingqiuZhi)
         {
-            var values=new HashSet<string>(Eq);
+            var zhiJi=new HashSet<string>(Eq);
             foreach(var definition in definitions)
             {
                 var rows=definition.Elements().Where(e=>K(e,"Parameter")&&A(e,"Name")==field).ToArray();
@@ -119,17 +119,17 @@ public static class Stm32NativeModeRules
                     rows[0].Elements().Count()!=1||!K(rows[0].Elements().Single(),"PossibleValue")||
                     rows[0].Elements().Single().HasAttributes||rows[0].Elements().Single().HasElements)
                     throw new InvalidDataException("模式固定参数不明确："+field);
-                string value=rows[0].Elements().Single().Value.Trim();
-                if(value.Length==0)throw new InvalidDataException("模式固定参数为空："+field);
-                values.Add(value);
+                string zhi=rows[0].Elements().Single().Value.Trim();
+                if(zhi.Length==0)throw new InvalidDataException("模式固定参数为空："+field);
+                zhiJi.Add(zhi);
             }
             // Conditional duplicate RefModes can be left unresolved only if the fixed field
             // is identical in every variant. A differing variant remains unsupported.
-            if(values.Count!=1)throw new InvalidDataException("模式固定参数在分支之间不一致："+field);
-            result[field]=values.Single();
+            if(zhiJi.Count!=1)throw new InvalidDataException("模式固定参数在分支之间不一致："+field);
+            jieguo[field]=zhiJi.Single();
         }
 
-        return result;
+        return jieguo;
     }
 
     // An explicit IOMode on the selected mode's signal takes precedence over the generic
@@ -142,11 +142,11 @@ public static class Stm32NativeModeRules
             .OrderByDescending(i=>i.Instance.Length).FirstOrDefault();
         if(ip is null||!ExpandedModes(ip).Contains(mode,Eq))return choice;
         var profile=db.LoadProfile(ip);
-        var root=Stm32NativeAuxiliary.Schema(profile);
+        var gen=Stm32NativeAuxiliary.Schema(profile);
         string local=choice.Value[(ip.Instance.Length+1)..];
-        var options=LeafModes(root,mode).SelectMany(l=>l.Descendants().Where(e=>K(e,"Signal")&&Eq.Equals(A(e,"Name"),local)))
+        var xuanxiang=LeafModes(gen,mode).SelectMany(l=>l.Descendants().Where(e=>K(e,"Signal")&&Eq.Equals(A(e,"Name"),local)))
             .Select(e=>A(e,"IOMode")).Distinct(Eq).ToArray();
-        return options.Length==1&&options[0].Length>0?choice with{GpioMode=options[0]}:choice;
+        return xuanxiang.Length==1&&xuanxiang[0].Length>0?choice with{GpioMode=xuanxiang[0]}:choice;
     }
     // F1 multiplexing changes entire peripheral remap groups, not independent AF numbers.
     // Until a non-default remap's complete SYS/serialisation rules are implemented, only the XML
@@ -160,13 +160,13 @@ public static class Stm32NativeModeRules
         var profile=db.LoadProfile(ip);
         var mappings=F1Defaults.GetOrAdd(profile.SourceFile,_=>{
             var map=new Dictionary<string,HashSet<string>>(Eq);
-            foreach(var entry in Stm32NativeAuxiliary.Schema(profile).Descendants().Where(e=>K(e,"PinSignal")))
+            foreach(var tiaomu in Stm32NativeAuxiliary.Schema(profile).Descendants().Where(e=>K(e,"PinSignal")))
             {
-                var blocks=entry.Elements().Where(e=>K(e,"RemapBlock")).ToArray();
+                var blocks=tiaomu.Elements().Where(e=>K(e,"RemapBlock")).ToArray();
                 if(blocks.Length==0)continue;
-                string name=A(entry,"Name"),pin=A(entry.Parent!,"Name");
-                if(!map.TryGetValue(name,out var allowed))map[name]=allowed=new(Eq);
-                if(blocks.Any(b=>Eq.Equals(A(b,"DefaultRemap"),"true"))){string physicalPin=Regex.Match(pin,@"^P[A-Z]+\d+",RegexOptions.IgnoreCase).Value;if(physicalPin.Length>0)allowed.Add(physicalPin);}
+                string mingcheng=A(tiaomu,"Name"),yinjiao=A(tiaomu.Parent!,"Name");
+                if(!map.TryGetValue(mingcheng,out var allowed))map[mingcheng]=allowed=new(Eq);
+                if(blocks.Any(b=>Eq.Equals(A(b,"DefaultRemap"),"true"))){string physicalPin=Regex.Match(yinjiao,@"^P[A-Z]+\d+",RegexOptions.IgnoreCase).Value;if(physicalPin.Length>0)allowed.Add(physicalPin);}
             }
             return map;
         });

@@ -24,7 +24,7 @@ public static class SystemConfiguration
     public static void Validate(ProjectConfig project,Action<string> error)
     {
         var p=project.Power;
-        var chip=ChipCatalog.Get(project.Target);
+        var xinpian=ChipCatalog.Get(project.Target);
         if(p.DynamicFrequency && !EspClockEngineering.DfsFrequencies(project).Contains(p.MinimumMHz))error("最低 CPU 频率必须受当前芯片支持，且小于或等于最高频率。");
         if(p.AutomaticLightSleep&&!p.DynamicFrequency)error("自动 Light Sleep 需要启用动态频率调整。");
         if(p.SleepMode is not ("None" or "Light" or "Deep"))error("睡眠模式不正确。");
@@ -150,25 +150,25 @@ public static class SystemConfiguration
 
     public static void RenderRtos(ProjectConfig project,ISet<string> includes,StringBuilder declarations,Action<string> add)
     {
-        foreach(var item in project.RtosObjects)
+        foreach(var xiangmuXiang in project.RtosObjects)
         {
-            var (header,type)=RtosBinding(item.Kind);includes.Add(header);
-            string handle="mx_rtos_"+item.Name;
-            declarations.AppendLine($"{type} {handle};");
-            if(item.Kind=="Timer")declarations.AppendLine($"__attribute__((weak)) void esp32mx_timer_{item.Name}(TimerHandle_t timer) {{ (void)timer; }}");
-            string create=item.Kind switch
+            var (toubu,leixing)=RtosBinding(xiangmuXiang.Kind);includes.Add(toubu);
+            string handle="mx_rtos_"+xiangmuXiang.Name;
+            declarations.AppendLine($"{leixing} {handle};");
+            if(xiangmuXiang.Kind=="Timer")declarations.AppendLine($"__attribute__((weak)) void esp32mx_timer_{xiangmuXiang.Name}(TimerHandle_t timer) {{ (void)timer; }}");
+            string create=xiangmuXiang.Kind switch
             {
-                "Queue"=>$"xQueueCreate({item.Length}, {item.ItemSize})",
+                "Queue"=>$"xQueueCreate({xiangmuXiang.Length}, {xiangmuXiang.ItemSize})",
                 "BinarySemaphore"=>"xSemaphoreCreateBinary()",
-                "CountingSemaphore"=>$"xSemaphoreCreateCounting({item.Length}, {item.InitialCount})",
+                "CountingSemaphore"=>$"xSemaphoreCreateCounting({xiangmuXiang.Length}, {xiangmuXiang.InitialCount})",
                 "Mutex"=>"xSemaphoreCreateMutex()",
                 "RecursiveMutex"=>"xSemaphoreCreateRecursiveMutex()",
-                "Timer"=>$"xTimerCreate(\"{item.Name}\", pdMS_TO_TICKS({item.PeriodMs}), {(item.AutoReload?"pdTRUE":"pdFALSE")}, NULL, esp32mx_timer_{item.Name})",
+                "Timer"=>$"xTimerCreate(\"{xiangmuXiang.Name}\", pdMS_TO_TICKS({xiangmuXiang.PeriodMs}), {(xiangmuXiang.AutoReload?"pdTRUE":"pdFALSE")}, NULL, esp32mx_timer_{xiangmuXiang.Name})",
                 _=>"xEventGroupCreate()"
             };
             add($"{handle} = {create};");add($"ESP_ERROR_CHECK({handle} ? ESP_OK : ESP_ERR_NO_MEM);");
-            if(item.Kind=="BinarySemaphore"&&item.InitialCount>0)add($"xSemaphoreGive({handle});");
-            if(item.Kind=="Timer"&&item.StartImmediately)add($"ESP_ERROR_CHECK(xTimerStart({handle}, 0) == pdPASS ? ESP_OK : ESP_FAIL);");
+            if(xiangmuXiang.Kind=="BinarySemaphore"&&xiangmuXiang.InitialCount>0)add($"xSemaphoreGive({handle});");
+            if(xiangmuXiang.Kind=="Timer"&&xiangmuXiang.StartImmediately)add($"ESP_ERROR_CHECK(xTimerStart({handle}, 0) == pdPASS ? ESP_OK : ESP_FAIL);");
         }
     }
 

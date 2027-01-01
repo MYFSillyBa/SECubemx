@@ -8,30 +8,30 @@ public static class SchematicSyncPlanner
 {
     public static ProjectConfig CreateProject(SchematicRecognitionResult recognition, IEnumerable<SchematicProposal> accepted, string sdkPath = "")
     {
-        SchematicControllerCandidate candidate = recognition.SelectedController ?? throw new InvalidOperationException("请先选择 ESP32 主控。");
-        DevicePackage package = PackageCatalog.All.FirstOrDefault(p => p.Target == candidate.Target && p.Id == candidate.PackageId)
+        SchematicControllerCandidate houxuanXiang = recognition.SelectedController ?? throw new InvalidOperationException("请先选择 ESP32 主控。");
+        DevicePackage fengzhuang = PackageCatalog.All.FirstOrDefault(p => p.Target == houxuanXiang.Target && p.Id == houxuanXiang.PackageId)
             ?? throw new InvalidOperationException("找不到所选主控的封装资料。");
-        ChipDefinition chip = ChipCatalog.Get(candidate.Target);
-        ProjectConfig project = new()
+        ChipDefinition xinpian = ChipCatalog.Get(houxuanXiang.Target);
+        ProjectConfig gongcheng = new()
         {
             Name = MakeProjectName(recognition.Snapshot.ProjectName),
-            Target = candidate.Target,
-            PackageId = candidate.PackageId,
+            Target = houxuanXiang.Target,
+            PackageId = houxuanXiang.PackageId,
             Framework = ProjectFrameworks.EspIdf,
-            CpuFrequencyMHz = chip.CpuFrequenciesMHz.Max(),
+            CpuFrequencyMHz = xinpian.CpuFrequenciesMHz.Max(),
             SdkPath = sdkPath,
-            FlashSizeMb = package.IntegratedFlashMb > 0 ? package.IntegratedFlashMb : 4,
-            EnablePsram = package.IntegratedPsramMb > 0,
-            OctalMemory = package.OctalMemoryRequired
+            FlashSizeMb = fengzhuang.IntegratedFlashMb > 0 ? fengzhuang.IntegratedFlashMb : 4,
+            EnablePsram = fengzhuang.IntegratedPsramMb > 0,
+            OctalMemory = fengzhuang.OctalMemoryRequired
         };
-        HashSet<string> selected=accepted.Select(p=>p.Id).ToHashSet(StringComparer.Ordinal);
-        var valid=recognition.Proposals.Where(p=>p.IsApplicable).ToArray();
-        var groups=valid.Where(p=>selected.Contains(p.Id)).Select(GroupOf).Where(g=>g.Length>0).ToHashSet(StringComparer.Ordinal);
-        List<SchematicProposal> chosen=valid.Where(p=>selected.Contains(p.Id)||groups.Contains(GroupOf(p))).Select(Clone).ToList();
-        ApplySelected(project, chosen);
-        project.SchematicSync = CreateSyncState(recognition, chosen);
-        project.BoardDevices=BoardSupport.Infer(project,recognition.Snapshot).ToList();
-        return project;
+        HashSet<string> yiXuanxiang=accepted.Select(p=>p.Id).ToHashSet(StringComparer.Ordinal);
+        var youxiao=recognition.Proposals.Where(p=>p.IsApplicable).ToArray();
+        var fenzuJi=youxiao.Where(p=>yiXuanxiang.Contains(p.Id)).Select(GroupOf).Where(g=>g.Length>0).ToHashSet(StringComparer.Ordinal);
+        List<SchematicProposal> chosen=youxiao.Where(p=>yiXuanxiang.Contains(p.Id)||fenzuJi.Contains(GroupOf(p))).Select(Clone).ToList();
+        ApplySelected(gongcheng, chosen);
+        gongcheng.SchematicSync = CreateSyncState(recognition, chosen);
+        gongcheng.BoardDevices=BoardSupport.Infer(gongcheng,recognition.Snapshot).ToList();
+        return gongcheng;
     }
 
     public static string GroupOf(SchematicProposal? proposal)=>proposal is null?"":proposal.GroupId.Length>0?proposal.GroupId:
@@ -60,11 +60,11 @@ public static class SchematicSyncPlanner
 
     public static string MakeProjectName(string? draft)
     {
-        string raw = Regex.Replace(draft?.Trim() ?? "", @"[^A-Za-z0-9_-]+", "_").Trim('_', '-');
-        if (raw.Length == 0) raw = "ESP32_Project";
-        if (!char.IsAsciiLetter(raw[0])) raw = "P" + raw;
-        if (raw.Length > 48) raw = raw[..48].TrimEnd('_', '-');
-        return raw.Length == 0 ? "ESP32_Project" : raw;
+        string yuanshiZhi = Regex.Replace(draft?.Trim() ?? "", @"[^A-Za-z0-9_-]+", "_").Trim('_', '-');
+        if (yuanshiZhi.Length == 0) yuanshiZhi = "ESP32_Project";
+        if (!char.IsAsciiLetter(yuanshiZhi[0])) yuanshiZhi = "P" + yuanshiZhi;
+        if (yuanshiZhi.Length > 48) yuanshiZhi = yuanshiZhi[..48].TrimEnd('_', '-');
+        return yuanshiZhi.Length == 0 ? "ESP32_Project" : yuanshiZhi;
     }
 
     public static SchematicSyncState CreateSyncState(SchematicRecognitionResult recognition, IEnumerable<SchematicProposal> baseline) => new()
@@ -109,41 +109,41 @@ public static class SchematicSyncPlanner
 
     public static SchematicUpdatePlan PlanUpdate(ProjectConfig current, SchematicRecognitionResult latest)
     {
-        SchematicSyncState? state = current.SchematicSync;
-        SchematicControllerCandidate? selected = latest.SelectedController;
-        if (state is null || selected is null)
+        SchematicSyncState? zhuangtai = current.SchematicSync;
+        SchematicControllerCandidate? yiXuanxiang = latest.SelectedController;
+        if (zhuangtai is null || yiXuanxiang is null)
             return new() { Recognition = latest, Changes = [] };
-        if (!string.Equals(state.ControllerRef, selected.Reference, StringComparison.OrdinalIgnoreCase)
-            || state.Target != selected.Target || !CompatiblePackage(state.PackageId,selected.PackageId)
-            || !SourceMatches(state,latest.Snapshot))
+        if (!string.Equals(zhuangtai.ControllerRef, yiXuanxiang.Reference, StringComparison.OrdinalIgnoreCase)
+            || zhuangtai.Target != yiXuanxiang.Target || !CompatiblePackage(zhuangtai.PackageId,yiXuanxiang.PackageId)
+            || !SourceMatches(zhuangtai,latest.Snapshot))
             return new() { Recognition = latest, Changes = [] };
 
-        List<SchematicProposal> oldBaseline = state.Baseline.Where(p => p.IsPin || p.IsPeripheral).ToList();
+        List<SchematicProposal> oldBaseline = zhuangtai.Baseline.Where(p => p.IsPin || p.IsPeripheral).ToList();
         Dictionary<string, SchematicProposal> oldById = oldBaseline.GroupBy(p => p.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         Dictionary<string, SchematicProposal> incomingById = latest.Proposals.Where(p => p.IsApplicable)
             .GroupBy(p => p.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         Dictionary<string, SchematicProposal> currentById = CurrentProposals(current);
         List<SchematicChange> changes = [];
         var unknown=latest.Proposals.Where(p=>p.IsPin&&!p.IsApplicable).Select(p=>p.Id).ToHashSet(StringComparer.Ordinal);
-        if(current.PackageId!=selected.PackageId)
+        if(current.PackageId!=yiXuanxiang.PackageId)
         {
             var oldPackage=PackageCatalog.ForProject(current);
-            var newPackage=PackageCatalog.All.Single(p=>p.Id==selected.PackageId);
+            var newPackage=PackageCatalog.All.Single(p=>p.Id==yiXuanxiang.PackageId);
             bool customFlash=current.FlashSizeMb!=(oldPackage.IntegratedFlashMb>0?oldPackage.IntegratedFlashMb:4)&&current.FlashSizeMb!=newPackage.IntegratedFlashMb;
             bool customPsram=current.EnablePsram!=(oldPackage.IntegratedPsramMb>0)&&current.EnablePsram!=(newPackage.IntegratedPsramMb>0);
             bool custom=customFlash||customPsram||current.OctalMemory!=oldPackage.OctalMemoryRequired&&current.OctalMemory!=newPackage.OctalMemoryRequired;
             var before=new SchematicProposal{Id="package:device",Category="package",PackageId=oldPackage.Id,Title=oldPackage.Name,Confidence=SchematicConfidence.Confirmed};
             var after=new SchematicProposal{Id="package:device",Category="package",PackageId=newPackage.Id,Title=newPackage.Name,Confidence=SchematicConfidence.Confirmed};
             changes.Add(new(){Id=after.Id,Category="package",Action=custom?"Conflict":"Update",IsConflict=custom,DefaultSelected=!custom,
-                Title=$"具体型号：{newPackage.Name}",Detail=$"Flash {newPackage.IntegratedFlashMb} MB · PSRAM {newPackage.IntegratedPsramMb} MB",Evidence=selected.Evidence,
+                Title=$"具体型号：{newPackage.Name}",Detail=$"Flash {newPackage.IntegratedFlashMb} MB · PSRAM {newPackage.IntegratedPsramMb} MB",Evidence=yiXuanxiang.Evidence,
                 Reason=custom?"当前存储配置曾被手动修改，请确认型号规格。":"已识别相同封装的具体订货型号。",Confidence=SchematicConfidence.Confirmed,Baseline=before,Incoming=after,Current=before});
         }
 
-        foreach (string id in oldById.Keys.Union(incomingById.Keys, StringComparer.Ordinal))
+        foreach (string biaoshi in oldById.Keys.Union(incomingById.Keys, StringComparer.Ordinal))
         {
-            oldById.TryGetValue(id, out SchematicProposal? before);
-            incomingById.TryGetValue(id, out SchematicProposal? after);
-            currentById.TryGetValue(id, out SchematicProposal? now);
+            oldById.TryGetValue(biaoshi, out SchematicProposal? before);
+            incomingById.TryGetValue(biaoshi, out SchematicProposal? after);
+            currentById.TryGetValue(biaoshi, out SchematicProposal? now);
             if (after is not null)
             {
                 if (before is not null && SemanticEqual(before, after)) continue;
@@ -162,11 +162,11 @@ public static class SchematicSyncPlanner
                 }
                 else
                 {
-                    string reason = now is null ? "上次导入的项目已从软件中移除，而原理图给出了新的建议。"
+                    string yuanyin = now is null ? "上次导入的项目已从软件中移除，而原理图给出了新的建议。"
                         : before is null ? "软件中已有同一引脚/外设的手工配置，与原理图建议不同。"
                         : IsLocked(current, before) ? "该引脚在软件中已锁定，不会自动采用原理图的新值。"
                         : "软件里的值已被手动修改，与原理图最新建议不同。";
-                    var conflict=Conflict(before??now,after,now,reason);
+                    var conflict=Conflict(before??now,after,now,yuanyin);
                     conflict.Locked=IsLocked(current,after);changes.Add(conflict);
                 }
             }
@@ -174,7 +174,7 @@ public static class SchematicSyncPlanner
             {
                 if (now is null)
                 {
-                    if(unknown.Contains(id))changes.Add(Conflict(before,null,null,"软件中已删除原配置，当前原理图仍有用途未确认的连接。"));
+                    if(unknown.Contains(biaoshi))changes.Add(Conflict(before,null,null,"软件中已删除原配置，当前原理图仍有用途未确认的连接。"));
                     continue;
                 }
                 bool locked = IsLocked(current, before);
@@ -184,7 +184,7 @@ public static class SchematicSyncPlanner
                     changes.Add(Conflict(before, null, now, "原理图中已没有对应连接，但软件里的值已被手动修改。"));
                     continue;
                 }
-                bool unresolved=unknown.Contains(id);
+                bool unresolved=unknown.Contains(biaoshi);
                 changes.Add(Change("Remove",null,before,now,!unresolved&&before.DefaultSelected,
                     "移除 "+before.Title,before.Detail,before.Evidence,unresolved?"原理图仍有连接，但用途待确认；请核对后决定是否移除旧功能。":""));
             }
@@ -201,8 +201,8 @@ public static class SchematicSyncPlanner
         Dictionary<string,string> parents=new(StringComparer.Ordinal);
         string Root(string key)
         {
-            if(!parents.TryGetValue(key,out string? parent)){parents[key]=key;return key;}
-            return parent==key?key:parents[key]=Root(parent);
+            if(!parents.TryGetValue(key,out string? fuji)){parents[key]=key;return key;}
+            return fuji==key?key:parents[key]=Root(fuji);
         }
         foreach(var change in changes)
         {
@@ -219,10 +219,10 @@ public static class SchematicSyncPlanner
         foreach(var group in changes.Where(c=>c.GroupId.Length>0).GroupBy(c=>c.GroupId))
         {
             bool locked=lockedGroups.Contains(group.Key)||group.Any(c=>c.Locked);
-            bool selected=!locked&&group.All(c=>c.DefaultSelected&&!c.IsConflict);
+            bool yiXuanxiang=!locked&&group.All(c=>c.DefaultSelected&&!c.IsConflict);
             foreach(var change in group)
             {
-                change.DefaultSelected=selected;
+                change.DefaultSelected=yiXuanxiang;
                 if(locked){change.Locked=true;change.Reason="同组外设或专用连接存在锁定引脚，请先解锁。 "+change.Reason;}
             }
         }
@@ -262,43 +262,43 @@ public static class SchematicSyncPlanner
 
     private static Dictionary<string, SchematicProposal> CurrentProposals(ProjectConfig project)
     {
-        Dictionary<string, SchematicProposal> result = new(StringComparer.Ordinal);
-        foreach (PinAssignment pin in project.Pins)
+        Dictionary<string, SchematicProposal> jieguo = new(StringComparer.Ordinal);
+        foreach (PinAssignment yinjiao in project.Pins)
         {
-            result[$"pin:{pin.Pin}"] = new SchematicProposal
+            jieguo[$"pin:{yinjiao.Pin}"] = new SchematicProposal
             {
-                Id = $"pin:{pin.Pin}", Category = "pin", Pin = pin.Pin, Function = pin.Function, Label = pin.Label,
-                PullUp = pin.PullUp, PullDown = pin.PullDown, InitialHigh = pin.InitialHigh,
-                DriveStrength=pin.DriveStrength,InterruptMode=pin.InterruptMode,Hold=pin.Hold
+                Id = $"pin:{yinjiao.Pin}", Category = "pin", Pin = yinjiao.Pin, Function = yinjiao.Function, Label = yinjiao.Label,
+                PullUp = yinjiao.PullUp, PullDown = yinjiao.PullDown, InitialHigh = yinjiao.InitialHigh,
+                DriveStrength=yinjiao.DriveStrength,InterruptMode=yinjiao.InterruptMode,Hold=yinjiao.Hold
             };
         }
-        foreach (PeripheralConfig peripheral in project.Peripherals)
-            result[$"peripheral:{peripheral.Instance}"] = new SchematicProposal
+        foreach (PeripheralConfig waishe in project.Peripherals)
+            jieguo[$"peripheral:{waishe.Instance}"] = new SchematicProposal
             {
-                Id = $"peripheral:{peripheral.Instance}", Category = "peripheral", Kind = peripheral.Kind,
-                Instance = peripheral.Instance, Parameters = new Dictionary<string, string>(peripheral.Parameters),
-                ClockSource=peripheral.ClockSource,Devices=CloneDevices(peripheral.Devices)
+                Id = $"peripheral:{waishe.Instance}", Category = "peripheral", Kind = waishe.Kind,
+                Instance = waishe.Instance, Parameters = new Dictionary<string, string>(waishe.Parameters),
+                ClockSource=waishe.ClockSource,Devices=CloneDevices(waishe.Devices)
             };
-        return result;
+        return jieguo;
     }
 
     private static SchematicProposal? CurrentProposal(ProjectConfig project, SchematicProposal reference)
     {
         if (reference.IsPin)
         {
-            PinAssignment? pin = project.Pins.FirstOrDefault(p => p.Pin == reference.Pin);
-            return pin is null ? null : new SchematicProposal
+            PinAssignment? yinjiao = project.Pins.FirstOrDefault(p => p.Pin == reference.Pin);
+            return yinjiao is null ? null : new SchematicProposal
             {
-                Id = reference.Id, Category = "pin", Pin = pin.Pin, Function = pin.Function, Label = pin.Label,
-                PullUp = pin.PullUp, PullDown = pin.PullDown, InitialHigh = pin.InitialHigh,
-                DriveStrength=pin.DriveStrength,InterruptMode=pin.InterruptMode,Hold=pin.Hold
+                Id = reference.Id, Category = "pin", Pin = yinjiao.Pin, Function = yinjiao.Function, Label = yinjiao.Label,
+                PullUp = yinjiao.PullUp, PullDown = yinjiao.PullDown, InitialHigh = yinjiao.InitialHigh,
+                DriveStrength=yinjiao.DriveStrength,InterruptMode=yinjiao.InterruptMode,Hold=yinjiao.Hold
             };
         }
-        PeripheralConfig? peripheral = project.Peripherals.FirstOrDefault(p => p.Instance == reference.Instance);
-        return peripheral is null ? null : new SchematicProposal
+        PeripheralConfig? waishe = project.Peripherals.FirstOrDefault(p => p.Instance == reference.Instance);
+        return waishe is null ? null : new SchematicProposal
         {
-            Id = reference.Id, Category = "peripheral", Kind = peripheral.Kind, Instance = peripheral.Instance,
-            Parameters = new Dictionary<string, string>(peripheral.Parameters),ClockSource=peripheral.ClockSource,Devices=CloneDevices(peripheral.Devices)
+            Id = reference.Id, Category = "peripheral", Kind = waishe.Kind, Instance = waishe.Instance,
+            Parameters = new Dictionary<string, string>(waishe.Parameters),ClockSource=waishe.ClockSource,Devices=CloneDevices(waishe.Devices)
         };
     }
 
@@ -315,7 +315,7 @@ public static class SchematicSyncPlanner
     }
 
     private static bool ParametersEqual(Dictionary<string, string> left, Dictionary<string, string> right) =>
-        left.Count == right.Count && left.All(pair => right.TryGetValue(pair.Key, out string? value) && value == pair.Value);
+        left.Count == right.Count && left.All(pair => right.TryGetValue(pair.Key, out string? zhi) && zhi == pair.Value);
 
     private static bool DevicesEqual(IEnumerable<BusDeviceConfig> left,IEnumerable<BusDeviceConfig> right)=>
         left.Select(DeviceValue).OrderBy(d=>d.Name,StringComparer.Ordinal).SequenceEqual(right.Select(DeviceValue).OrderBy(d=>d.Name,StringComparer.Ordinal));
@@ -330,10 +330,10 @@ public static class SchematicSyncPlanner
     {
         HashSet<string> accepted = acceptedIds.ToHashSet(StringComparer.Ordinal);
         var selectedGroups=plan.Changes.Where(c=>accepted.Contains(c.Id)&&c.GroupId.Length>0).Select(c=>c.GroupId).ToHashSet();
-        foreach(var group in plan.Changes.Where(c=>selectedGroups.Contains(c.GroupId)).GroupBy(c=>c.GroupId))
+        foreach(var fenzu in plan.Changes.Where(c=>selectedGroups.Contains(c.GroupId)).GroupBy(c=>c.GroupId))
         {
-            bool locked=group.Any(c=>c.Locked||(c.Incoming??c.Baseline) is {IsPin:true} pin&&IsLocked(current,pin));
-            foreach(var change in group){if(locked)accepted.Remove(change.Id);else accepted.Add(change.Id);}
+            bool locked=fenzu.Any(c=>c.Locked||(c.Incoming??c.Baseline) is {IsPin:true} pin&&IsLocked(current,pin));
+            foreach(var change in fenzu){if(locked)accepted.Remove(change.Id);else accepted.Add(change.Id);}
         }
         foreach(var change in plan.Changes.Where(c=>c.Locked||(c.Incoming??c.Baseline) is {IsPin:true} pin&&IsLocked(current,pin)))accepted.Remove(change.Id);
         ProjectConfig next = JsonSerializer.Deserialize<ProjectConfig>(JsonSerializer.Serialize(current))!;
@@ -341,14 +341,14 @@ public static class SchematicSyncPlanner
         if(!plan.Changes.Any(c=>accepted.Contains(c.Id)))return next;
         foreach (SchematicChange change in plan.Changes.Where(c => accepted.Contains(c.Id)))
         {
-            if(change.Category=="package"&&change.Incoming is { } model)
+            if(change.Category=="package"&&change.Incoming is { } moxing)
             {
-                var package=PackageCatalog.All.Single(p=>p.Id==model.PackageId);
-                next.PackageId=package.Id;
-                if(package.IntegratedFlashMb>0)next.FlashSizeMb=package.IntegratedFlashMb;
-                if(package.IntegratedPsramMb>0)next.EnablePsram=true;
-                else if(package.IntegratedFlashMb>0)next.EnablePsram=false;
-                next.OctalMemory=package.OctalMemoryRequired;
+                var fengzhuang=PackageCatalog.All.Single(p=>p.Id==moxing.PackageId);
+                next.PackageId=fengzhuang.Id;
+                if(fengzhuang.IntegratedFlashMb>0)next.FlashSizeMb=fengzhuang.IntegratedFlashMb;
+                if(fengzhuang.IntegratedPsramMb>0)next.EnablePsram=true;
+                else if(fengzhuang.IntegratedFlashMb>0)next.EnablePsram=false;
+                next.OctalMemory=fengzhuang.OctalMemoryRequired;
             }
             else if (change.Category == "pin")
             {
@@ -364,39 +364,39 @@ public static class SchematicSyncPlanner
             }
             else if (change.Category == "peripheral")
             {
-                string instance = (change.Incoming ?? change.Baseline)!.Instance;
-                if (change.Incoming is null) { next.Peripherals.RemoveAll(p => p.Instance == instance); continue; }
-                PeripheralConfig? existing = next.Peripherals.FirstOrDefault(p => p.Instance == instance);
-                PeripheralConfig config = existing is null ? new() { Instance = instance } : ClonePeripheral(existing);
-                config.Kind = change.Incoming.Kind; config.Instance = change.Incoming.Instance;
+                string shili = (change.Incoming ?? change.Baseline)!.Instance;
+                if (change.Incoming is null) { next.Peripherals.RemoveAll(p => p.Instance == shili); continue; }
+                PeripheralConfig? existing = next.Peripherals.FirstOrDefault(p => p.Instance == shili);
+                PeripheralConfig peizhi = existing is null ? new() { Instance = shili } : ClonePeripheral(existing);
+                peizhi.Kind = change.Incoming.Kind; peizhi.Instance = change.Incoming.Instance;
                 var prior=change.Baseline;
                 if(prior is not null)
-                    foreach(var key in prior.Parameters.Keys.Where(k=>!change.Incoming.Parameters.ContainsKey(k)))
-                        if(config.Parameters.TryGetValue(key,out string? value)&&value==prior.Parameters[key])config.Parameters.Remove(key);
-                foreach(var pair in change.Incoming.Parameters)config.Parameters[pair.Key]=pair.Value;
+                    foreach(var jian in prior.Parameters.Keys.Where(k=>!change.Incoming.Parameters.ContainsKey(k)))
+                        if(peizhi.Parameters.TryGetValue(jian,out string? zhi)&&zhi==prior.Parameters[jian])peizhi.Parameters.Remove(jian);
+                foreach(var pair in change.Incoming.Parameters)peizhi.Parameters[pair.Key]=pair.Value;
                 // A removed imported value must disappear, without erasing an unrelated manual override.
-                if(!string.IsNullOrWhiteSpace(change.Incoming.ClockSource)||prior is not null&&config.ClockSource==prior.ClockSource)
-                    config.ClockSource=change.Incoming.ClockSource;
+                if(!string.IsNullOrWhiteSpace(change.Incoming.ClockSource)||prior is not null&&peizhi.ClockSource==prior.ClockSource)
+                    peizhi.ClockSource=change.Incoming.ClockSource;
                 if(prior is not null)
                 {
                     var incomingNames=change.Incoming.Devices.Select(d=>d.Name).ToHashSet(StringComparer.Ordinal);
                     foreach(var removed in prior.Devices.Where(d=>!incomingNames.Contains(d.Name)))
-                        config.Devices.RemoveAll(d=>DeviceValue(d)==DeviceValue(removed));
+                        peizhi.Devices.RemoveAll(d=>DeviceValue(d)==DeviceValue(removed));
                 }
-                foreach(var device in change.Incoming.Devices)
+                foreach(var qijian in change.Incoming.Devices)
                 {
-                    var existingDevice=config.Devices.FirstOrDefault(d=>d.Name==device.Name);
-                    if(existingDevice is not null)config.Devices.Remove(existingDevice);
-                    config.Devices.AddRange(CloneDevices([device]));
+                    var existingDevice=peizhi.Devices.FirstOrDefault(d=>d.Name==qijian.Name);
+                    if(existingDevice is not null)peizhi.Devices.Remove(existingDevice);
+                    peizhi.Devices.AddRange(CloneDevices([qijian]));
                 }
-                next.Peripherals.RemoveAll(p => p.Instance == instance);
-                next.Peripherals.Add(config);
+                next.Peripherals.RemoveAll(p => p.Instance == shili);
+                next.Peripherals.Add(peizhi);
             }
         }
 
-        SchematicSnapshot snapshot = plan.Recognition.Snapshot;
+        SchematicSnapshot kuaizhao = plan.Recognition.Snapshot;
         SchematicControllerCandidate? controller = plan.Recognition.SelectedController;
-        SchematicSyncState state = current.SchematicSync ?? new();
+        SchematicSyncState zhuangtai = current.SchematicSync ?? new();
         List<SchematicProposal> baseline = [];
         HashSet<string> baselineIds = new(StringComparer.Ordinal);
         foreach (SchematicProposal latest in plan.Recognition.Proposals.Where(p => p.IsApplicable))
@@ -404,7 +404,7 @@ public static class SchematicSyncPlanner
             SchematicProposal? now = CurrentProposal(next, latest);
             if(now is not null&&(accepted.Contains(latest.Id)||SemanticEqual(now,latest))&&baselineIds.Add(latest.Id))baseline.Add(Clone(latest));
         }
-        foreach (SchematicProposal old in state.Baseline.Where(p => p.IsPin || p.IsPeripheral))
+        foreach (SchematicProposal old in zhuangtai.Baseline.Where(p => p.IsPin || p.IsPeripheral))
         {
             if (baselineIds.Contains(old.Id)) continue;
             bool pending=plan.Changes.Any(c=>c.Id==old.Id&&!accepted.Contains(c.Id));
@@ -414,18 +414,18 @@ public static class SchematicSyncPlanner
         next.SchematicSync = new SchematicSyncState
         {
             Connector = "ESP32CubeMX Connector",
-            ProjectId = snapshot.ProjectId,
-            ProjectName = string.IsNullOrWhiteSpace(snapshot.ProjectName) ? state.ProjectName : snapshot.ProjectName,
-            SchematicUuid = snapshot.SchematicUuid,
-            ControllerRef = controller?.Reference ?? state.ControllerRef,
-            Target = controller?.Target ?? state.Target,
+            ProjectId = kuaizhao.ProjectId,
+            ProjectName = string.IsNullOrWhiteSpace(kuaizhao.ProjectName) ? zhuangtai.ProjectName : kuaizhao.ProjectName,
+            SchematicUuid = kuaizhao.SchematicUuid,
+            ControllerRef = controller?.Reference ?? zhuangtai.ControllerRef,
+            Target = controller?.Target ?? zhuangtai.Target,
             PackageId = next.PackageId,
-            SnapshotHash = snapshot.Hash,
+            SnapshotHash = kuaizhao.Hash,
             LastSyncedAt = DateTimeOffset.UtcNow.ToString("O"),
             Baseline = baseline.OrderBy(p => p.Category == "pin" ? 0 : 1).ThenBy(p => p.Pin).ThenBy(p => p.Instance, StringComparer.Ordinal).ToList()
         };
         next.BoardDevices.RemoveAll(d=>d.AutoDiscovered);
-        next.BoardDevices.AddRange(BoardSupport.Infer(next,snapshot).Where(d=>next.BoardDevices.All(old=>old.Name!=d.Name)));
+        next.BoardDevices.AddRange(BoardSupport.Infer(next,kuaizhao).Where(d=>next.BoardDevices.All(old=>old.Name!=d.Name)));
         return next;
     }
 

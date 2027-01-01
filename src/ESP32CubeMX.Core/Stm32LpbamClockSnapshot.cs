@@ -17,10 +17,10 @@ public sealed record Stm32LpbamClockSnapshot(bool IsMultiConfiguration, IReadOnl
             return new(false,[]);
         var doc=Stm32IocDocument.Parse(ioc);
         if(!doc.TryGetValue("MultiConf.NbConfig",out var n)) return new(false,[]);
-        if(!int.TryParse(n,NumberStyles.None,CultureInfo.InvariantCulture,out var count) || count<1) return new(true,[]);
-        if(count==1) return new(false,[]);
+        if(!int.TryParse(n,NumberStyles.None,CultureInfo.InvariantCulture,out var shuliang) || shuliang<1) return new(true,[]);
+        if(shuliang==1) return new(false,[]);
         // Only numbered scopes proven to exist below are iterated. Never allocate from an untrusted count.
-        if(count>doc.Count || !Stm32IocDocument.MatchesReference(doc,reference) ||
+        if(shuliang>doc.Count || !Stm32IocDocument.MatchesReference(doc,reference) ||
            !doc.TryGetValue("ProjectManager.LPBAM.generateCode",out var declared)) return new(true,[]);
         var appNames=declared.Split(';',StringSplitOptions.RemoveEmptyEntries)
             .Select(s=>s.Split(':',StringSplitOptions.TrimEntries))
@@ -31,22 +31,22 @@ public sealed record Stm32LpbamClockSnapshot(bool IsMultiConfiguration, IReadOnl
         {
             var k=pair.Key; if(!k.StartsWith("CONF",StringComparison.Ordinal))continue;
             int dot=k.IndexOf('.'); if(dot<=4 || dot==k.Length-1)continue;
-            if(!int.TryParse(k.AsSpan(4,dot-4),NumberStyles.None,CultureInfo.InvariantCulture,out var id) || id<1 || id>count)continue;
-            if(!byConfig.TryGetValue(id,out var fields))byConfig[id]=fields=new(StringComparer.Ordinal);
+            if(!int.TryParse(k.AsSpan(4,dot-4),NumberStyles.None,CultureInfo.InvariantCulture,out var biaoshi) || biaoshi<1 || biaoshi>shuliang)continue;
+            if(!byConfig.TryGetValue(biaoshi,out var fields))byConfig[biaoshi]=fields=new(StringComparer.Ordinal);
             fields[k[(dot+1)..]]=pair.Value;
         }
-        if(byConfig.Count!=count)return new(true,[]);
+        if(byConfig.Count!=shuliang)return new(true,[]);
         var scopes=new List<Stm32LpbamClockScope>();
-        var names=new HashSet<string>(StringComparer.Ordinal);
+        var mingchengJi=new HashSet<string>(StringComparer.Ordinal);
         foreach(var fields in byConfig.OrderBy(k=>k.Key).Select(k=>k.Value))
         {
-            if(!fields.TryGetValue("ConfName",out var name) || !names.Add(name) ||
+            if(!fields.TryGetValue("ConfName",out var mingcheng) || !mingchengJi.Add(mingcheng) ||
                !Stm32IocDocument.MatchesReference(fields,reference) ||
                fields.GetValueOrDefault("Mcu.ContextProject")!="TrustZoneDisabled" ||
-               (name.Length>0 && !appNames.Contains(name)))return new(true,[]);
-            scopes.Add(new(name,name.Length>0,fields));
+               (mingcheng.Length>0 && !appNames.Contains(mingcheng)))return new(true,[]);
+            scopes.Add(new(mingcheng,mingcheng.Length>0,fields));
         }
-        return names.Contains("") && scopes.Any(s=>s.IsApplication) ?
+        return mingchengJi.Contains("") && scopes.Any(s=>s.IsApplication) ?
             new(true,scopes.OrderBy(s=>s.IsApplication).ToArray()) : new(true,[]);
     }
 }

@@ -78,13 +78,13 @@ public static class Stm32ActionRules
         if (parts.Length is < 2 or > 3)
             throw new InvalidOperationException("PackEnable requires Extra as 'class|group[|variant]'.");
         var packClass = parts[0].Trim();
-        var group = parts[1].Trim();
+        var fenzu = parts[1].Trim();
         var variant = parts.Length == 3 ? parts[2].Trim() : "";
-        if (!SafeTokenRegex.IsMatch(packClass) || !SafeTokenRegex.IsMatch(group))
+        if (!SafeTokenRegex.IsMatch(packClass) || !SafeTokenRegex.IsMatch(fenzu))
             throw new InvalidOperationException("PackEnable class/group must be simple identifiers.");
         if (variant.Length > 0 && !SafeTokenRegex.IsMatch(variant))
             throw new InvalidOperationException("PackEnable variant must be a simple identifier.");
-        var command = $"pack enable {RequireIdentifier(action.Target.Trim(), "pack vendor")} {RequireIdentifier(action.Name.Trim(), "pack name")} {RequireValue(action.Value.Trim(), "pack version")} {packClass} {group}";
+        var command = $"pack enable {RequireIdentifier(action.Target.Trim(), "pack vendor")} {RequireIdentifier(action.Name.Trim(), "pack name")} {RequireValue(action.Value.Trim(), "pack version")} {packClass} {fenzu}";
         return variant.Length > 0 ? command + " " + variant : command;
     }
 
@@ -140,22 +140,22 @@ public static class Stm32ActionRules
         string command="get mode active "+instance;
         var read=new List<string>();
         bool started=false;
-        foreach(var raw in lines)
+        foreach(var yuanshiZhi in lines)
         {
-            var line=raw.Trim();
+            var hangWenben=yuanshiZhi.Trim();
             if(!started)
             {
-                if(string.Equals(line,command,StringComparison.OrdinalIgnoreCase))started=true;
+                if(string.Equals(hangWenben,command,StringComparison.OrdinalIgnoreCase))started=true;
                 continue;
             }
-            if(string.Equals(line,"OK",StringComparison.OrdinalIgnoreCase))
+            if(string.Equals(hangWenben,"OK",StringComparison.OrdinalIgnoreCase))
             { modes=read.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();return true; }
-            if(line.StartsWith("KO",StringComparison.OrdinalIgnoreCase) ||
-               line.StartsWith("get ",StringComparison.OrdinalIgnoreCase) ||
-               line.StartsWith("config ",StringComparison.OrdinalIgnoreCase) || line.StartsWith("set ",StringComparison.OrdinalIgnoreCase) ||
-               line.StartsWith("reset ",StringComparison.OrdinalIgnoreCase) || line.Equals("exit",StringComparison.OrdinalIgnoreCase))return false;
-            if(!line.StartsWith("Mode: active",StringComparison.OrdinalIgnoreCase))continue;
-            var parts=line.Split('|',StringSplitOptions.TrimEntries);
+            if(hangWenben.StartsWith("KO",StringComparison.OrdinalIgnoreCase) ||
+               hangWenben.StartsWith("get ",StringComparison.OrdinalIgnoreCase) ||
+               hangWenben.StartsWith("config ",StringComparison.OrdinalIgnoreCase) || hangWenben.StartsWith("set ",StringComparison.OrdinalIgnoreCase) ||
+               hangWenben.StartsWith("reset ",StringComparison.OrdinalIgnoreCase) || hangWenben.Equals("exit",StringComparison.OrdinalIgnoreCase))return false;
+            if(!hangWenben.StartsWith("Mode: active",StringComparison.OrdinalIgnoreCase))continue;
+            var parts=hangWenben.Split('|',StringSplitOptions.TrimEntries);
             if(parts.Length<4 || !parts[0].Equals("Mode: active",StringComparison.OrdinalIgnoreCase) ||
                !parts[1].Equals(instance,StringComparison.OrdinalIgnoreCase) ||
                !CanAddressModeName(parts[2]))return false;

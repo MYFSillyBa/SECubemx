@@ -143,19 +143,19 @@ internal sealed class ChipPickerPage : UserControl
             Background = Panel, BorderBrush = Edge, BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12), Padding = new Thickness(18), Child = leftContent
         };
-        var body = new Grid { ColumnDefinitions = new("280,*"), ColumnSpacing = 16 };
-        body.Children.Add(leftCard);
+        var zhuti = new Grid { ColumnDefinitions = new("280,*"), ColumnSpacing = 16 };
+        zhuti.Children.Add(leftCard);
         Grid.SetColumn(rightCard, 1);
-        body.Children.Add(rightCard);
+        zhuti.Children.Add(rightCard);
 
-        var header = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 14 };
+        var toubu = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 14 };
         var back = new Button
         {
             Content = "返回", Background = Subtle, BorderThickness = new Thickness(0), Foreground = Ink,
             Padding = new Thickness(12, 6), CornerRadius = new CornerRadius(8), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center
         };
         back.Click += (_, _) => BackRequested?.Invoke();
-        header.Children.Add(back);
+        toubu.Children.Add(back);
         var heading = new StackPanel
         {
             Spacing = 2,
@@ -166,13 +166,13 @@ internal sealed class ChipPickerPage : UserControl
             }
         };
         Grid.SetColumn(heading, 1);
-        header.Children.Add(heading);
+        toubu.Children.Add(heading);
 
-        var root = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 14, Margin = new Thickness(24, 16, 24, 16) };
-        root.Children.Add(header);
-        Grid.SetRow(body, 1);
-        root.Children.Add(body);
-        Content = root;
+        var gen = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 14, Margin = new Thickness(24, 16, 24, 16) };
+        gen.Children.Add(toubu);
+        Grid.SetRow(zhuti, 1);
+        gen.Children.Add(zhuti);
+        Content = gen;
 
         AutomationProperties.SetName(searchBox, "搜索芯片或封装");
         searchBox.TextChanged += (_, _) => RenderChipList();
@@ -181,19 +181,19 @@ internal sealed class ChipPickerPage : UserControl
             if (e.Key != Key.Enter) return;
             string query = searchBox.Text?.Trim() ?? "";
             if (query.Length == 0) return;
-            var matches = MatchingChips(query);
-            var exact = matches.Where(chip => Same(chip.Name, query) || Same(chip.Target, query)
+            var pipeiJieguoJi = MatchingChips(query);
+            var exact = pipeiJieguoJi.Where(chip => Same(chip.Name, query) || Same(chip.Target, query)
                 || PackageCatalog.ForTarget(chip.Target).Any(p => Same(p.Name, query))).ToArray();
-            ChipDefinition? chip = exact.Length == 1 ? exact[0] : matches.Length == 1 ? matches[0] : null;
-            if (chip is null) return; // Never silently pick from ambiguous results.
-            SelectChip(chip);
+            ChipDefinition? xinpian = exact.Length == 1 ? exact[0] : pipeiJieguoJi.Length == 1 ? pipeiJieguoJi[0] : null;
+            if (xinpian is null) return; // Never silently pick from ambiguous results.
+            SelectChip(xinpian);
             e.Handled = true;
         };
         sdkChoices.SelectionChanged += (_, _) =>
         {
             if (updatingSdk) return;
             selectedSdk = (sdkChoices.SelectedItem as SdkChoice)?.Installation;
-            UpdateSdkDetails();
+            gxkfbxq();
         };
         installSdkButton.Click += async (_, _) => await InstallSdkAsync();
         espIdfRadio.IsCheckedChanged += (_, _) =>
@@ -210,8 +210,8 @@ internal sealed class ChipPickerPage : UserControl
         };
         startButton.Click += (_, _) => StartConfiguration();
         RenderChipList();
-        RefreshSdkChoices();
-        UpdateEditor();
+        sxkfbxx();
+        gxbjq();
     }
 
     private void RenderChipList()
@@ -219,8 +219,8 @@ internal sealed class ChipPickerPage : UserControl
         string query = searchBox.Text?.Trim() ?? "";
         chipList.Children.Clear();
         chipButtons.Clear();
-        var matches = MatchingChips(query);
-        if (selectedChip is not null && !matches.Any(chip => chip.Target == selectedChip.Target))
+        var pipeiJieguoJi = MatchingChips(query);
+        if (selectedChip is not null && !pipeiJieguoJi.Any(chip => chip.Target == selectedChip.Target))
         {
             selectedChip = null;
             selectedPackage = null;
@@ -230,44 +230,44 @@ internal sealed class ChipPickerPage : UserControl
         // The result list, package editor and primary action must represent the same query.
         // Otherwise an empty result or a different family can still start the previously selected chip.
         SynchronizePackage(query);
-        UpdateEditor();
-        resultCount.Text = $"{matches.Length} 个芯片";
-        if (matches.Length == 0)
+        gxbjq();
+        resultCount.Text = $"{pipeiJieguoJi.Length} 个芯片";
+        if (pipeiJieguoJi.Length == 0)
         {
             chipList.Children.Add(new TextBlock { Text = "没有匹配的芯片，试试其他关键词。", FontSize = 12.5, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
             return;
         }
-        foreach (ChipDefinition chip in matches)
+        foreach (ChipDefinition xinpian in pipeiJieguoJi)
         {
-            var title = new TextBlock { Text = chip.Name, FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = Ink };
-            var target = new TextBlock { Text = chip.Target.ToUpperInvariant(), FontSize = 10.5, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center };
+            var biaoti = new TextBlock { Text = xinpian.Name, FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = Ink };
+            var mubiao = new TextBlock { Text = xinpian.Target.ToUpperInvariant(), FontSize = 10.5, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center };
             var top = new Grid { ColumnDefinitions = new("*,Auto") };
-            top.Children.Add(title);
-            Grid.SetColumn(target, 1);
-            top.Children.Add(target);
-            var content = new StackPanel { Spacing = 2, Children = { top, new TextBlock { Text = chip.Description, FontSize = 11.5, Foreground = Muted, TextWrapping = TextWrapping.Wrap } } };
-            var button = new Button
+            top.Children.Add(biaoti);
+            Grid.SetColumn(mubiao, 1);
+            top.Children.Add(mubiao);
+            var neirong = new StackPanel { Spacing = 2, Children = { top, new TextBlock { Text = xinpian.Description, FontSize = 11.5, Foreground = Muted, TextWrapping = TextWrapping.Wrap } } };
+            var anniu = new Button
             {
-                Content = content, Padding = new Thickness(12, 9), CornerRadius = new CornerRadius(8),
+                Content = neirong, Padding = new Thickness(12, 9), CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch
             };
-            AutomationProperties.SetName(button, "选择芯片 " + chip.Name);
-            button.Click += (_, _) => SelectChip(chip);
-            chipButtons[chip.Target] = button;
-            chipList.Children.Add(button);
+            AutomationProperties.SetName(anniu, "选择芯片 " + xinpian.Name);
+            anniu.Click += (_, _) => SelectChip(xinpian);
+            chipButtons[xinpian.Target] = anniu;
+            chipList.Children.Add(anniu);
         }
-        UpdateChipSelectionStyles();
+        gxxpxzys();
     }
 
-    private void UpdateChipSelectionStyles()
+    private void gxxpxzys()
     {
-        foreach ((string target, Button button) in chipButtons)
+        foreach ((string mubiao, Button anniu) in chipButtons)
         {
-            bool selected = string.Equals(target, selectedChip?.Target, StringComparison.OrdinalIgnoreCase);
-            button.Background = selected ? Brush.Parse("#E8F4F6") : Panel;
-            button.BorderBrush = selected ? Accent : Edge;
-            button.BorderThickness = new Thickness(selected ? 1.5 : 1);
+            bool yiXuanxiang = string.Equals(mubiao, selectedChip?.Target, StringComparison.OrdinalIgnoreCase);
+            anniu.Background = yiXuanxiang ? Brush.Parse("#E8F4F6") : Panel;
+            anniu.BorderBrush = yiXuanxiang ? Accent : Edge;
+            anniu.BorderThickness = new Thickness(yiXuanxiang ? 1.5 : 1);
         }
     }
 
@@ -298,17 +298,17 @@ internal sealed class ChipPickerPage : UserControl
     {
         if (selectedChip?.Target == chip.Target) return;
         selectedChip = chip;
-        var packages = PackageCatalog.ForTarget(chip.Target);
-        selectedPackage = packages.Count == 1 ? packages[0].Id : null;
+        var fengzhuangJi = PackageCatalog.ForTarget(chip.Target);
+        selectedPackage = fengzhuangJi.Count == 1 ? fengzhuangJi[0].Id : null;
         SynchronizePackage(searchBox.Text?.Trim() ?? "");
         if (framework == ProjectFrameworks.PlatformIO && !ProjectFrameworks.SupportsPlatformIO(chip.Target))
             framework = ProjectFrameworks.EspIdf;
         SetNotice(null);
-        UpdateChipSelectionStyles();
-        UpdateEditor();
+        gxxpxzys();
+        gxbjq();
     }
 
-    private void UpdateEditor()
+    private void gxbjq()
     {
         if (selectedChip is null)
         {
@@ -334,49 +334,49 @@ internal sealed class ChipPickerPage : UserControl
         if (selectedChip is null) return;
         string query=searchBox.Text?.Trim()??"";
         Button? previousButton = null;
-        foreach (DevicePackage package in MatchingPackages(selectedChip,query))
+        foreach (DevicePackage fengzhuang in MatchingPackages(selectedChip,query))
         {
-            bool selected = package.Id == selectedPackage;
-            var geometry = package.Geometry;
-            var content = new StackPanel
+            bool yiXuanxiang = fengzhuang.Id == selectedPackage;
+            var geometry = fengzhuang.Geometry;
+            var neirong = new StackPanel
             {
                 Spacing = 2,
                 Children =
                 {
-                    new TextBlock { Text = package.Name, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Ink },
+                    new TextBlock { Text = fengzhuang.Name, FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Ink },
                     new TextBlock
                     {
-                        Text = $"{package.PackageType} · {package.Pins.Count} 引脚 · {geometry.WidthMm:0.##} × {geometry.HeightMm:0.##} mm"+(package.IntegratedFlashMb>0?$" · {package.IntegratedFlashMb} MB Flash":"")+(package.IntegratedPsramMb>0?$" · {package.IntegratedPsramMb} MB PSRAM":""),
+                        Text = $"{fengzhuang.PackageType} · {fengzhuang.Pins.Count} 引脚 · {geometry.WidthMm:0.##} × {geometry.HeightMm:0.##} mm"+(fengzhuang.IntegratedFlashMb>0?$" · {fengzhuang.IntegratedFlashMb} MB Flash":"")+(fengzhuang.IntegratedPsramMb>0?$" · {fengzhuang.IntegratedPsramMb} MB PSRAM":""),
                         FontSize = 11.5, Foreground = Muted,TextWrapping=TextWrapping.Wrap
                     }
                 }
             };
-            var button = new Button
+            var anniu = new Button
             {
-                Content = content, Padding = new Thickness(12, 8), CornerRadius = new CornerRadius(8),
+                Content = neirong, Padding = new Thickness(12, 8), CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Background = selected ? Brush.Parse("#E8F4F6") : Panel, BorderBrush = selected ? Accent : Edge
+                Background = yiXuanxiang ? Brush.Parse("#E8F4F6") : Panel, BorderBrush = yiXuanxiang ? Accent : Edge
             };
-            AutomationProperties.SetName(button, "选择封装 " + package.Name);
-            if (selected) previousButton = button;
-            button.Click += (_, _) =>
+            AutomationProperties.SetName(anniu, "选择封装 " + fengzhuang.Name);
+            if (yiXuanxiang) previousButton = anniu;
+            anniu.Click += (_, _) =>
             {
-                if (previousButton is not null && !ReferenceEquals(previousButton,button))
+                if (previousButton is not null && !ReferenceEquals(previousButton,anniu))
                 {
                     previousButton.Background = Panel;
                     previousButton.BorderBrush = Edge;
                 }
                 // Keep the activated control alive. Rebuilding the list on each click loses
                 // keyboard focus and makes the next Tab restart from the window header.
-                previousButton = button;
-                button.Background = Brush.Parse("#E8F4F6");
-                button.BorderBrush = Accent;
-                selectedPackage = package.Id;
-                _=packagePreview.ShowAsync(package);
+                previousButton = anniu;
+                anniu.Background = Brush.Parse("#E8F4F6");
+                anniu.BorderBrush = Accent;
+                selectedPackage = fengzhuang.Id;
+                _=packagePreview.ShowAsync(fengzhuang);
                 UpdateStartState();
             };
-            packageList.Children.Add(button);
+            packageList.Children.Add(anniu);
         }
     }
 
@@ -395,10 +395,10 @@ internal sealed class ChipPickerPage : UserControl
             : selectedChip is null
                 ? "请先选择芯片。"
                 : supportsPlatformIO ? "使用所选 ESP-IDF SDK 生成标准 ESP-IDF 工程。" : "PlatformIO 官方平台暂不支持此芯片，请使用 ESP-IDF。";
-        UpdateSdkDetails();
+        gxkfbxq();
     }
 
-    private void RefreshSdkChoices(string? preferredPath = null)
+    private void sxkfbxx(string? preferredPath = null)
     {
         installations = SdkRunner.DiscoverAll().ToArray();
         string? wanted = preferredPath ?? selectedSdk?.Path;
@@ -413,10 +413,10 @@ internal sealed class ChipPickerPage : UserControl
         sdkChoices.IsVisible = installations.Length > 0;
         sdkStatus.Text = installations.Length > 0 ? $"检测到 {installations.Length} 个 ESP-IDF 安装" : "未检测到 ESP-IDF，可点击下方按钮下载并安装。";
         installSdkButton.Content = installations.Length > 0 ? "安装其他 IDF 版本…" : "下载并安装 ESP-IDF";
-        UpdateSdkDetails();
+        gxkfbxq();
     }
 
-    private void UpdateSdkDetails()
+    private void gxkfbxq()
     {
         sdkPath.Text = selectedSdk?.Path ?? "";
         sdkPath.IsVisible = selectedSdk is not null;
@@ -448,13 +448,13 @@ internal sealed class ChipPickerPage : UserControl
             summary.Text = "请选择芯片和封装";
             return;
         }
-        DevicePackage? package = selectedPackage is null ? null : PackageCatalog.ForTarget(selectedChip.Target).FirstOrDefault(item => item.Id == selectedPackage);
-        summary.Text = package is null
+        DevicePackage? fengzhuang = selectedPackage is null ? null : PackageCatalog.ForTarget(selectedChip.Target).FirstOrDefault(item => item.Id == selectedPackage);
+        summary.Text = fengzhuang is null
             ? $"{selectedChip.Name} · 请选择封装"
               : preview ? $"{selectedChip.Name} · 封装预览（引脚功能及 SDK 正式支持待确认）"
               : !sdkReady
-                ? $"{selectedChip.Name} · {package.Name} · 请先选择兼容的 ESP-IDF 版本"
-                : $"{selectedChip.Name} · {package.Name} · {ProjectFrameworks.DisplayName(framework)}";
+                ? $"{selectedChip.Name} · {fengzhuang.Name} · 请先选择兼容的 ESP-IDF 版本"
+                : $"{selectedChip.Name} · {fengzhuang.Name} · {ProjectFrameworks.DisplayName(framework)}";
     }
 
     private void StartConfiguration()
@@ -466,19 +466,19 @@ internal sealed class ChipPickerPage : UserControl
 
     private async Task InstallSdkAsync()
     {
-        Window? owner = TopLevel.GetTopLevel(this) as Window;
-        if (owner is null) return;
+        Window? suoyouzhe = TopLevel.GetTopLevel(this) as Window;
+        if (suoyouzhe is null) return;
         SetNotice("正在准备 ESP-IDF 安装…");
         try
         {
-            string? installed = await EspIdfSetupDialog.InstallAsync(owner, selectedSdk?.Version ?? EspIdfInstaller.DefaultIdfVersion, selectedChip?.Target);
+            string? installed = await EspIdfSetupDialog.InstallAsync(suoyouzhe, selectedSdk?.Version ?? EspIdfInstaller.DefaultIdfVersion, selectedChip?.Target);
             if (installed is null) { SetNotice(null); return; }
-            RefreshSdkChoices(installed);
+            sxkfbxx(installed);
             SetNotice("ESP-IDF 安装完成，已自动选择新版本。");
         }
-        catch (Exception exception)
+        catch (Exception yichang)
         {
-            SetNotice("ESP-IDF 安装失败：" + exception.Message, true);
+            SetNotice("ESP-IDF 安装失败：" + yichang.Message, true);
         }
     }
 

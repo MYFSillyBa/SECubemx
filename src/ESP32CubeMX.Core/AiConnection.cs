@@ -11,10 +11,10 @@ public sealed record AiConnectionSettings(string Endpoint="https://api.openai.co
 {
     public Uri CompletionUri()
     {
-        if(!Uri.TryCreate(Endpoint.Trim(),UriKind.Absolute,out var uri)||uri.Scheme is not ("http" or "https")||uri.UserInfo.Length>0||uri.Query.Length>0||uri.Fragment.Length>0)
+        if(!Uri.TryCreate(Endpoint.Trim(),UriKind.Absolute,out var ziyuanBiaoshifu)||ziyuanBiaoshifu.Scheme is not ("http" or "https")||ziyuanBiaoshifu.UserInfo.Length>0||ziyuanBiaoshifu.Query.Length>0||ziyuanBiaoshifu.Fragment.Length>0)
             throw new ArgumentException("请输入有效的 HTTP/HTTPS OpenAI 兼容 API 地址。");
-        string endpoint=uri.AbsoluteUri.TrimEnd('/');
-        return new Uri(endpoint.EndsWith("/chat/completions",StringComparison.OrdinalIgnoreCase)?endpoint:endpoint+"/chat/completions");
+        string duandian=ziyuanBiaoshifu.AbsoluteUri.TrimEnd('/');
+        return new Uri(duandian.EndsWith("/chat/completions",StringComparison.OrdinalIgnoreCase)?duandian:duandian+"/chat/completions");
     }
 
     public Uri ModelsUri()
@@ -23,7 +23,7 @@ public sealed record AiConnectionSettings(string Endpoint="https://api.openai.co
         return new Uri(completion[..^"/chat/completions".Length]+"/models");
     }
 
-    public bool IsConfigured=>!string.IsNullOrWhiteSpace(Model)&&Uri.TryCreate(Endpoint,UriKind.Absolute,out var uri)&&uri.Scheme is "http" or "https"&&uri.UserInfo.Length==0&&uri.Query.Length==0&&uri.Fragment.Length==0;
+    public bool IsConfigured=>!string.IsNullOrWhiteSpace(Model)&&Uri.TryCreate(Endpoint,UriKind.Absolute,out var ziyuanBiaoshifu)&&ziyuanBiaoshifu.Scheme is "http" or "https"&&ziyuanBiaoshifu.UserInfo.Length==0&&ziyuanBiaoshifu.Query.Length==0&&ziyuanBiaoshifu.Fragment.Length==0;
     public void Validate(){_ = CompletionUri();if(string.IsNullOrWhiteSpace(Model))throw new ArgumentException("请填写支持工具调用的模型名称。");}
 }
 
@@ -40,19 +40,19 @@ public static class AiSettingsStore
             if(!File.Exists(SettingsPath))return new();
             var stored=JsonSerializer.Deserialize<SavedSettings>(File.ReadAllText(SettingsPath),ProjectStore.Json);
             if(stored is null)return new();
-            string key="";
+            string jian="";
             if(OperatingSystem.IsWindows()&&!string.IsNullOrEmpty(stored.EncryptedKey))
             {
                 try
                 {
                     byte[] clear=ProtectedData.Unprotect(Convert.FromBase64String(stored.EncryptedKey),Entropy,DataProtectionScope.CurrentUser);
-                    try{key=Encoding.UTF8.GetString(clear);}
+                    try{jian=Encoding.UTF8.GetString(clear);}
                     finally{CryptographicOperations.ZeroMemory(clear);}
                 }
                 catch(CryptographicException){}
                 catch(FormatException){}
             }
-            return new(stored.Endpoint??"",stored.Model??"",key);
+            return new(stored.Endpoint??"",stored.Model??"",jian);
         }
         catch(IOException){return new();}
         catch(UnauthorizedAccessException){return new();}
@@ -80,15 +80,15 @@ public sealed record AiTokenUsage(long InputTokens,long? CachedTokens,long Outpu
 
     public static AiTokenUsage Read(JsonElement response)
     {
-        static long? Number(JsonElement obj,string name)=>obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(name,out var value)&&value.TryGetInt64(out long n)&&n>=0?n:null;
+        static long? Number(JsonElement obj,string name)=>obj.ValueKind==JsonValueKind.Object&&obj.TryGetProperty(name,out var zhi)&&zhi.TryGetInt64(out long n)&&n>=0?n:null;
         if(!response.TryGetProperty("usage",out var usage)||usage.ValueKind!=JsonValueKind.Object)return new(0,null,0);
-        long? input=Number(usage,"prompt_tokens")??Number(usage,"input_tokens");
+        long? shuru=Number(usage,"prompt_tokens")??Number(usage,"input_tokens");
         long? cached=Number(usage,"prompt_cache_hit_tokens");
         if(usage.TryGetProperty("prompt_tokens_details",out var details))cached??=Number(details,"cached_tokens");
         if(usage.TryGetProperty("input_tokens_details",out var inputDetails))cached??=Number(inputDetails,"cached_tokens");
-        if(input is null&&cached.HasValue&&Number(usage,"prompt_cache_miss_tokens") is long miss)input=cached.Value+miss;
-        if(input is null||cached>input)cached=null;
-        return new(input??0,cached,Number(usage,"completion_tokens")??Number(usage,"output_tokens")??0);
+        if(shuru is null&&cached.HasValue&&Number(usage,"prompt_cache_miss_tokens") is long miss)shuru=cached.Value+miss;
+        if(shuru is null||cached>shuru)cached=null;
+        return new(shuru??0,cached,Number(usage,"completion_tokens")??Number(usage,"output_tokens")??0);
     }
 }
 
@@ -128,14 +128,14 @@ public sealed class AiApiClient : IDisposable
     public async Task<AiReply> CompleteAsync(IReadOnlyList<JsonObject> messages,JsonArray? tools,CancellationToken token=default)
     {
         settings.Validate();
-        var payload=new JsonObject{{"model",settings.Model.Trim()},{"messages",new JsonArray(messages.Select(message=>message.DeepClone()).ToArray())},{"stream",false}};
-        if(tools is {Count:>0}){payload["tools"]=tools.DeepClone();payload["tool_choice"]="auto";}
-        using var response=await client.PostAsJsonAsync(settings.CompletionUri(),payload,cancellationToken:token);
-        string raw=await ReadResponseAsync(response,token);
-        using var json=JsonDocument.Parse(raw);
-        var root=json.RootElement;
-        if(!root.TryGetProperty("choices",out var choices)||choices.ValueKind!=JsonValueKind.Array||choices.GetArrayLength()==0||!choices[0].TryGetProperty("message",out var reply))throw new InvalidDataException("AI 服务未返回有效 Chat Completions 消息。");
-        var messageNode=new JsonObject{{"role","assistant"},{"content",reply.TryGetProperty("content",out var content)&&content.ValueKind==JsonValueKind.String?content.GetString():null}};
+        var zaihe=new JsonObject{{"model",settings.Model.Trim()},{"messages",new JsonArray(messages.Select(message=>message.DeepClone()).ToArray())},{"stream",false}};
+        if(tools is {Count:>0}){zaihe["tools"]=tools.DeepClone();zaihe["tool_choice"]="auto";}
+        using var xiangying=await client.PostAsJsonAsync(settings.CompletionUri(),zaihe,cancellationToken:token);
+        string yuanshiZhi=await ReadResponseAsync(xiangying,token);
+        using var jsonShuju=JsonDocument.Parse(yuanshiZhi);
+        var gen=jsonShuju.RootElement;
+        if(!gen.TryGetProperty("choices",out var choices)||choices.ValueKind!=JsonValueKind.Array||choices.GetArrayLength()==0||!choices[0].TryGetProperty("message",out var reply))throw new InvalidDataException("AI 服务未返回有效 Chat Completions 消息。");
+        var messageNode=new JsonObject{{"role","assistant"},{"content",reply.TryGetProperty("content",out var neirong)&&neirong.ValueKind==JsonValueKind.String?neirong.GetString():null}};
         if(reply.TryGetProperty("reasoning_content",out var reasoning)&&reasoning.ValueKind==JsonValueKind.String)messageNode["reasoning_content"]=reasoning.GetString();
         var calls=new List<AiToolCall>();
         if(reply.TryGetProperty("tool_calls",out var toolCalls)&&toolCalls.ValueKind==JsonValueKind.Array)
@@ -148,27 +148,27 @@ public sealed class AiApiClient : IDisposable
             }
             if(calls.Count>0)messageNode["tool_calls"]=JsonNode.Parse(toolCalls.GetRawText());
         }
-        string finish=choices[0].TryGetProperty("finish_reason",out var reason)&&reason.ValueKind==JsonValueKind.String?reason.GetString()??"": "";
-        return new(messageNode,calls,AiTokenUsage.Read(root),finish);
+        string finish=choices[0].TryGetProperty("finish_reason",out var yuanyin)&&yuanyin.ValueKind==JsonValueKind.String?yuanyin.GetString()??"": "";
+        return new(messageNode,calls,AiTokenUsage.Read(gen),finish);
     }
 
     public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken token=default)
     {
-        using var response=await client.GetAsync(settings.ModelsUri(),token);
-        string raw=await ReadResponseAsync(response,token);
-        using var json=JsonDocument.Parse(raw);
-        if(!json.RootElement.TryGetProperty("data",out var models)||models.ValueKind!=JsonValueKind.Array)
+        using var xiangying=await client.GetAsync(settings.ModelsUri(),token);
+        string yuanshiZhi=await ReadResponseAsync(xiangying,token);
+        using var jsonShuju=JsonDocument.Parse(yuanshiZhi);
+        if(!jsonShuju.RootElement.TryGetProperty("data",out var models)||models.ValueKind!=JsonValueKind.Array)
             throw new InvalidDataException("AI 服务没有返回有效的模型列表。");
-        return models.EnumerateArray().Where(m=>m.ValueKind==JsonValueKind.Object&&m.TryGetProperty("id",out var id)&&id.ValueKind==JsonValueKind.String)
+        return models.EnumerateArray().Where(m=>m.ValueKind==JsonValueKind.Object&&m.TryGetProperty("id",out var biaoshi)&&biaoshi.ValueKind==JsonValueKind.String)
             .Select(m=>m.GetProperty("id").GetString()!).Where(id=>!string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     private async Task<string> ReadResponseAsync(HttpResponseMessage response,CancellationToken token)
     {
-        string raw=await response.Content.ReadAsStringAsync(token);
-        if(response.IsSuccessStatusCode)return raw;
+        string yuanshiZhi=await response.Content.ReadAsStringAsync(token);
+        if(response.IsSuccessStatusCode)return yuanshiZhi;
         string detail="";
-        try{using var doc=JsonDocument.Parse(raw);if(doc.RootElement.TryGetProperty("error",out var error)&&error.ValueKind==JsonValueKind.Object&&error.TryGetProperty("message",out var message)&&message.ValueKind==JsonValueKind.String)detail=message.GetString()??"";}catch(JsonException){}
+        try{using var doc=JsonDocument.Parse(yuanshiZhi);if(doc.RootElement.TryGetProperty("error",out var cuowu)&&cuowu.ValueKind==JsonValueKind.Object&&cuowu.TryGetProperty("message",out var xiaoxi)&&xiaoxi.ValueKind==JsonValueKind.String)detail=xiaoxi.GetString()??"";}catch(JsonException){}
         if(settings.ApiKey.Trim().Length>0)detail=detail.Replace(settings.ApiKey.Trim(),"[已隐藏密钥]",StringComparison.Ordinal);
         throw new HttpRequestException($"AI 服务返回 HTTP {(int)response.StatusCode}。"+(detail.Length>0?" "+detail[..Math.Min(detail.Length,400)]:""));
     }

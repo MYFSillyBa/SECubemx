@@ -59,79 +59,79 @@ public static class Stm32Hal2Clock
 
     public static Stm32Hal2ClockSnapshot Load(string path)
     {
-        using var stream = File.OpenRead(path);
-        using var doc = JsonDocument.Parse(stream, new JsonDocumentOptions { MaxDepth = 96 });
+        using var shujuliu = File.OpenRead(path);
+        using var doc = JsonDocument.Parse(shujuliu, new JsonDocumentOptions { MaxDepth = 96 });
         return Parse(doc.RootElement) with { SourceFile = Path.GetFullPath(path) };
     }
 
     public static Stm32Hal2ClockSnapshot Parse(JsonElement root)
     {
         var tree = Field(root, "tree");
-        var elements = Field(tree, "elements");
-        if (elements.ValueKind != JsonValueKind.Array) throw new InvalidDataException("HAL2 clock descriptor has no tree.elements array.");
-        var version = String(tree, "schema_version");
-        if (!version.StartsWith("1.", StringComparison.Ordinal)) throw new InvalidDataException("Unsupported HAL2 clock schema: " + version);
-        var notes = new List<Stm32Hal2ClockDiagnostic>();
-        void Note(string id, string code, string text) => notes.Add(new(id, code, text));
-        var nodes = new Dictionary<string, Stm32Hal2ClockNode>(Ids);
-        foreach (var item in elements.EnumerateArray())
+        var yuansuJi = Field(tree, "elements");
+        if (yuansuJi.ValueKind != JsonValueKind.Array) throw new InvalidDataException("HAL2 clock descriptor has no tree.elements array.");
+        var banben = String(tree, "schema_version");
+        if (!banben.StartsWith("1.", StringComparison.Ordinal)) throw new InvalidDataException("Unsupported HAL2 clock schema: " + banben);
+        var shuomingJi = new List<Stm32Hal2ClockDiagnostic>();
+        void Note(string id, string code, string text) => shuomingJi.Add(new(id, code, text));
+        var jiedianJi = new Dictionary<string, Stm32Hal2ClockNode>(Ids);
+        foreach (var xiangmuXiang in yuansuJi.EnumerateArray())
         {
-            var id = String(item, "id");
-            var kind = String(item, "type");
-            if (id.Length == 0 || kind.Length == 0) throw new InvalidDataException("HAL2 clock node is missing id/type.");
-            if (nodes.ContainsKey(id)) throw new InvalidDataException("Duplicate HAL2 clock node: " + id);
-            var label = String(Field(item, "label"), "text");
-            var position = Field(item, "position");
-            var size = Field(item, "size");
-            var unit = Field(item, "unit");
-            var rawDef = String(item, "default");
-            var rawVal = String(item, "value");
-            var freq = kind is "fixedSource" or "variableSource" or "distinctFrequencieOscillator" or "editableValue";
-            var decoration = kind == "RectangularShape";
-            var actions = Items(item, "actions").Select(a => new Stm32Hal2ClockAction(
+            var biaoshi = String(xiangmuXiang, "id");
+            var leibie = String(xiangmuXiang, "type");
+            if (biaoshi.Length == 0 || leibie.Length == 0) throw new InvalidDataException("HAL2 clock node is missing id/type.");
+            if (jiedianJi.ContainsKey(biaoshi)) throw new InvalidDataException("Duplicate HAL2 clock node: " + biaoshi);
+            var label = String(Field(xiangmuXiang, "label"), "text");
+            var weizhi = Field(xiangmuXiang, "position");
+            var daxiao = Field(xiangmuXiang, "size");
+            var unit = Field(xiangmuXiang, "unit");
+            var rawDef = String(xiangmuXiang, "default");
+            var rawVal = String(xiangmuXiang, "value");
+            var freq = leibie is "fixedSource" or "variableSource" or "distinctFrequencieOscillator" or "editableValue";
+            var decoration = leibie == "RectangularShape";
+            var caozuoJi = Items(xiangmuXiang, "actions").Select(a => new Stm32Hal2ClockAction(
                 String(a, "type"), String(a, "condition"), String(a, "message"), Choices(a))).ToArray();
-            var inputs = Items(item, "possible_Input").Select(i => new Stm32Hal2ClockInput(
+            var inputs = Items(xiangmuXiang, "possible_Input").Select(i => new Stm32Hal2ClockInput(
                 String(i, "input_Id"), String(i, "from"), String(i, "label"), String(i, "description"), Bool(i, "available"))).ToArray();
-            var tz = Bool(item, "isTrustZone") == true;
-            var divisor = Field(item, "fracDivisor");
+            var tz = Bool(xiangmuXiang, "isTrustZone") == true;
+            var divisor = Field(xiangmuXiang, "fracDivisor");
             decimal? denominator = Power(Num(Field(divisor, "base")), Num(Field(divisor, "power")));
-            bool context = actions.Length != 0 || tz || kind == "distinctFrequencieOscillator";
-            var node = new Stm32Hal2ClockNode(id, kind, label, String(item, "description"), String(item, "role"), String(item, "block"),
-                String(item, "outputClockId"), String(unit, "text"), String(unit, "factor"),
-                Coordinate(position, "x"), Coordinate(position, "y"), Coordinate(size, "width"), Coordinate(size, "height"),
-                rawDef, rawVal, String(item, "orientation"),
-                freq ? Num(Field(item, "default")) : null, freq ? Num(Field(item, "value")) : null, null, null,
-                Num(Field(item, "min")), Num(Field(item, "max")), Strings(item, "outputTargets"), inputs,
-                Choices(item), actions, Strings(item, "clocked_instance"), Strings(item, "multiplicatorFactor"),
-                denominator, tz, context, decoration, String(Field(item, "orphanLink"), "label"));
-            nodes.Add(id, node);
-            if (!decoration && kind != "multiplexor" && rawDef != rawVal &&
+            bool context = caozuoJi.Length != 0 || tz || leibie == "distinctFrequencieOscillator";
+            var node = new Stm32Hal2ClockNode(biaoshi, leibie, label, String(xiangmuXiang, "description"), String(xiangmuXiang, "role"), String(xiangmuXiang, "block"),
+                String(xiangmuXiang, "outputClockId"), String(unit, "text"), String(unit, "factor"),
+                Coordinate(weizhi, "x"), Coordinate(weizhi, "y"), Coordinate(daxiao, "width"), Coordinate(daxiao, "height"),
+                rawDef, rawVal, String(xiangmuXiang, "orientation"),
+                freq ? Num(Field(xiangmuXiang, "default")) : null, freq ? Num(Field(xiangmuXiang, "value")) : null, null, null,
+                Num(Field(xiangmuXiang, "min")), Num(Field(xiangmuXiang, "max")), Strings(xiangmuXiang, "outputTargets"), inputs,
+                Choices(xiangmuXiang), caozuoJi, Strings(xiangmuXiang, "clocked_instance"), Strings(xiangmuXiang, "multiplicatorFactor"),
+                denominator, tz, context, decoration, String(Field(xiangmuXiang, "orphanLink"), "label"));
+            jiedianJi.Add(biaoshi, node);
+            if (!decoration && leibie != "multiplexor" && rawDef != rawVal &&
                 !(Number(rawDef) is {} d && Number(rawVal) is {} v && d == v))
-                Note(id, "DefaultValueConflict", "Descriptor default and recorded control value differ; nominal evaluation uses default only.");
+                Note(biaoshi, "DefaultValueConflict", "Descriptor default and recorded control value differ; nominal evaluation uses default only.");
         }
 
         // outputTargets are the electrical graph; transitions are artwork and may
         // deliberately omit orphan-labelled wires. Mux possible_Input carries
         // its exact selector token (numeric value is an unrelated/stale index).
-        var upstream = nodes.Keys.ToDictionary(id => id, _ => new HashSet<string>(Ids), Ids);
-        foreach (var node in nodes.Values)
-        foreach (var target in node.OutputTargets)
+        var upstream = jiedianJi.Keys.ToDictionary(id => id, _ => new HashSet<string>(Ids), Ids);
+        foreach (var node in jiedianJi.Values)
+        foreach (var mubiao in node.OutputTargets)
         {
-            if (upstream.TryGetValue(target, out var incoming)) incoming.Add(node.Id);
-            else Note(node.Id, "MissingOutputTarget", "Unknown output target: " + target);
+            if (upstream.TryGetValue(mubiao, out var incoming)) incoming.Add(node.Id);
+            else Note(node.Id, "MissingOutputTarget", "Unknown output target: " + mubiao);
         }
         var edges = new List<Stm32Hal2ClockEdge>();
-        foreach (var node in nodes.Values)
+        foreach (var node in jiedianJi.Values)
         {
             var incoming = upstream[node.Id];
             if (node.Kind == "multiplexor")
             {
-                foreach (var input in node.MuxInputs)
+                foreach (var shuru in node.MuxInputs)
                 {
-                    var paired = incoming.Contains(input.From);
-                    if (!paired || !nodes.ContainsKey(input.From))
-                        Note(node.Id, "UnpairedMuxInput", "Mux input lacks matching source outputTargets: " + input.Id + " <- " + input.From);
-                    edges.Add(new(input.From, node.Id, input.Id, Ids.Equals(input.Id, node.RawDefault), paired, true));
+                    var paired = incoming.Contains(shuru.From);
+                    if (!paired || !jiedianJi.ContainsKey(shuru.From))
+                        Note(node.Id, "UnpairedMuxInput", "Mux input lacks matching source outputTargets: " + shuru.Id + " <- " + shuru.From);
+                    edges.Add(new(shuru.From, node.Id, shuru.Id, Ids.Equals(shuru.Id, node.RawDefault), paired, true));
                 }
                 foreach (var from in incoming.Where(from => !node.MuxInputs.Any(i => Ids.Equals(i.From, from))))
                 {
@@ -149,10 +149,10 @@ public static class Stm32Hal2Clock
         var secondaryVisiting = new HashSet<string>(Ids);
         Stm32Hal2ClockInput? Selected(Stm32Hal2ClockNode node,bool recorded)
         {
-            string token=recorded?node.RawValue:node.RawDefault;
-            var match=node.MuxInputs.Where(i=>Ids.Equals(i.Id,token)).Take(2).ToArray();
-            if(match.Length==1)return match[0];
-            if(!recorded||match.Length!=0||!int.TryParse(token,NumberStyles.None,Invariant,out int index)||index<0||index>=node.MuxInputs.Count)return null;
+            string lingpai=recorded?node.RawValue:node.RawDefault;
+            var pipeiJieguo=node.MuxInputs.Where(i=>Ids.Equals(i.Id,lingpai)).Take(2).ToArray();
+            if(pipeiJieguo.Length==1)return pipeiJieguo[0];
+            if(!recorded||pipeiJieguo.Length!=0||!int.TryParse(lingpai,NumberStyles.None,Invariant,out int index)||index<0||index>=node.MuxInputs.Count)return null;
             return node.MuxInputs[index]; // diagnostic replay only, never a real register setting
         }
         (decimal? Hz, decimal? Fraction, bool RequiresContext) Eval(string id,bool recorded=false)
@@ -161,19 +161,19 @@ public static class Stm32Hal2Clock
             var visiting=recorded?secondaryVisiting:primaryVisiting;
             void Mark(string id,string code,string text){if(!recorded) Note(id,code,text);}
             if (memo.TryGetValue(id, out var hit)) return hit;
-            if (!nodes.TryGetValue(id, out var node)) return (null, null, true);
+            if (!jiedianJi.TryGetValue(id, out var node)) return (null, null, true);
             if (!visiting.Add(id)) { Mark(id, "Cycle", "Default-selected graph contains a cycle."); return (null, null, true); }
             decimal? hz = null, fraction = null;
-            bool context = node.RequiresContext || notes.Any(n => n.NodeId == id && n.Code == "DefaultValueConflict");
-            var raw = Number(recorded?node.RawValue:node.RawDefault);
+            bool context = node.RequiresContext || shuomingJi.Any(n => n.NodeId == id && n.Code == "DefaultValueConflict");
+            var yuanshiZhi = Number(recorded?node.RawValue:node.RawDefault);
             var parents = upstream[id];
             bool ValidChoice(decimal x) => node.Choices.Count == 0 ||
                 node.Choices.Any(c => !c.Removed && c.Number == x);
             decimal? Single(IEnumerable<string> sources)
             {
-                var list = sources.Distinct(Ids).ToArray();
-                if (list.Length != 1) return null;
-                var data = Eval(list[0],recorded);
+                var liebiao = sources.Distinct(Ids).ToArray();
+                if (liebiao.Length != 1) return null;
+                var data = Eval(liebiao[0],recorded);
                 context |= data.RequiresContext;
                 return data.Hz;
             }
@@ -185,56 +185,56 @@ public static class Stm32Hal2Clock
                     case "RectangularShape":
                         break;
                     case "fixedSource": case "variableSource": case "distinctFrequencieOscillator":
-                        if (raw is > 0 && ValidChoice(raw.Value) && parents.Count == 0) hz = raw;
+                        if (yuanshiZhi is > 0 && ValidChoice(yuanshiZhi.Value) && parents.Count == 0) hz = yuanshiZhi;
                         break;
                     case "multiplexor":
                     {
-                        var selected = Selected(node,recorded);
-                        if (selected != null && parents.Contains(selected.From))
+                        var yiXuanxiang = Selected(node,recorded);
+                        if (yiXuanxiang != null && parents.Contains(yiXuanxiang.From))
                         {
                             // "available" is configured at runtime; retain the original
                             // flag but never interpret a false placeholder as a clock value.
-                            context |= selected.Available.HasValue;
-                            hz = Single([selected.From]);
+                            context |= yiXuanxiang.Available.HasValue;
+                            hz = Single([yiXuanxiang.From]);
                         }
                         else Mark(id, "UnresolvedMuxDefault", "No unique, connected input matching the declared default token.");
                         break;
                     }
                     case "divider":
-                        if (raw is > 0 && ValidChoice(raw.Value) && Single(parents) is {} divInput) hz = divInput / raw.Value;
+                        if (yuanshiZhi is > 0 && ValidChoice(yuanshiZhi.Value) && Single(parents) is {} divInput) hz = divInput / yuanshiZhi.Value;
                         break;
                     case "fractionalValue":
                         // HAL2 DFPs put FRACN inline between M and N; the
                         // upstream Hz is carried unchanged while the fractional
                         // numerator is supplied separately to the bound N.
                         // A standalone numerator (no input) is also unambiguous.
-                        if (parents.Count <= 1 && raw is >= 0 && node.FractionDivisor is > 0 &&
-                            raw < node.FractionDivisor && (node.Minimum is null || raw >= node.Minimum) &&
-                            (node.Maximum is null || raw <= node.Maximum))
+                        if (parents.Count <= 1 && yuanshiZhi is >= 0 && node.FractionDivisor is > 0 &&
+                            yuanshiZhi < node.FractionDivisor && (node.Minimum is null || yuanshiZhi >= node.Minimum) &&
+                            (node.Maximum is null || yuanshiZhi <= node.Maximum))
                         {
-                            fraction = raw.Value / node.FractionDivisor.Value;
+                            fraction = yuanshiZhi.Value / node.FractionDivisor.Value;
                             if (parents.Count == 1) hz = Single(parents);
                         }
                         break;
                     case "multiplier":
                     {
-                        var fractional = parents.Where(x => nodes[x].Kind == "fractionalValue").ToArray();
+                        var fractional = parents.Where(x => jiedianJi[x].Kind == "fractionalValue").ToArray();
                         var realParents = parents.Except(fractional, Ids).ToArray();
-                        if (raw is > 0 && ValidChoice(raw.Value) && fractional.Length <= 1)
+                        if (yuanshiZhi is > 0 && ValidChoice(yuanshiZhi.Value) && fractional.Length <= 1)
                         {
-                            decimal? correction = 0, source = null;
+                            decimal? correction = 0, laiyuan = null;
                             if (fractional.Length == 1)
                             {
-                                var fn = nodes[fractional[0]];
+                                var fn = jiedianJi[fractional[0]];
                                 var f = Eval(fn.Id,recorded);
                                 context |= f.RequiresContext;
                                 correction = fn.FractionTargets.Count == 1 && Ids.Equals(fn.FractionTargets[0], id) ? f.Fraction : null;
-                                if (realParents.Length == 0 && upstream[fn.Id].Count == 1) source = f.Hz;
-                                else if (realParents.Length == 1 && upstream[fn.Id].Count == 0) source = Single(realParents);
+                                if (realParents.Length == 0 && upstream[fn.Id].Count == 1) laiyuan = f.Hz;
+                                else if (realParents.Length == 1 && upstream[fn.Id].Count == 0) laiyuan = Single(realParents);
                                 // Multiple independent frequency inputs are ambiguous.
                             }
-                            else source = Single(realParents);
-                            if (source.HasValue && correction.HasValue) hz = source.Value * (raw.Value + correction.Value);
+                            else laiyuan = Single(realParents);
+                            if (laiyuan.HasValue && correction.HasValue) hz = laiyuan.Value * (yuanshiZhi.Value + correction.Value);
                         }
                         break;
                     }
@@ -269,11 +269,11 @@ public static class Stm32Hal2Clock
 
         // Iterate the stable original insertion order; do not mutate nodes while
         // calculating. Every result is independent of any saved derived field.
-        var results = new List<Stm32Hal2ClockNode>(nodes.Count);
-        foreach (var node in nodes.Values)
+        var jieguoJi = new List<Stm32Hal2ClockNode>(jiedianJi.Count);
+        foreach (var node in jiedianJi.Values)
         {
             var data = Eval(node.Id);
-            results.Add(node with { ComputedHz = data.Hz, Fraction = data.Fraction, RequiresContext = data.RequiresContext });
+            jieguoJi.Add(node with { ComputedHz = data.Hz, Fraction = data.Fraction, RequiresContext = data.RequiresContext });
         }
         // Explain a mismatch without converting an output placeholder into an input.
         // Both runs use the same arithmetic, but independent controls/caches. "value" may
@@ -281,18 +281,18 @@ public static class Stm32Hal2Clock
         string Route(string id,bool recorded)
         {
             var trail=new List<string>();var seen=new HashSet<string>(Ids);
-            while(nodes.TryGetValue(id,out var node)&&seen.Add(id)&&trail.Count<28){
-                string control=recorded?node.RawValue:node.RawDefault;
-                string label=node.Kind switch{"divider"=>id+" ÷"+control,"multiplier"=>id+" ×"+control,
-                    "fractionalValue"=>id+" FRAC="+control,"fixedSource" or "variableSource" or "distinctFrequencieOscillator"=>id+" "+control+" Hz",_=>id};
+            while(jiedianJi.TryGetValue(id,out var node)&&seen.Add(id)&&trail.Count<28){
+                string kongjian=recorded?node.RawValue:node.RawDefault;
+                string label=node.Kind switch{"divider"=>id+" ÷"+kongjian,"multiplier"=>id+" ×"+kongjian,
+                    "fractionalValue"=>id+" FRAC="+kongjian,"fixedSource" or "variableSource" or "distinctFrequencieOscillator"=>id+" "+kongjian+" Hz",_=>id};
                 trail.Add(label);
                 if(node.Kind=="multiplexor"){var mux=Selected(node,recorded);if(mux is null||!upstream[id].Contains(mux.From))break;id=mux.From;continue;}
                 var parents=upstream[id];if(parents.Count==0)break;
                 if(node.Kind=="multiplier"&&parents.Count==2){
-                    var main=parents.Where(key=>nodes[key].Kind!="fractionalValue").ToArray();
-                    var fractions=parents.Where(key=>nodes[key].Kind=="fractionalValue").ToArray();
+                    var main=parents.Where(key=>jiedianJi[key].Kind!="fractionalValue").ToArray();
+                    var fractions=parents.Where(key=>jiedianJi[key].Kind=="fractionalValue").ToArray();
                     if(main.Length==1&&fractions.Length==1){
-                        var part=nodes[fractions[0]];
+                        var part=jiedianJi[fractions[0]];
                         trail[^1]+=" (+"+(recorded?part.RawValue:part.RawDefault)+"/"+part.FractionDivisor?.ToString(Invariant)+")";
                         id=main[0];continue;
                     }
@@ -302,12 +302,12 @@ public static class Stm32Hal2Clock
             }
             trail.Reverse();return string.Join(" → ",trail);
         }
-        for(int index=0;index<notes.Count;index++){
-            var d=notes[index];
-            if(d.Code!="DeclaredFrequencyConflict"||nodes[d.NodeId].DeclaredHz is not {} declaration
+        for(int index=0;index<shuomingJi.Count;index++){
+            var d=shuomingJi[index];
+            if(d.Code!="DeclaredFrequencyConflict"||jiedianJi[d.NodeId].DeclaredHz is not {} declaration
                 ||Eval(d.NodeId).Hz is not {} nominal)continue;
             var alternative=Eval(d.NodeId,true).Hz;
-            notes[index]=d with {Evidence=new(declaration,nominal,alternative,Route(d.NodeId,false),
+            shuomingJi[index]=d with {Evidence=new(declaration,nominal,alternative,Route(d.NodeId,false),
                 alternative.HasValue?Route(d.NodeId,true):null)};
         }
         var transitions = Items(tree, "transitions").Select(t => new Stm32Hal2ClockTransition(
@@ -315,12 +315,12 @@ public static class Stm32Hal2Clock
             Items(t, "transitionRoutingPoint").Select(p => new Stm32Hal2ClockRoutingPoint(
                 Coordinate(p, "x"), Coordinate(p, "y"), Integer(p, "pointIndex"), String(p, "kind"))).ToArray())).ToArray();
 
-        return new(String(tree, "id"), version, String(root, "master_clock_version"), String(root, "version"), String(root, "copyright"),
-            results.AsReadOnly(), edges.AsReadOnly(), transitions, notes.AsReadOnly());
+        return new(String(tree, "id"), banben, String(root, "master_clock_version"), String(root, "version"), String(root, "copyright"),
+            jieguoJi.AsReadOnly(), edges.AsReadOnly(), transitions, shuomingJi.AsReadOnly());
     }
 
     private static JsonElement Field(JsonElement e, string key) =>
-        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(key, out var value) ? value : default;
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(key, out var zhi) ? zhi : default;
     private static IEnumerable<JsonElement> Items(JsonElement e, string key) =>
         Field(e, key) is { ValueKind: JsonValueKind.Array } a ? a.EnumerateArray().ToArray() : [];
     private static string Token(JsonElement e) => e.ValueKind switch
@@ -345,7 +345,7 @@ public static class Stm32Hal2Clock
     private static decimal? Power(decimal? b, decimal? p)
     {
         if (b is not (> 0 and <= 16) || p is not (>= 0 and <= 32) || decimal.Truncate(p.Value) != p.Value) return null;
-        try { decimal value = 1; for (int i = 0; i < (int)p.Value; i++) value *= b.Value; return value; }
+        try { decimal zhi = 1; for (int i = 0; i < (int)p.Value; i++) zhi *= b.Value; return zhi; }
         catch (OverflowException) { return null; }
     }
 }

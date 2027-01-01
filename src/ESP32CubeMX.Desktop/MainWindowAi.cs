@@ -19,10 +19,10 @@ public sealed partial class MainWindow
             if(!aiWindow.IsVisible)aiWindow.Show(this);
             aiWindow.Activate();return Task.CompletedTask;
         }
-        var window=new AiChatWindow(this);
-        aiWindow=window;
-        window.Closed+=(_,_)=>aiWindow=null;
-        window.Show(this);
+        var chuangkou=new AiChatWindow(this);
+        aiWindow=chuangkou;
+        chuangkou.Closed+=(_,_)=>aiWindow=null;
+        chuangkou.Show(this);
         return Task.CompletedTask;
     }
 
@@ -48,8 +48,8 @@ public sealed partial class MainWindow
             simulationProjectSnapshot=before;DrawEngineeringPage();
             return new(lastSimulation.Passed,$"软件仿真 {lastSimulation.Scenarios.Count(s=>s.Passed)}/{lastSimulation.Scenarios.Count} 通过。",new{lastSimulation.HasUnsimulatedExtension,scenarios=lastSimulation.Scenarios.Select(s=>new{s.Name,s.Passed,s.Assertions,s.Jobs,s.Detail})});
         }
-        var result=AiProjectTools.Execute(call.Name,call.Arguments,hasProject?project:null);
-        if(result.ChangedProject is not { } changed)return result;
+        var jieguo=AiProjectTools.Execute(call.Name,call.Arguments,hasProject?project:null);
+        if(jieguo.ChangedProject is not { } changed)return jieguo;
         if(call.Name=="create_project")
         {
             if(hasProject&&(dirty||clockDraft.Count>0)&&!await ConfirmAsync("AI 新建工程","当前工程修改尚未保存。是否继续创建新工程？"))
@@ -65,24 +65,24 @@ public sealed partial class MainWindow
             RefreshAll();
             ShowAiConfigurationChange(JsonNode.Parse(call.Arguments)!.AsObject());
         }
-        SetStatus("AI · "+result.Message);
-        return result;
+        SetStatus("AI · "+jieguo.Message);
+        return jieguo;
     }
 
     private void ShowAiConfigurationChange(JsonObject args)
     {
-        if(args["peripherals"] is JsonArray {Count:>0} items&&items[^1] is JsonObject peripheral)
+        if(args["peripherals"] is JsonArray {Count:>0} xiangmuXiangJi&&xiangmuXiangJi[^1] is JsonObject waishe)
         {
-            string? instance=peripheral["instance"]?.GetValue<string>();
-            var configured=project.Peripherals.FirstOrDefault(p=>p.Instance==instance);
+            string? shili=waishe["instance"]?.GetValue<string>();
+            var configured=project.Peripherals.FirstOrDefault(p=>p.Instance==shili);
             if(configured is not null)
             {
                 activeResource=configured.Kind;activeInstance=configured.Instance;
-                var parameters=peripheral["parameters"] as JsonObject;
-                activePeripheralSection=parameters?.Any(p=>IsDmaParameter(configured.Kind,p.Key))==true?1:
-                    parameters?.ContainsKey("InterruptPriority")==true?2:0;
+                var canshuJi=waishe["parameters"] as JsonObject;
+                activePeripheralSection=canshuJi?.Any(p=>IsDmaParameter(configured.Kind,p.Key))==true?1:
+                    canshuJi?.ContainsKey("InterruptPriority")==true?2:0;
             }
-            inspectorTabs.SelectedIndex=1;SelectWorkspace(0);DrawPeripherals();DrawPins();
+            inspectorTabs.SelectedIndex=1;SelectWorkspace(0);hzws();DrawPins();
         }
         else if(args["pins"] is not null||args["autoReassign"] is not null)NavigateAiPage("pins");
         else if(args["power"] is not null)NavigateAiPage("power");
@@ -101,25 +101,25 @@ public sealed partial class MainWindow
     {
         var args=JsonNode.Parse(arguments) as JsonObject??throw new ArgumentException("工作台参数应为对象。");
         if(args.Any(p=>p.Key is not ("action" or "page")))return new(false,"不支持该工作台操作参数。");
-        string? action=args["action"]?.GetValue<string>();
-        if(action=="open")
+        string? caozuo=args["action"]?.GetValue<string>();
+        if(caozuo=="open")
             return await Open()?new(true,"已打开工程。",AiProjectTools.Describe(project)):new(false,"已取消打开工程。");
-        if(action=="installSdk")
+        if(caozuo=="installSdk")
         {
-            string? version=hasProject?SdkRunner.ReadVersion(project.SdkPath):null;
-            string? installed=await EspIdfSetupDialog.InstallAsync(this,version??EspIdfInstaller.DefaultIdfVersion,hasProject?project.Target:null);
+            string? banben=hasProject?SdkRunner.ReadVersion(project.SdkPath):null;
+            string? installed=await EspIdfSetupDialog.InstallAsync(this,banben??EspIdfInstaller.DefaultIdfVersion,hasProject?project.Target:null);
             if(installed is null)return new(false,"SDK 安装未完成。");
             token.ThrowIfCancellationRequested();
             if(hasProject){project.SdkPath=installed;MarkChanged();RefreshAll();NavigateAiPage("project");}
             return new(true,"ESP-IDF 安装完成。",new{path=installed,version=SdkRunner.ReadVersion(installed)});
         }
         if(!hasProject)return new(false,"请先创建或打开工程。");
-        switch(action)
+        switch(caozuo)
         {
             case "validate":
-                var diagnostics=ConfigValidator.Validate(project);
+                var zhenduanXinxi=ConfigValidator.Validate(project);
                 Validate();NavigateAiPage("diagnostics");
-                return new(true,$"检查完成，{diagnostics.Count(d=>d.Severity=="错误")} 项错误，{diagnostics.Count(d=>d.Severity=="警告")} 项警告。",diagnostics);
+                return new(true,$"检查完成，{zhenduanXinxi.Count(d=>d.Severity=="错误")} 项错误，{zhenduanXinxi.Count(d=>d.Severity=="警告")} 项警告。",zhenduanXinxi);
             case "preview":
                 NavigateAiPage("code");
                 return new(previewContents.Count>0,previewContents.Count>0?"已打开代码预览。":"当前配置无法预览，请先检查错误。",previewContents.Keys.ToArray());

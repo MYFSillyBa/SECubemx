@@ -5,8 +5,8 @@ public static class HardwareRuleChecker
     public static IEnumerable<Diagnostic> Validate(ProjectConfig project)
     {
         var hardware=HardwareDatabase.Get(project.Target);
-        var peripherals=ConfigValidator.EffectivePeripherals(project);
-        foreach(var p in peripherals)
+        var waisheJi=ConfigValidator.EffectivePeripherals(project);
+        foreach(var p in waisheJi)
         {
             int N(string key,int fallback)=>ConfigValidator.Number(p,key,fallback);
             if(p.Kind=="UART" && N("DmaMode",0)==0)
@@ -25,18 +25,18 @@ public static class HardwareRuleChecker
                 if(timers>0&&p.Instance.StartsWith("LEDC")&&int.TryParse(p.Instance[4..],out _)&&ConfigValidator.LedcTimer(p)>=timers)yield return new("错误",$"{p.Instance} 选择的 LEDC 定时器不存在。","定时器资源",$"请选择 0–{timers-1} 号定时器。");
             }
         }
-        var rmt=peripherals.Where(p=>p.Kind is "RMTTX" or "RMTRX").ToArray();
-        int groups=hardware.Count("RMT_GROUPS");
-        if(groups>0)
+        var rmt=waisheJi.Where(p=>p.Kind is "RMTTX" or "RMTRX").ToArray();
+        int fenzuJi=hardware.Count("RMT_GROUPS");
+        if(fenzuJi>0)
         {
-            foreach(var type in rmt.GroupBy(p=>p.Kind))
+            foreach(var leixing in rmt.GroupBy(p=>p.Kind))
             {
-                int used=type.Count(p=>ConfigValidator.Number(p,"Dma",0)==1);
-                if(used>groups)yield return new("错误",$"{type.Key} 请求 {used} 个 DMA 通道，每组仅最后一个方向通道支持 DMA。","DMA / RMT",$"最多启用 {groups} 个同方向 RMT DMA 通道。");
+                int used=leixing.Count(p=>ConfigValidator.Number(p,"Dma",0)==1);
+                if(used>fenzuJi)yield return new("错误",$"{leixing.Key} 请求 {used} 个 DMA 通道，每组仅最后一个方向通道支持 DMA。","DMA / RMT",$"最多启用 {fenzuJi} 个同方向 RMT DMA 通道。");
             }
-            if(groups==1&&rmt.Select(p=>ConfigValidator.Number(p,"InterruptPriority",0)).Where(v=>v>0).Distinct().Count()>1)
+            if(fenzuJi==1&&rmt.Select(p=>ConfigValidator.Number(p,"InterruptPriority",0)).Where(v=>v>0).Distinct().Count()>1)
                 yield return new("错误","同一 RMT 硬件组的中断优先级冲突。","中断资源","所有 RMT 通道使用相同的非零优先级，或选择自动。");
-            if(groups==1&&rmt.Select(p=>p.ClockSource).Where(v=>v.Length>0&&v!="RMT_CLK_SRC_DEFAULT").Distinct().Count()>1)
+            if(fenzuJi==1&&rmt.Select(p=>p.ClockSource).Where(v=>v.Length>0&&v!="RMT_CLK_SRC_DEFAULT").Distinct().Count()>1)
                 yield return new("错误","同一 RMT 硬件组选择了不同的时钟源。","时钟资源","选择相同的时钟源，或使用默认时钟。 ");
         }
         var demand=ResourceAllocation.GdmaDemand(project);

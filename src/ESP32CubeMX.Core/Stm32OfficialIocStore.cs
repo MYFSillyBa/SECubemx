@@ -31,19 +31,19 @@ public static class Stm32OfficialIocStore
             || (project.Actions?.Count ?? 0) != 0 || project.InitialIoc != project.VerifiedIoc)
             throw Reject("当前工程存在未验证的改动；请先完成本地原生校验。");
 
-        var (snapshot, reference) = ReadCompleteIoc(project.VerifiedIoc);
-        if (!Stm32IocDocument.MatchesReference(snapshot, project.ReferenceName))
+        var (kuaizhao, reference) = ReadCompleteIoc(project.VerifiedIoc);
+        if (!Stm32IocDocument.MatchesReference(kuaizhao, project.ReferenceName))
             throw Reject("已校验快照与当前工程的芯片不一致。");
-        string? context = Context(snapshot);
-        string? selected = string.IsNullOrWhiteSpace(project.ContextProjectName) ? null : project.ContextProjectName.Trim();
-        if (project.TrustZoneMode is { } mode)
+        string? shangxiawen = Context(kuaizhao);
+        string? yiXuanxiang = string.IsNullOrWhiteSpace(project.ContextProjectName) ? null : project.ContextProjectName.Trim();
+        if (project.TrustZoneMode is { } moshi)
         {
-            string expected = Stm32OfficialTrustZone.ContextFor(mode);
-            if (selected is not null && selected != expected)
+            string yuqiZhi = Stm32OfficialTrustZone.ContextFor(moshi);
+            if (yiXuanxiang is not null && yiXuanxiang != yuqiZhi)
                 throw Reject("工程上下文设置不一致。");
-            selected = expected;
+            yiXuanxiang = yuqiZhi;
         }
-        if (context != selected)
+        if (shangxiawen != yiXuanxiang)
             throw Reject("已校验快照与当前工程的上下文不一致。");
 
         byte[] desired = Utf8.GetBytes(project.VerifiedIoc);
@@ -56,13 +56,13 @@ public static class Stm32OfficialIocStore
             if (original.AsSpan().SequenceEqual(desired)) return;
             if (!allowSameDeviceOverwrite)
                 throw Reject("目标文件已存在；请选择新文件，或明确确认覆盖同型号的 IOC。");
-            using var input = new StreamReader(new MemoryStream(original, writable: false), Utf8, detectEncodingFromByteOrderMarks: true);
-            var (existing, existingReference) = ReadCompleteIoc(input.ReadToEnd());
-            if (!Same(reference, existingReference) || Context(existing) != context
-                || !Same(snapshot["Mcu.Name"], existing["Mcu.Name"])
-                || !Same(snapshot["Mcu.Family"], existing["Mcu.Family"])
-                || !Same(snapshot["Mcu.Package"], existing["Mcu.Package"])
-                || snapshot["File.Version"] != existing["File.Version"])
+            using var shuru = new StreamReader(new MemoryStream(original, writable: false), Utf8, detectEncodingFromByteOrderMarks: true);
+            var (existing, existingReference) = ReadCompleteIoc(shuru.ReadToEnd());
+            if (!Same(reference, existingReference) || Context(existing) != shangxiawen
+                || !Same(kuaizhao["Mcu.Name"], existing["Mcu.Name"])
+                || !Same(kuaizhao["Mcu.Family"], existing["Mcu.Family"])
+                || !Same(kuaizhao["Mcu.Package"], existing["Mcu.Package"])
+                || kuaizhao["File.Version"] != existing["File.Version"])
                 throw Reject("目标不是同一芯片、封装、上下文与格式版本的 IOC；原文件未更改。");
         }
 
@@ -70,10 +70,10 @@ public static class Stm32OfficialIocStore
         string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var wenjian = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                file.Write(desired);
-                file.Flush(flushToDisk: true);
+                wenjian.Write(desired);
+                wenjian.Flush(flushToDisk: true);
             }
             if (original is not null)
             {
@@ -90,8 +90,8 @@ public static class Stm32OfficialIocStore
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
     private static string? Context(IReadOnlyDictionary<string, string> fields)
     {
-        string? context = Stm32IocDocument.GetValue(fields, "Mcu.ContextProject")?.Trim();
-        return string.IsNullOrEmpty(context) ? null : context;
+        string? shangxiawen = Stm32IocDocument.GetValue(fields, "Mcu.ContextProject")?.Trim();
+        return string.IsNullOrEmpty(shangxiawen) ? null : shangxiawen;
     }
     private static InvalidDataException Reject(string message) => new(message);
     private static void RejectLink(string file)
@@ -111,30 +111,30 @@ public static class Stm32OfficialIocStore
         var fields = Stm32IocDocument.Parse(text);
         var reference = Stm32IocDocument.IdentifyReference(fields);
         if (reference is null || !reference.StartsWith("STM32", StringComparison.OrdinalIgnoreCase)
-            || !fields.TryGetValue("File.Version", out var version)
-            || !int.TryParse(version, NumberStyles.None, CultureInfo.InvariantCulture, out int v) || v <= 0
+            || !fields.TryGetValue("File.Version", out var banben)
+            || !int.TryParse(banben, NumberStyles.None, CultureInfo.InvariantCulture, out int v) || v <= 0
             || new[] {"Mcu.Name", "Mcu.Family", "Mcu.Package"}.Any(k => !fields.TryGetValue(k, out var s) || string.IsNullOrWhiteSpace(s)))
             throw Reject("IOC 缺少芯片或文件版本信息，不能安全覆盖。");
-        CheckIndex(fields, "Mcu.PinsNb", "Mcu.Pin", isPin: true);
-        CheckIndex(fields, "Mcu.IPNb", "Mcu.IP", isPin: false);
+        jcsy(fields, "Mcu.PinsNb", "Mcu.Pin", isPin: true);
+        jcsy(fields, "Mcu.IPNb", "Mcu.IP", isPin: false);
         return (fields, reference);
     }
 
-    private static void CheckIndex(IReadOnlyDictionary<string, string> fields, string countKey, string prefix, bool isPin)
+    private static void jcsy(IReadOnlyDictionary<string, string> fields, string countKey, string prefix, bool isPin)
     {
-        if (!fields.TryGetValue(countKey, out var raw)
-            || !int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out int count)
-            || count < 0 || count > fields.Count)
+        if (!fields.TryGetValue(countKey, out var yuanshiZhi)
+            || !int.TryParse(yuanshiZhi, NumberStyles.None, CultureInfo.InvariantCulture, out int shuliang)
+            || shuliang < 0 || shuliang > fields.Count)
             throw Reject("IOC 索引数量不完整：" + countKey);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        for (int i=0; i<count; i++)
+        for (int i=0; i<shuliang; i++)
         {
-            string key = prefix + i.ToString(CultureInfo.InvariantCulture);
-            if (!fields.TryGetValue(key, out var name) || string.IsNullOrWhiteSpace(name) || !seen.Add(name))
-                throw Reject("IOC 缺少或重复索引对象：" + key);
-            if (isPin && string.IsNullOrWhiteSpace(Stm32IocDocument.GetValue(fields, name+".Signal") ??
-                                                  Stm32IocDocument.GetValue(fields, key+".Signal")))
-                throw Reject("IOC 引脚缺少信号：" + name);
+            string jian = prefix + i.ToString(CultureInfo.InvariantCulture);
+            if (!fields.TryGetValue(jian, out var mingcheng) || string.IsNullOrWhiteSpace(mingcheng) || !seen.Add(mingcheng))
+                throw Reject("IOC 缺少或重复索引对象：" + jian);
+            if (isPin && string.IsNullOrWhiteSpace(Stm32IocDocument.GetValue(fields, mingcheng+".Signal") ??
+                                                  Stm32IocDocument.GetValue(fields, jian+".Signal")))
+                throw Reject("IOC 引脚缺少信号：" + mingcheng);
         }
     }
 }
