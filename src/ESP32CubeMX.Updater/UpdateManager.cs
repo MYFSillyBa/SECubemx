@@ -9,12 +9,12 @@ namespace ESP32CubeMX.Updater;
 
 public sealed record ReleaseUpdate(string Tag, Version Version, string Notes, bool ForceUpdate, long Size, string Sha256, bool PreferMirror)
 {
-    public bool HasInstaller => Size > 0 && Sha256 is not null && Regex.IsMatch(Sha256, "^[a-fA-F0-9]{64}$");
+    public bool HasInstaller => Size > 0 && Sha256 is not null && Regex.IsMatch(Sha256, @"\A[a-fA-F0-9]{64}\z");
 }
 
-public sealed record UpdateCheckProgress(int Completed,string Source,bool Reachable);
+public sealed record UpdateCheckProgress(int Completed,string Source,bool Reachable,bool Cached=false);
 
-public sealed class UpdateManager : IDisposable
+public sealed partial class UpdateManager : IDisposable
 {
     public const string GitHub = "https://github.com/MYFSillyBa/SECubemx";
     public const string Gitee = "https://gitee.com/myfsillyb/esp32cubemx";
@@ -34,10 +34,12 @@ public sealed class UpdateManager : IDisposable
     private sealed record GitHubRelease(string tag_name, string? body, bool draft, bool prerelease, Asset[]? assets);
     private sealed record Asset(string name, string state, long size, string? digest);
 
-    public UpdateManager(Version installedVersion,string? dataDirectory=null,HttpMessageHandler? handler=null)
+    public UpdateManager(Version installedVersion,string? dataDirectory=null,HttpMessageHandler? handler=null,TimeProvider? timeProvider=null)
     {
         installed = new(installedVersion.Major,installedVersion.Minor,Math.Max(0,installedVersion.Build));
         home = dataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ESP32CubeMX","Updates");
+        clock=timeProvider??TimeProvider.System;
+        checkState=LoadCheckState();
         client = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect=false }) { Timeout=Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize=1024*1024 };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("ESP32CubeMX/"+installed);
         try { settings=File.Exists(SettingsPath)?JsonSerializer.Deserialize<Settings>(File.ReadAllText(SettingsPath))??new():new(); }
@@ -80,82 +82,7 @@ public sealed class UpdateManager : IDisposable
         finally{if(File.Exists(temp))File.Delete(temp);}
     }
 
-    public async Task<ReleaseUpdate?> CheckStartupAsync(CancellationToken token=default)
-    {
-        if(Scheduled is { } queued && queued.Version>installed && IsValid(queued))return queued;
-        var release=await CheckAsync(token);
-        return StartupCheckEnabled||release?.ForceUpdate==true?release:null;
-    }
-
-    public async Task<ReleaseUpdate?> CheckAsync(CancellationToken token=default,IProgress<UpdateCheckProgress>? progress=null)
-    {
-        var mirror=CheckMirror(token);
-        var github=CheckGitHub(token);
-        var first=await Task.WhenAny(mirror,github);
-        bool mirrorFirst=ReferenceEquals(first,mirror);
-        if(first.IsCompletedSuccessfully&&!token.IsCancellationRequested)
-            progress?.Report(new(1,mirrorFirst?"Gitee":"GitHub",!first.Result.Failed));
-        await Task.WhenAll(mirror,github);
-        var m=await mirror;var g=await github;
-        token.ThrowIfCancellationRequested();
-        progress?.Report(new(2,mirrorFirst?"GitHub":"Gitee",!(mirrorFirst?g:m).Failed));
-        if(m.Failed&&g.Failed)throw new IOException("GitHub 与 Gitee 更新服务暂时无法访问或返回无效发布信息，无法确认是否有新版本。");
-        if(m.Release is { HasInstaller:true } mirrored && g.Release is { HasInstaller:true } official &&
-           mirrored.Version>installed && mirrored.Version == official.Version &&
-           (!mirrored.Sha256.Equals(official.Sha256,StringComparison.OrdinalIgnoreCase) || mirrored.Size != official.Size))
-            return official;
-        var update=new[]{m.Release,g.Release}
-            .Where(r=>r is not null&&r.Version>installed)
-            .OrderByDescending(r=>r!.Version).ThenByDescending(r=>r!.HasInstaller).ThenByDescending(r=>r!.PreferMirror).FirstOrDefault();
-        // An older or matching version from only one source cannot establish that we're up to date.
-        if(update is null&&(m.Failed||g.Failed))
-            throw new IOException(m.Failed
-                ?"Gitee 更新服务暂时无法访问或返回无效发布信息。GitHub 暂未发现新版本，无法确认是否已是最新版本。"
-                :"GitHub 更新服务暂时无法访问或返回无效发布信息。Gitee 暂未发现新版本，无法确认是否已是最新版本。");
-        return update;
-    }
-
-    private async Task<(ReleaseUpdate? Release,bool Failed)> CheckMirror(CancellationToken token)
-    {
-        try
-        {
-            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            using var response=await Get(new Uri(Gitee+"/raw/main/updates/latest.json"),HttpCompletionOption.ResponseContentRead,timeout.Token);
-            if(response.StatusCode==HttpStatusCode.NotFound)return(null,true);
-            var manifest=await response.Content.ReadFromJsonAsync<MirrorManifest>(cancellationToken:timeout.Token);
-            if(manifest is null)return(null,true);
-            var update=Create(manifest.tag,manifest.notes,manifest.force_update,manifest.size,manifest.sha256,true);
-            return(update,update is null);
-        }
-        catch(Exception e) when(e is HttpRequestException or OperationCanceledException or IOException or JsonException){return(null,true);}
-    }
-
-    private async Task<(ReleaseUpdate? Release,bool Failed)> CheckGitHub(CancellationToken token)
-    {
-        try
-        {
-            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(10));
-            using var response=await Get(new Uri("https://api.github.com/repos/MYFSillyBa/SECubemx/releases/latest"),HttpCompletionOption.ResponseContentRead,timeout.Token);
-            if(response.StatusCode==HttpStatusCode.NotFound)return(null,true);
-            var release=await response.Content.ReadFromJsonAsync<GitHubRelease>(cancellationToken:timeout.Token);
-            if(release is null||release.draft||release.prerelease)return(null,true);
-            var asset=release.assets?.FirstOrDefault(a=>a.name==InstallerAsset&&a.state=="uploaded"&&a.digest?.StartsWith("sha256:",StringComparison.OrdinalIgnoreCase)==true);
-            string notes=release.body??"";
-            bool force=notes.Contains(ForceMarker,StringComparison.Ordinal);
-            var update=Create(release.tag_name,notes.Replace(ForceMarker,"").Trim(),force,asset?.size??0,asset?.digest?[7..]??"",false);
-            return(update,update is null);
-        }
-        catch(Exception e) when(e is HttpRequestException or OperationCanceledException or IOException or JsonException){return(null,true);}
-    }
-
-    private ReleaseUpdate? Create(string? tag,string? notes,bool force,long size,string? hash,bool mirror)
-    {
-        if(tag is null||!Regex.IsMatch(tag,@"^[vV]?\d+\.\d+\.\d+$")||!Version.TryParse(tag.TrimStart('v','V'),out var version))return null;
-        var update=new ReleaseUpdate(tag,version,notes??"",force,size,hash??"",mirror);
-        return mirror&&!IsValid(update)?null:update;
-    }
-
-    private static bool IsValid(ReleaseUpdate release)=>release.HasInstaller&&release.Size<=1024L*1024*1024&&Regex.IsMatch(release.Tag,@"^[vV]?\d+\.\d+\.\d+$")&&Version.TryParse(release.Tag.TrimStart('v','V'),out var version)&&version==release.Version;
+    private static bool IsValid(ReleaseUpdate release)=>release.HasInstaller&&release.Size<=1024L*1024*1024&&Regex.IsMatch(release.Tag,@"\A[vV]?[0-9]+\.[0-9]+\.[0-9]+\z")&&Version.TryParse(release.Tag.TrimStart('v','V'),out var version)&&version==release.Version;
     public static bool Verify(ReleaseUpdate release,string path)
     {
         if(!IsValid(release)||!File.Exists(path))return false;

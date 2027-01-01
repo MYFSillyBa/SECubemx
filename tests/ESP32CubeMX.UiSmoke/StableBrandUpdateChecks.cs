@@ -3,6 +3,8 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Avalonia.Controls;
+using Avalonia.Automation;
+using Avalonia.Media;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
 using ESP32CubeMX.Core;
@@ -39,7 +41,8 @@ internal static partial class Program
             Capture(main,"welcome-stable");
             var home=Path.Combine(output,"isolated-updates");
             using var fake=new StableUpdateTransport(version);
-            using var updater=new UpdateManager(version,dataDirectory:home,handler:fake);
+            var time=new StableClock();
+            using var updater=new UpdateManager(version,dataDirectory:home,handler:fake,timeProvider:time);
             Window? settings=null;
             var constructor=View("SettingsDialog").GetConstructors(flags).Single();
             // Old stable builds did not have a test injection seam. Only use them
@@ -59,6 +62,10 @@ internal static partial class Program
             {
                 BaselineCheck(Clean(s)&&Button(s,"检查更新")?.IsEffectivelyEnabled==true,"settings shows enabled stable Check Update button");
                 Check(Shows(s,"当前版本 "+version.ToString(3)),"settings displays installed assembly version");
+                Check(Shows(s,"自动检测更新")&&!Visible(s).Any(t=>t.Contains("每 1 分钟")),"automatic check label is concise");
+                var auto=(CheckBox)Find(s,"UpdateAutomaticCheck")!;
+                Click(s,auto);Check(!updater.StartupCheckEnabled&&fake.Requests==0,"disabling automatic checks stores preference without contacting network");
+                Click(s,auto);Check(updater.StartupCheckEnabled&&fake.Requests==0,"reenabling auto-check preserves separate manual flow");
                 Capture(s,"settings-stable");
                 Click(s,Find(s,"SupportPacksFromSettings")??throw new Exception("missing settings support packages entry"));
                 Wait(()=>s.OwnedWindows.Any(x=>Find(x,"SupportPackTree")!=null),"settings package manager");
@@ -71,12 +78,17 @@ internal static partial class Program
                 // with a deterministic HTTP transport and private isolated test state.
                 ClickButton(s,"检查更新");
                 Wait(()=>fake.Requests==2,"manual check queried two release endpoints");
-                Check(Button(s,"检查中…")?.IsEnabled==false&&Shows(s,"正在检查更新"),"manual check shows busy state and disables duplicate click");
+                Check(Button(s,"检查中…")?.IsEnabled==false&&Shows(s,"正在检查更新")&&Find(s,"UpdateCheckProgress") is ProgressBar{IsVisible:true},"manual check shows real active progress and disables duplicate click");
                 fake.Complete();
                 Wait(()=>Shows(s,"当前已是最新版本")&&Button(s,"检查更新")?.IsEffectivelyEnabled==true,"latest check completed");
-                Check(Shows(s,"100% · 2 / 2")&&fake.Requests==2,"latest state confirmed by both sources; button re-enabled");
+                Check(s.GetVisualDescendants().OfType<ProgressBar>().Single(x=>AutomationProperties.GetAutomationId(x)=="UpdateCheckProgress").IsVisible==false&&fake.Requests==2,"latest state confirmed; active progress cleared and button re-enabled");
                 Stable(s,"latest status");Capture(s,"latest-stable");
 
+                Check(!updater.AutomaticCheckDue,"automatic check waits for the next due time");
+                int recent=fake.Requests;ClickButton(s,"检查更新");
+                Wait(()=>Shows(s,"当前已是最新版本")&&Button(s,"检查更新")?.IsEffectivelyEnabled==true,"manual recent result");
+                Check(fake.Requests==recent,"repeated manual check uses recent result without network requests");
+                time.Advance(TimeSpan.FromSeconds(61));Check(updater.AutomaticCheckDue,"normal static auto-check due after 60 seconds");
                 fake.Reset();fake.NewRelease=true;
                 ClickButton(s,"检查更新");Wait(()=>fake.Requests==4,"second check queried both platforms");
                 fake.Complete();
@@ -86,13 +98,36 @@ internal static partial class Program
                 Window? popup=null;
                 Wait(()=>(popup=s.OwnedWindows.OfType<Window>().SingleOrDefault(w=>w.Title=="软件更新")) is not null,"real update dialog opens");
                 Stable(popup!,"update dialog");Check(Shows(popup!,"SECubemx "+fake.Tag[1..])&&Button(popup!,"下载并校验")?.IsEffectivelyEnabled==true&&Button(popup!,"稍后")?.IsEffectivelyEnabled==true&&Button(popup!,"重启并更新")==null,"update dialog separates download from install confirmation");
+                Check(Shows(popup!,"自动检测更新")&&!Visible(popup!).Any(t=>t.Contains("每 1 分钟")),"release popup shares concise auto-check label");
                 Capture(popup!,"update-stable");
                 ClickButton(popup!,"取消");Wait(()=>popup!.IsVisible==false&&Button(s,"检查更新")?.IsEffectivelyEnabled==true,"cancel update without download");
                 Check(fake.Requests==4&&updater.Scheduled is null,"view/cancel neither downloads nor schedules");
-                fake.Reset();fake.Fail=true;
-                ClickButton(s,"检查更新");Wait(()=>fake.Requests==6,"failed check queried both platforms");fake.Complete();
-                Wait(()=>Shows(s,"检查更新失败")&&Button(s,"检查更新")?.IsEffectivelyEnabled==true,"failed check permits retry");
-                Stable(s,"failed status");Check(!Shows(s,"当前已是最新版本"),"dual service failure not falsely certified latest");
+                bool ProgressHidden()=>s.GetVisualDescendants().OfType<ProgressBar>().Single(x=>AutomationProperties.GetAutomationId(x)=="UpdateCheckProgress") is {IsVisible:false,Value:0};
+                string StatusColor()=> (s.GetVisualDescendants().OfType<TextBlock>().Single(x=>AutomationProperties.GetAutomationId(x)=="UpdateCheckTitle").Foreground as ISolidColorBrush)?.Color.ToString()??"";
+                void RunCase(Action arrange,string expected,string message)
+                {
+                    time.Advance(TimeSpan.FromHours(2));
+                    fake.Reset();fake.NewRelease=fake.Fail=fake.OfficialDown=fake.MirrorDown=fake.RateLimited=fake.BadMetadata=fake.Offline=false;arrange();
+                    int prior=fake.Requests;ClickButton(s,"检查更新");
+                    Wait(()=>fake.Requests>=prior+2,"queried release endpoints: "+message);fake.Complete();
+                    Wait(()=>Shows(s,expected)&&Button(s,"检查更新")?.IsEffectivelyEnabled==true,"settled "+message);
+                    Check(ProgressHidden(),message+" progress is hidden after settling");
+                }
+                RunCase(()=>fake.OfficialDown=true,"暂时无法确认更新","old mirror only / official unknown");
+                Check(StatusColor().Equals("#ff8a6416",StringComparison.OrdinalIgnoreCase),"temporary unconfirmed check uses neutral amber");
+                Check(!updater.AutomaticCheckDue,"temporary failure enters automatic backoff");
+                Capture(s,"temporary-official-down");
+                int beforeRetry=fake.Requests;
+                ClickButton(s,"检查更新");Wait(()=>Shows(s,"暂时无法确认更新")&&Button(s,"检查更新")?.IsEffectivelyEnabled==true,"immediate retry cached");
+                Check(fake.Requests==beforeRetry&&!Shows(s,"当前已是最新版本"),"immediate retry avoids repeated network and false latest");
+                RunCase(()=>fake.MirrorDown=true,"当前已是最新版本","authoritative source current / mirror unavailable");
+                Check(!Shows(s,"暂时无法确认更新"),"verified official current can establish latest");
+                RunCase(()=>fake.Fail=true,"暂时无法确认更新","both sources unavailable");Capture(s,"temporary-dual");
+                RunCase(()=>fake.RateLimited=true,"暂时无法确认更新","rate-limited official / mirror current");Capture(s,"temporary-limit");
+                RunCase(()=>fake.Offline=true,"暂时无法确认更新","no network");
+                Check(!Shows(s,"当前已是最新版本"),"offline does not claim latest");
+                RunCase(()=>fake.BadMetadata=true,"更新信息异常","malformed release metadata");Capture(s,"invalid-metadata");
+                Check(!Shows(s,"当前已是最新版本")&&StatusColor().Equals("#ffb4402f",StringComparison.OrdinalIgnoreCase),"real metadata error retains warning");
             }
             finally{if(s.IsVisible)s.Close();Pump();}
             var file=Path.Combine(output,"stable-brand-esp32.espmx");
@@ -118,26 +153,38 @@ internal static partial class Program
         finally{main.Close();Pump();}
     }
 
+    private sealed class StableClock:TimeProvider
+    {
+        private DateTimeOffset now=DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow()=>now;
+        public void Advance(TimeSpan delta)=>now+=delta;
+    }
+
     private sealed class StableUpdateTransport(Version current):HttpMessageHandler
     {
         private TaskCompletionSource gate=new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int Requests;
-        public bool NewRelease,Fail;
+        public bool NewRelease,Fail,OfficialDown,MirrorDown,RateLimited,BadMetadata,Offline;
         public string Tag=>NewRelease?"v"+new Version(current.Major,current.Minor,current.Build+1):"v"+current.ToString(3);
         public void Reset()=>gate=new(TaskCreationOptions.RunContinuationsAsynchronously);
         public void Complete()=>gate.TrySetResult();
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
             var uri=request.RequestUri!;
-            bool github=uri.Host=="api.github.com"&&uri.AbsolutePath.EndsWith("/releases/latest",StringComparison.Ordinal);
+            bool githubApi=uri.Host=="api.github.com"&&uri.AbsolutePath.EndsWith("/releases/latest",StringComparison.Ordinal);
+            bool githubStatic=(uri.Host=="raw.githubusercontent.com"||uri.Host=="github.com")&&uri.AbsolutePath.EndsWith("updates/github-latest.json",StringComparison.Ordinal);
+            bool github=githubApi||githubStatic;
             bool gitee=uri.Host=="gitee.com"&&uri.AbsolutePath.EndsWith("/raw/main/updates/latest.json",StringComparison.Ordinal);
-            if(!github&&!gitee)throw new InvalidOperationException("No actual downloads or non-update network actions in this test.");
+            if(!github&&!gitee)throw new InvalidOperationException("No actual downloads or non-update network actions in this test: "+uri);
             Interlocked.Increment(ref Requests);await gate.Task.WaitAsync(token);
-            if(Fail)return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable){Content=new StringContent("{}")};
+            if(Offline)throw new HttpRequestException("Isolated fixture offline");
+            if(Fail||(github&&OfficialDown)||(gitee&&MirrorDown))return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable){Content=new StringContent("{}")};
+            if(github&&RateLimited){var limited=new HttpResponseMessage(HttpStatusCode.TooManyRequests){Content=new StringContent("{}")};limited.Headers.RetryAfter=new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromMinutes(10));return limited;}
+            if(BadMetadata)return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent("{invalid json",Encoding.UTF8,"application/json")};
             string hash=new string('a',64);
-            string json=github?JsonSerializer.Serialize(new{tag_name=Tag,body="Stable release notes",draft=false,prerelease=false,
+            string json=githubApi?JsonSerializer.Serialize(new{tag_name=Tag,body="Stable release notes",draft=false,prerelease=false,
                 assets=new[]{new{name=UpdateManager.InstallerAsset,state="uploaded",size=2048,digest="sha256:"+hash}}}):
-                JsonSerializer.Serialize(new{tag=Tag,size=2048,sha256=hash,notes="Stable release notes",force_update=false});
+                JsonSerializer.Serialize(new{schema=1,tag=Tag,size=2048,sha256=hash,notes="Stable release notes",force_update=false});
             return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(json,Encoding.UTF8,"application/json")};
         }
     }

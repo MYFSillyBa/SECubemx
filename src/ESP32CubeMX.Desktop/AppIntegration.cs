@@ -16,7 +16,9 @@ internal static class AppIntegration
         string? notifiedTag=null;
         var version=Assembly.GetExecutingAssembly().GetName().Version??new Version(0,1,0);
         var updater=new UpdateManager(version,dataDirectory:Path.Combine(ProductIdentity.DataHome,"Updates"));
-        var timer=new DispatcherTimer{Interval=TimeSpan.FromMinutes(1)};
+        // This is a lightweight heartbeat only. The persisted updater due time
+        // controls network checks and backs off after rate limits or failures.
+        var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(5)};
         timer.Tick+=async (_,_)=>await CheckAutomaticUpdate(window,false);
         window.SettingsRequested+=w=>OpenSettings(w);
         window.AiSettingsRequested+=w=>OpenSettings(w,true);
@@ -63,7 +65,8 @@ internal static class AppIntegration
         async Task CheckAutomaticUpdate(MainWindow w,bool startup)
         {
             if(lifetimeToken.IsCancellationRequested||settingsOpen||!w.IsEnabled||w.IsAiBusy)return;
-            if(!startup&&(!updater.StartupCheckEnabled||updater.Scheduled is not null))return;
+            if(!startup&&(!updater.StartupCheckEnabled||updater.Scheduled is not null||!updater.AutomaticCheckDue))return;
+            if(startup&&!updater.HasCompletedUpdate&&updater.Scheduled is null&&(!updater.StartupCheckEnabled||!updater.AutomaticCheckDue))return;
             if(!updateGate.Wait(0))return;
             bool presented=false;
             try
@@ -74,6 +77,7 @@ internal static class AppIntegration
                     updater.AcknowledgeCompletedUpdate();
                 }
                 bool scheduled=startup&&updater.Scheduled is not null;
+                if(!scheduled&&(!updater.StartupCheckEnabled||!updater.AutomaticCheckDue))return;
                 var release=startup?await updater.CheckStartupAsync(lifetimeToken):await updater.CheckAsync(lifetimeToken);
                 if(release is null||lifetimeToken.IsCancellationRequested||settingsOpen||!w.IsEnabled)return;
                 if(!startup&&notifiedTag==release.Tag)return; // no repeated offers after Later/Cancel

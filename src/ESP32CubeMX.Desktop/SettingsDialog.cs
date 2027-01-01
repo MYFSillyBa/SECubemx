@@ -78,6 +78,9 @@ internal sealed class SettingsDialog : Window
         versionRow.Children.Add(checkButton);
         update.Children.Add(versionRow);
         // UI Moments Tide Progress: show real completed service checks in a compact inline block.
+        Avalonia.Automation.AutomationProperties.SetAutomationId(checkTitle,"UpdateCheckTitle");
+        Avalonia.Automation.AutomationProperties.SetAutomationId(checkMessage,"UpdateCheckMessage");
+        Avalonia.Automation.AutomationProperties.SetAutomationId(checkProgress,"UpdateCheckProgress");
         var checkLabels=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=12,Children={checkTitle,checkCount}};
         Grid.SetColumn(checkCount,1);
         checkFeedback.Children.Add(checkLabels);
@@ -88,7 +91,8 @@ internal sealed class SettingsDialog : Window
         viewUpdateButton.Click+=async(_,_)=>await ShowAvailableUpdateAsync();
         checkFeedback.Children.Add(viewUpdateButton);
         update.Children.Add(checkFeedback);
-        var auto = new CheckBox { Content = "每 1 分钟自动检测更新", IsChecked = updater.StartupCheckEnabled, FontSize = 12.5, Foreground = Ink };
+        var auto = new CheckBox { Content = "自动检测更新", IsChecked = updater.StartupCheckEnabled, FontSize = 12.5, Foreground = Ink };
+        Avalonia.Automation.AutomationProperties.SetAutomationId(auto,"UpdateAutomaticCheck");
         auto.IsCheckedChanged += (_, _) => updater.StartupCheckEnabled = auto.IsChecked == true;
         update.Children.Add(auto);
         if (updater.Scheduled is { } queued)
@@ -160,31 +164,46 @@ internal sealed class SettingsDialog : Window
         if(checking||closed)return;
         checking=true;availableRelease=null;viewUpdateButton.IsVisible=false;
         checkButton.IsEnabled=false;checkButton.Content="检查中…";
-        checkFeedback.IsVisible=true;checkProgress.Value=0;checkProgress.IsIndeterminate=true;checkProgress.Foreground=Accent;
-        checkTitle.Text="正在检查更新";checkTitle.Foreground=Ink;checkCount.Text="0% · 0 / 2";
-        checkMessage.Text="正在连接 GitHub 和 Gitee 更新服务…";
+        checkFeedback.IsVisible=true;checkProgress.IsVisible=true;checkProgress.Value=0;checkProgress.IsIndeterminate=true;checkProgress.Foreground=Accent;
+        checkTitle.Text="正在检查更新";checkTitle.Foreground=Ink;checkCount.Text="0 / 2";
+        checkMessage.Text="正在检查发布版本…";ToolTip.SetTip(checkMessage,null);
         var progress=new Progress<UpdateCheckProgress>(item=>
         {
             if(closed||!checking)return;
             checkProgress.IsIndeterminate=false;checkProgress.Value=item.Completed;
-            checkCount.Text=$"{item.Completed*50}% · {item.Completed} / 2";
-            checkMessage.Text=item.Completed<2?$"{item.Source} {(item.Reachable?"已响应":"暂时无法访问")}，正在等待另一平台…":"正在核对最新版本…";
+            checkCount.Text=$"{item.Completed} / 2";
+            checkMessage.Text=item.Cached?"正在读取最近检查结果…":item.Completed<2?"正在核对发布来源…":"正在核对版本…";
         });
         try
         {
             availableRelease=await checkUpdate(progress,dialogLifetime.Token);
             if(closed)return;
-            checkProgress.IsIndeterminate=false;checkProgress.Value=2;checkCount.Text="100% · 2 / 2";
+            FinishCheckProgress();
             checkTitle.Foreground=Brush.Parse("#176D55");
             checkTitle.Text=availableRelease is null?"当前已是最新版本":$"发现新版本 {availableRelease.Tag}";
-            checkProgress.Foreground=Brush.Parse("#218467");
-            checkMessage.Text=availableRelease is null?$"SECubemx {version.ToString(3)} · 检查完成":"已获取发布信息，可以查看更新内容并下载安装包。";
+            checkMessage.Text=availableRelease is null?"检查完成":"可查看发布说明并下载。";
             viewUpdateButton.IsVisible=availableRelease is not null;
         }
         catch(OperationCanceledException) when(closed||dialogLifetime.IsCancellationRequested){}
+        catch(UpdateCheckException error) when(error.Kind==UpdateCheckFailureKind.TemporaryUnavailable)
+        {
+            if(!closed)
+            {
+                string detail=error.Message+(error.RetryAfterUtc is { } next?"\n建议在 "+next.ToLocalTime().ToString("HH:mm:ss")+" 后重试。":"");
+                ShowDeferredCheck(detail);
+            }
+        }
+        catch(UpdateCheckException error)
+        {
+            if(!closed)
+            {
+                ShowCheckFailure("更新信息异常","发布信息校验未通过，暂不能确认新版本。");
+                ToolTip.SetTip(checkMessage,error.Message);
+            }
+        }
         catch(Exception error)
         {
-            if(!closed){checkCount.Text="检查结束";ShowCheckFailure("检查更新失败",error.Message);}
+            if(!closed)ShowCheckFailure("检查更新失败",error.Message);
         }
         finally
         {
@@ -214,7 +233,7 @@ internal sealed class SettingsDialog : Window
             if(result.Choice==UpdateChoice.InstallLater)
             {
                 updater.Schedule(release);checkTitle.Text="更新已准备完成";checkTitle.Foreground=Brush.Parse("#176D55");
-                checkProgress.Foreground=Brush.Parse("#218467");checkMessage.Text=$"{release.Tag} 已下载并校验，将在下次打开时等待你的确认；不会自动安装。";
+                FinishCheckProgress();checkMessage.Text="已下载并校验。等待你确认安装。";
                 return;
             }
             Close(new SettingsInstallRequest(release,result.InstallerPath,result.InstallAuthorized));
@@ -223,10 +242,22 @@ internal sealed class SettingsDialog : Window
         finally{if(!closed){checkButton.IsEnabled=true;viewUpdateButton.IsEnabled=true;}}
     }
 
+    private void FinishCheckProgress()
+    {
+        // Progress represents work in progress, not an error severity bar. Remove it
+        // completely once checks settle, including when only one site answered.
+        checkProgress.IsIndeterminate=false;checkProgress.Value=0;checkProgress.IsVisible=false;checkCount.Text="";
+    }
+    private void ShowDeferredCheck(string detail)
+    {
+        FinishCheckProgress();checkTitle.Text="暂时无法确认更新";checkTitle.Foreground=Brush.Parse("#8A6416");
+        checkMessage.Text="稍后重试。";ToolTip.SetTip(checkMessage,detail);
+    }
     private void ShowCheckFailure(string title,string message)
     {
-        checkProgress.IsIndeterminate=false;checkProgress.Foreground=Brush.Parse("#BA3C35");
+        FinishCheckProgress();
         checkTitle.Text=title;checkTitle.Foreground=Brush.Parse("#B4402F");checkMessage.Text=message;
+        ToolTip.SetTip(checkMessage,message);
     }
 
     private static Control LinkRow(string service, string account, string repositoryUrl, string profileUrl)

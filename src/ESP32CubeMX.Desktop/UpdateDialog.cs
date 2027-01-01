@@ -103,7 +103,8 @@ internal sealed class UpdateDialog : Window
 
         panel.Children.Add(UpdateReleaseSummary.SummaryCard(release.Notes,release.Tag));
         if(error is not null)panel.Children.Add(new TextBlock{Text=error,TextWrapping=TextWrapping.Wrap,Foreground=Brush.Parse("#B4402F"),FontSize=12});
-        var startup = new CheckBox { Content = "每 1 分钟自动检测更新", IsChecked = updater.StartupCheckEnabled, FontSize = 12.5, Foreground = Ink };
+        var startup = new CheckBox { Content = "自动检测更新", IsChecked = updater.StartupCheckEnabled, FontSize = 12.5, Foreground = Ink };
+        AutomationProperties.SetAutomationId(startup,"UpdateAutomaticCheck");
         startup.IsCheckedChanged += (_, _) => updater.StartupCheckEnabled = startup.IsChecked == true;
         panel.Children.Add(startup);
 

@@ -12,13 +12,27 @@ using System.Security.Cryptography;
 
 internal static class UpdateDialogChecks
 {
-    private sealed class TestHttp(byte[] bytes):HttpMessageHandler
+    private sealed class TestHttp(byte[] bytes,bool delayed=false):HttpMessageHandler
     {
         public int Requests;
+        private readonly TaskCompletionSource gate=new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public void ContinueDownload()=>gate.TrySetResult();
+        private sealed class PausedBody(byte[] data,Task gate):MemoryStream(data,false)
+        {
+            public override async ValueTask<int> ReadAsync(Memory<byte> buffer,CancellationToken token=default)
+            {
+                if(Position==0)return base.Read(buffer.Span[..Math.Min(buffer.Length,Math.Max(1,checked((int)(Length/3))))]);
+                await gate.WaitAsync(token);return base.Read(buffer.Span);
+            }
+            public override async Task<int> ReadAsync(byte[] buffer,int offset,int count,CancellationToken token)=>
+                await ReadAsync(buffer.AsMemory(offset,count),token);
+        }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct)
         {
             Interlocked.Increment(ref Requests);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(bytes),RequestMessage=req});
+            HttpContent content=delayed?new StreamContent(new PausedBody(bytes,gate.Task)):new ByteArrayContent(bytes);
+            content.Headers.ContentLength=bytes.LongLength;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=content,RequestMessage=req});
         }
     }
     static void Pump(){Dispatcher.UIThread.RunJobs();AvaloniaHeadlessPlatform.ForceRenderTimerTick();Dispatcher.UIThread.RunJobs();}
@@ -97,11 +111,15 @@ internal static class UpdateDialogChecks
         // Do not invoke this file, any shell, or updater.Install in this GUI test.
         var bytes=File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,"ESP32CubeMX.EspClockWorkspaceChecks.exe"));
         var release=new ReleaseUpdate("v9.9.9",new Version(9,9,9),"# Test-only\n- UI state checks",false,bytes.LongLength,Convert.ToHexString(SHA256.HashData(bytes)),false);
-        using var fake=new TestHttp(bytes);using var updater=new UpdateManager(new Version(1,5,0),Path.Combine(output,"prepared-"+Guid.NewGuid().ToString("N")),fake);
+        using var fake=new TestHttp(bytes,true);using var updater=new UpdateManager(new Version(1,5,0),Path.Combine(output,"prepared-"+Guid.NewGuid().ToString("N")),fake);
         var (w,t)=Open(owner,updater,release,false);Click(w,Find<Button>(w,"UpdateDeferBeforeDownload")!);
         Wait(()=>t.IsCompleted,"later before download");
         Check(Get(Result(t),"Choice")?.ToString()=="Cancel"&&Get(Result(t),"InstallAuthorized") is false&&fake.Requests==0&&updater.Scheduled==null,"later before download neither fetches nor authorizes or schedules");
         (w,t)=Open(owner,updater,release,false);Click(w,Find<Button>(w,"UpdateDownload")!);
+        Wait(()=>w.GetVisualDescendants().OfType<ProgressBar>().Any(x=>x.IsEffectivelyVisible&&x.Value>0&&x.Value<100),"stream transferred a real partial chunk");
+        Check(!t.IsCompleted&&Find<TextBlock>(w,"UpdateReady")==null,"actual download progress follows partial byte transfer before inspection");
+        using(var frame=w.CaptureRenderedFrame()!)frame.Save(Path.Combine(output,"partial-download.png"));
+        fake.ContinueDownload();
         Wait(()=>Find<TextBlock>(w,"UpdateReady")!=null||t.IsCompleted,"download/inspection");
         Check(fake.Requests==1&&Find<TextBlock>(w,"UpdateReady")!=null&&!t.IsCompleted,"download verified then waits for a separate user decision");
         Check(Find<TextBlock>(w,"UpdateReady")!.Text=="更新包校验完成"&&Find<TextBlock>(w,"UpdateSignature")==null&&Find<CheckBox>(w,"UpdateUnsignedConsent")==null&&
