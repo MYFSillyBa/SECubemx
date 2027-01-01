@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -7,7 +8,6 @@ public static class BoardSupport
 {
     public static readonly string[] DeviceKinds=["LED","Button","Mux4051","Analog","I2CRegister","SPI","UART"];
     public static readonly string[] ActionKinds=["Blink","ButtonToLed","ReadAnalog","MuxScan","I2CRead","UartEcho"];
-    private static bool NameValid(string name)=>Regex.IsMatch(name,@"^[A-Za-z_][A-Za-z0-9_]{0,30}$");
     private static bool IsGpioOutput(string function)=>function is "GPIO_Output" or "GPIO_OpenDrain" or "GPIO_InputOutput";
     private static bool IsGpioInput(string function)=>function is "GPIO_Input" or "GPIO_Interrupt" or "GPIO_InputOutput" or "GPIO_OpenDrain";
 
@@ -22,8 +22,16 @@ public static class BoardSupport
             name=Regex.Replace(name,"[^A-Za-z0-9_]","_").Trim('_');
             if(name.Length==0||!char.IsAsciiLetter(name[0]))name="gpio"+gpio;
             name=name[..Math.Min(24,name.Length)];
-            if(result.Any(d=>d.Name==name))name+="_"+gpio;
-            return name;
+            if(result.All(d=>d.Name!=name))return name;
+            // Preserve the original GPIO suffix if available; add a counter for repeated
+            // truncation/sanitization collisions or labels that already use this suffix.
+            string gpioSuffix="_"+gpio.ToString(CultureInfo.InvariantCulture);
+            for(int ordinal=0;;ordinal++)
+            {
+                string suffix=ordinal==0?gpioSuffix:gpioSuffix+"_"+ordinal.ToString(CultureInfo.InvariantCulture);
+                string candidate=name[..Math.Min(name.Length,31-suffix.Length)]+suffix;
+                if(result.All(d=>d.Name!=candidate))return candidate;
+            }
         }
         foreach(var pin in project.Pins.OrderBy(p=>p.Pin))
         {
@@ -72,7 +80,7 @@ public static class BoardSupport
         foreach(var device in project.BoardDevices)
         {
             Diagnostic Error(string reason)=>new("错误",$"板级器件 {device.Name}：{reason}","BSP / 驱动");
-            if(!NameValid(device.Name)||!names.Add(device.Name)){yield return Error("名称无效或重复。");continue;}
+            if(!ProjectNames.IsShortIdentifier(device.Name)||!names.Add(device.Name)){yield return Error("名称无效或重复。");continue;}
             if(!DeviceKinds.Contains(device.Kind)){yield return Error("未知板级驱动类型。");continue;}
             if(device.Pins.Values.Any(n=>project.Pins.All(p=>p.Pin!=n))){yield return Error("引用了没有配置的 GPIO。");continue;}
             string Function(string role)=>device.Pins.TryGetValue(role,out int gpio)?project.Pins.FirstOrDefault(p=>p.Pin==gpio)?.Function??"":"";
@@ -98,7 +106,7 @@ public static class BoardSupport
         foreach(var action in project.ApplicationActions)
         {
             Diagnostic Error(string reason)=>new("错误",$"业务动作 {action.Name}：{reason}","业务固件");
-            if(!NameValid(action.Name)||!actions.Add(action.Name)||!ActionKinds.Contains(action.Kind)||action.PeriodMs is <1 or >3600000){yield return Error("名称、类型或执行周期无效。");continue;}
+            if(!ProjectNames.IsShortIdentifier(action.Name)||!actions.Add(action.Name)||!ActionKinds.Contains(action.Kind)||action.PeriodMs is <1 or >3600000){yield return Error("名称、类型或执行周期无效。");continue;}
             var device=project.BoardDevices.FirstOrDefault(d=>d.Name==action.Device);
             string expected=action.Kind switch{"Blink"=>"LED","ButtonToLed"=>"Button","ReadAnalog"=>"Analog","MuxScan"=>"Mux4051","I2CRead"=>"I2CRegister","UartEcho"=>"UART",_=>""};
             if(device?.Kind!=expected)yield return Error($"需要已配置的 {expected} 驱动。");

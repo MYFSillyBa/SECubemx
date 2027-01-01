@@ -17,7 +17,7 @@ internal sealed class SettingsDialog : Window
     private readonly Version version;
     private readonly Func<IProgress<UpdateCheckProgress>,CancellationToken,Task<ReleaseUpdate?>> checkUpdate;
     private readonly CancellationTokenSource dialogLifetime;
-    private readonly Button checkButton=PrimaryButton("检查更新"),viewUpdateButton=SecondaryButton("查看更新");
+    private readonly Button checkButton=Ui.PrimaryButton("检查更新"),viewUpdateButton=Ui.SecondaryButton("查看更新");
     private readonly ProgressBar checkProgress=new(){Minimum=0,Maximum=2,Height=8,MinHeight=8,Foreground=Accent,Background=Brush.Parse("#DFEAF0")};
     private readonly TextBlock checkTitle=new(){FontWeight=FontWeight.SemiBold,FontSize=12,Foreground=Ink},checkMessage=new(){FontSize=12,Foreground=Muted,TextWrapping=TextWrapping.Wrap},checkCount=new(){FontSize=11.5,Foreground=Muted,HorizontalAlignment=HorizontalAlignment.Right};
     private readonly StackPanel checkFeedback=new(){Spacing=8,IsVisible=false};
@@ -99,8 +99,8 @@ internal sealed class SettingsDialog : Window
         {
             var scheduled = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
             var note = new TextBlock { Text = $"已准备 v{queued.Version.ToString(3)}，等待你确认安装。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-            var cancelScheduled = SecondaryButton("取消安排");
-            var reopen=SecondaryButton("查看已准备更新");
+            var cancelScheduled = Ui.SecondaryButton("取消安排");
+            var reopen=Ui.SecondaryButton("查看已准备更新");
             Avalonia.Automation.AutomationProperties.SetAutomationId(reopen,"UpdateReviewPrepared");
             reopen.Click+=async(_,_)=>{
                 reopen.IsEnabled=false;
@@ -117,7 +117,7 @@ internal sealed class SettingsDialog : Window
         var packRow=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=12};
         var packNote=new TextBlock{Text="查看已安装的 STM32 支持包，按需安装或更新。",Foreground=Muted,FontSize=12,TextWrapping=TextWrapping.Wrap};
         packRow.Children.Add(new StackPanel{Spacing=4,Children={SectionTitle("芯片支持包"),packNote}});
-        var packages=SecondaryButton("芯片包管理");Avalonia.Automation.AutomationProperties.SetAutomationId(packages,"SupportPacksFromSettings");
+        var packages=Ui.SecondaryButton("芯片包管理");Avalonia.Automation.AutomationProperties.SetAutomationId(packages,"SupportPacksFromSettings");
         packages.Click+=async(_,_)=>{try{await new Stm32SupportPackageWindow().ShowDialog(this);}catch(Exception ex){packNote.Text="无法打开芯片包管理："+ex.Message;}};
         Grid.SetColumn(packages,1);packRow.Children.Add(packages);root.Children.Add(Card(packRow));
 
@@ -135,7 +135,7 @@ internal sealed class SettingsDialog : Window
                     new TextBlock { Text = "查看当前目标的官方芯片资料", FontSize = 12, Foreground = Muted }
                 }
             });
-            var docs = SecondaryButton("打开芯片资料 ↗");
+            var docs = Ui.SecondaryButton("打开芯片资料 ↗");
             docs.Click += (_, _) => mainWindow.OpenCurrentChipDocumentation();
             Grid.SetColumn(docs, 1);
             chipRow.Children.Add(docs);
@@ -151,7 +151,7 @@ internal sealed class SettingsDialog : Window
         root.Children.Add(Card(developer));
 
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var close = SecondaryButton("关闭");
+        var close = Ui.SecondaryButton("关闭");
         close.IsCancel = true;
         close.Click += (_, _) => Close();
         footer.Children.Add(close);
@@ -289,11 +289,6 @@ internal sealed class SettingsDialog : Window
     private static TextBlock SectionTitle(string text) => new() { Text = text, FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = Ink };
     private static Border Card(Control child) => new() { Background = Subtle, BorderBrush = Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 14), Child = child };
 
-    private static Button SecondaryButton(string label) => new()
-    {
-        Content = label, Background = Panel, BorderBrush = Edge, BorderThickness = new Thickness(1),
-        Foreground = Ink, Padding = new Thickness(14, 7), CornerRadius = new CornerRadius(8), FontSize = 12.5
-    };
 
     private static Button CompactButton(string label) => new()
     {
@@ -301,10 +296,4 @@ internal sealed class SettingsDialog : Window
         Foreground = Ink, Padding = new Thickness(10, 5), CornerRadius = new CornerRadius(8), FontSize = 12
     };
 
-    private static Button PrimaryButton(string label) => new()
-    {
-        Content = label, Background = Accent, BorderThickness = new Thickness(0),
-        Foreground = Brushes.White, Padding = new Thickness(16, 7), CornerRadius = new CornerRadius(8),
-        FontSize = 12.5, FontWeight = FontWeight.SemiBold
-    };
 }

@@ -1125,14 +1125,8 @@ public sealed partial class MainWindow : Window
         SetStatus("工程生成完成 · "+generatedDirectory);
     }
 
-    public async Task<bool> ConfirmAsync(string title,string message)
-    {
-        var dialog=new Window{Title=title,Icon=Ui.AppIcon,Width=440,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,CanResize=false,Background=Panel,Foreground=Ink};
-        var body=new StackPanel{Spacing=20,Margin=new Thickness(22),Children={new TextBlock{Text=message,TextWrapping=TextWrapping.Wrap}}};
-        var actions=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Spacing=10};
-        var no=new Button{Content="取消"};no.Click+=(_,_)=>dialog.Close(false);var yes=new Button{Content="确认"};yes.Click+=(_,_)=>dialog.Close(true);actions.Children.Add(no);actions.Children.Add(yes);body.Children.Add(actions);dialog.Content=body;
-        return await dialog.ShowDialog<bool>(this);
-    }
+    public Task<bool> ConfirmAsync(string title,string message) =>
+        WorkspaceDialogs.ConfirmAsync(this,title,message,espLayout:true);
 
     public void SetStatus(string text)=>Dispatcher.UIThread.Post(()=>status.Text=text);
     private string SerializeProject()=>System.Text.Json.JsonSerializer.Serialize(project);

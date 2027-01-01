@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -24,6 +25,19 @@ internal static class Ui
 
     public static WindowIcon AppIcon => appIcon ??= new WindowIcon(
         AssetLoader.Open(new Uri("avares://ESP32CubeMX/Assets/app.png")));
+
+    internal static Button SecondaryButton(string label) => new()
+    {
+        Content = label, Background = Panel, BorderBrush = Edge, BorderThickness = new Thickness(1),
+        Foreground = Ink, Padding = new Thickness(14, 7), CornerRadius = new CornerRadius(8), FontSize = 12.5
+    };
+
+    internal static Button PrimaryButton(string label) => new()
+    {
+        Content = label, Background = Accent, BorderThickness = new Thickness(0),
+        Foreground = Brushes.White, Padding = new Thickness(16, 7), CornerRadius = new CornerRadius(8),
+        FontSize = 12.5, FontWeight = FontWeight.SemiBold
+    };
 
     public static void OpenUrl(string url) => System.Diagnostics.Process.Start(
         new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });

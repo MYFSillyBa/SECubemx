@@ -109,7 +109,7 @@ public static class AiProjectTools
         var project=NewConfig(target,package,Text(args,"framework")??ProjectFrameworks.EspIdf,Text(args,"sdkPath"),Text(args,"name"));
         var errors=ConfigValidator.Validate(project).Where(d=>d.Severity=="错误").ToArray();
         if(errors.Length>0&&package.HasVerifiedPinout)return new(false,"工程基本配置不合法。",errors);
-        if(!System.Text.RegularExpressions.Regex.IsMatch(project.Name,@"^[A-Za-z][A-Za-z0-9_\-]{0,63}$"))return new(false,"工程名应以英文字母开头，只含字母、数字、_ 或 -。");
+        if(!ProjectNames.IsEspProjectName(project.Name))return new(false,"工程名应以英文字母开头，只含字母、数字、_ 或 -。");
         return new(true,$"已创建 {package.Name} 工程。",Describe(project),project);
     }
 

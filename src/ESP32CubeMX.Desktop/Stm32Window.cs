@@ -36,8 +36,8 @@ internal sealed class Stm32Window : Window
             if(!dirty||closingApproved)return;
             e.Cancel=true;
             var choice=await AskCloseChoiceAsync();
-            if(choice=="save"){if(await SaveProjectAsync()){closingApproved=true;Close();}}
-            else if(choice=="discard"){closingApproved=true;Close();}
+            if(choice==Stm32SaveChoice.Save){if(await SaveProjectAsync()){closingApproved=true;Close();}}
+            else if(choice==Stm32SaveChoice.Discard){closingApproved=true;Close();}
         };
     }
 
@@ -345,25 +345,12 @@ internal sealed class Stm32Window : Window
         }
         catch(Exception ex){await MessageAsync("STM32 工程生成失败",ex.Message);}
     }
-    private async Task<bool> ConfirmAsync(string title,string message)
-    {
-        var dialog=new Window{Title=title,Icon=Ui.AppIcon,Width=460,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,CanResize=false,Background=Ui.Panel,Foreground=Ui.Ink};
-        bool result=false;var no=new Button{Content="取消"};no.Click+=(_,_)=>dialog.Close();var yes=new Button{Content="确认"};yes.Click+=(_,_)=>{result=true;dialog.Close();};
-        dialog.Content=new StackPanel{Spacing=18,Margin=new Thickness(22),Children={new TextBlock{Text=message,TextWrapping=TextWrapping.Wrap},new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Spacing=8,Children={no,yes}}}};
-        await dialog.ShowDialog(this);return result;
-    }
-    private async Task<string?> AskCloseChoiceAsync()
-    {
-        var dialog=new Window{Title="STM32 工程尚未保存",Icon=Ui.AppIcon,Width=500,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,CanResize=false,Background=Ui.Panel,Foreground=Ui.Ink};
-        string? result=null;var save=new Button{Content="保存"};save.Click+=(_,_)=>{result="save";dialog.Close();};var discard=new Button{Content="不保存"};discard.Click+=(_,_)=>{result="discard";dialog.Close();};var cancel=new Button{Content="取消"};cancel.Click+=(_,_)=>dialog.Close();
-        dialog.Content=new StackPanel{Spacing=18,Margin=new Thickness(22),Children={new TextBlock{Text="是否保存 STM32 工程？",TextWrapping=TextWrapping.Wrap},new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Spacing=8,Children={cancel,discard,save}}}};
-        await dialog.ShowDialog(this);return result;
-    }
-    private async Task MessageAsync(string title,string message)
-    {
-        var dialog=new Window{Title=title,Icon=Ui.AppIcon,Width=560,SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,CanResize=false,Background=Ui.Panel,Foreground=Ui.Ink};
-        var ok=new Button{Content="确定"};ok.Click+=(_,_)=>dialog.Close();
-        dialog.Content=new StackPanel{Spacing=18,Margin=new Thickness(22),Children={new TextBlock{Text=message,TextWrapping=TextWrapping.Wrap},new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Children={ok}}}};
-        await dialog.ShowDialog(this);
-    }
+    private Task<bool> ConfirmAsync(string title,string message) =>
+        WorkspaceDialogs.ConfirmAsync(this,title,message,espLayout:false);
+
+    private Task<Stm32SaveChoice> AskCloseChoiceAsync() =>
+        WorkspaceDialogs.AskStm32SaveAsync(this);
+
+    private Task MessageAsync(string title,string message) =>
+        WorkspaceDialogs.MessageAsync(this,title,message);
 }

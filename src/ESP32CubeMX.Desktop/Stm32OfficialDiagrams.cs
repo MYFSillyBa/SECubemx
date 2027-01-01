@@ -348,32 +348,23 @@ internal sealed class Stm32OfficialPackageView : UserControl
         PlaceDrawing();
     }
 
-    private void BuildPerimeter(List<Stm32OfficialPin> pins)
+    private static List<Stm32OfficialPin> OrderNumberedPins(List<Stm32OfficialPin> pins) => pins
+        .OrderBy(p => int.TryParse(p.Position.Trim(), out var n) ? n : int.MaxValue)
+        .ToList();
+
+    // The two- and four-edge drawings share the same body, pin-1 mark and caption.
+    // Only pad geometry and the corner radius are package-dependent.
+    private void DrawNumberedPackageBody(double bodyX, double bodyY, double bodyWidth, double bodyHeight,
+        int count, double cornerRadius)
     {
-        var ordered = pins
-            .Select(p => (Pin: p, Number: int.TryParse(p.Position.Trim(), out var n) ? n : int.MaxValue))
-            .OrderBy(x => x.Number)
-            .Select(x => x.Pin)
-            .ToList();
-
-        int count = ordered.Count;
-        int perSide = (int)Math.Ceiling(count / 4.0);
-        double bodySide = perSide * (PadSize + PadGap) + PadGap;
-        double labelBand = LabelWidth + PadSize + 12;
-        double totalWidth = bodySide + 2 * (BodyMargin + LabelWidth);
-        double totalHeight = bodySide + 2 * labelBand;
-
-        double bodyX = BodyMargin + LabelWidth;
-        double bodyY = labelBand;
-
         var body = new Border
         {
-            Width = bodySide,
-            Height = bodySide,
+            Width = bodyWidth,
+            Height = bodyHeight,
             Background = Ui.Ink,
             BorderBrush = Ui.Muted,
             BorderThickness = new Thickness(1.5),
-            CornerRadius = new CornerRadius(6)
+            CornerRadius = new CornerRadius(cornerRadius)
         };
         Canvas.SetLeft(body, bodyX);
         Canvas.SetTop(body, bodyY);
@@ -397,11 +388,28 @@ internal sealed class Stm32OfficialPackageView : UserControl
             FontSize = 12,
             FontWeight = FontWeight.SemiBold,
             TextAlignment = TextAlignment.Center,
-            Width = bodySide - 16
+            Width = bodyWidth - 16
         };
         Canvas.SetLeft(title, bodyX + 8);
-        Canvas.SetTop(title, bodyY + bodySide / 2 - 10);
+        Canvas.SetTop(title, bodyY + bodyHeight / 2 - 10);
         _canvas.Children.Add(title);
+    }
+
+    private void BuildPerimeter(List<Stm32OfficialPin> pins)
+    {
+        var ordered = OrderNumberedPins(pins);
+
+        int count = ordered.Count;
+        int perSide = (int)Math.Ceiling(count / 4.0);
+        double bodySide = perSide * (PadSize + PadGap) + PadGap;
+        double labelBand = LabelWidth + PadSize + 12;
+        double totalWidth = bodySide + 2 * (BodyMargin + LabelWidth);
+        double totalHeight = bodySide + 2 * labelBand;
+
+        double bodyX = BodyMargin + LabelWidth;
+        double bodyY = labelBand;
+
+        DrawNumberedPackageBody(bodyX, bodyY, bodySide, bodySide, count, 6);
 
         for (int i = 0; i < count; i++)
         {
@@ -452,11 +460,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
 
     private void BuildTwoSide(List<Stm32OfficialPin> pins)
     {
-        var ordered = pins
-            .Select(p => (Pin: p, Number: int.TryParse(p.Position.Trim(), out var n) ? n : int.MaxValue))
-            .OrderBy(x => x.Number)
-            .Select(x => x.Pin)
-            .ToList();
+        var ordered = OrderNumberedPins(pins);
 
         int count = ordered.Count;
         // Only apply the conventional two-edge geometry to complete 1..N lead sets.
@@ -477,42 +481,7 @@ internal sealed class Stm32OfficialPackageView : UserControl
         double bodyX = BodyMargin + LabelWidth;
         double bodyY = BodyMargin;
 
-        var body = new Border
-        {
-            Width = bodyWidth,
-            Height = bodyHeight,
-            Background = Ui.Ink,
-            BorderBrush = Ui.Muted,
-            BorderThickness = new Thickness(1.5),
-            CornerRadius = new CornerRadius(4)
-        };
-        Canvas.SetLeft(body, bodyX);
-        Canvas.SetTop(body, bodyY);
-        _canvas.Children.Add(body);
-
-        var pin1 = new Border
-        {
-            Width = 8,
-            Height = 8,
-            Background = Ui.BrandYellow,
-            CornerRadius = new CornerRadius(4)
-        };
-        Canvas.SetLeft(pin1, bodyX + 8);
-        Canvas.SetTop(pin1, bodyY + 8);
-        _canvas.Children.Add(pin1);
-
-        var title = new TextBlock
-        {
-            Text = $"{_device.Entry.Package} · {count} 引脚",
-            Foreground = Brushes.White,
-            FontSize = 12,
-            FontWeight = FontWeight.SemiBold,
-            TextAlignment = TextAlignment.Center,
-            Width = bodyWidth - 16
-        };
-        Canvas.SetLeft(title, bodyX + 8);
-        Canvas.SetTop(title, bodyY + bodyHeight / 2 - 10);
-        _canvas.Children.Add(title);
+        DrawNumberedPackageBody(bodyX, bodyY, bodyWidth, bodyHeight, count, 4);
 
         for (int i = 0; i < count; i++)
         {

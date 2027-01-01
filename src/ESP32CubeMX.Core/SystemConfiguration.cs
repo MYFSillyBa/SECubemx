@@ -63,7 +63,7 @@ public static class SystemConfiguration
         }
         foreach(var item in project.RtosObjects)
         {
-            if(!Regex.IsMatch(item.Name,@"^[A-Za-z_][A-Za-z0-9_]{0,30}$")||!RtosKinds.Contains(item.Kind)||item.Length is <1 or >65535||item.ItemSize is <1 or >65535||item.InitialCount<0||item.InitialCount>item.Length)error($"FreeRTOS 对象参数不正确：{item.Name}。");
+            if(!ProjectNames.IsShortIdentifier(item.Name)||!RtosKinds.Contains(item.Kind)||item.Length is <1 or >65535||item.ItemSize is <1 or >65535||item.InitialCount<0||item.InitialCount>item.Length)error($"FreeRTOS 对象参数不正确：{item.Name}。");
             if(item.Kind=="BinarySemaphore"&&item.InitialCount>1)error($"二值信号量 {item.Name} 的初始值只能为 0 或 1。");
             if(item.Kind=="Timer"&&item.PeriodMs is <10 or >100000000)error($"软件定时器 {item.Name} 周期应为 10–100000000 ms。");
         }

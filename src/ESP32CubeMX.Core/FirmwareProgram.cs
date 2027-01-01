@@ -92,7 +92,7 @@ public static class FirmwareProgramRules
     public static readonly string[] Operations=["Set","Calc","Read","Write","If","Repeat"];
     public static readonly string[] Faults=["None","Nack","Timeout","Busy","Corrupt"];
     public static readonly string[] AssertKinds=["Variable","Device","DeadlineMisses","ResponseUs","Runs"];
-    public static bool Identifier(string name)=>name is not null&&Regex.IsMatch(name,@"^[A-Za-z_][A-Za-z0-9_]{0,30}$");
+    public static bool Identifier(string name)=>ProjectNames.IsShortIdentifier(name);
     public static bool Literal(string value,out int number)
     {
         if(int.TryParse(value,NumberStyles.Integer,CultureInfo.InvariantCulture,out number))return true;

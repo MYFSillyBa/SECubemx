@@ -13,7 +13,7 @@ public static class ConfigValidator
         var chip = ChipCatalog.Get(project.Target);
         if(!string.IsNullOrWhiteSpace(project.PackageId)&&!PackageCatalog.ForTarget(project.Target).Any(p=>p.Id==project.PackageId))Error("指定封装不属于当前芯片。");
         if(!PackageCatalog.ForProject(project).HasVerifiedPinout) Error("所选芯片尚缺经过核实的物理引脚功能资料。");
-        if (!Regex.IsMatch(project.Name, @"^[A-Za-z][A-Za-z0-9_\-]{0,63}$")) Error("工程名应以英文字母开头，只含字母、数字、_ 或 -。");
+        if (!ProjectNames.IsEspProjectName(project.Name)) Error("工程名应以英文字母开头，只含字母、数字、_ 或 -。");
         if (!ProjectFrameworks.IsKnown(project.Framework)) Error("开发框架必须是 ESP-IDF 或 PlatformIO。");
         else if (project.Framework == ProjectFrameworks.PlatformIO && !ProjectFrameworks.SupportsPlatformIO(project.Target))
             Error("PlatformIO 官方平台暂未提供当前芯片的开发板定义，请改用 ESP-IDF。");
@@ -205,7 +205,7 @@ public static class ConfigValidator
                 if(peripheral.Devices.Select(d=>d.Name).Distinct().Count()!=peripheral.Devices.Count)Error($"{peripheral.Instance} 设备名称重复。");
                 foreach(var device in peripheral.Devices)
                 {
-                    if(!Regex.IsMatch(device.Name,@"^[A-Za-z_][A-Za-z0-9_]{0,30}$")||device.SpeedHz<1000)Error($"{peripheral.Instance} 总线设备参数无效。");
+                    if(!ProjectNames.IsShortIdentifier(device.Name)||device.SpeedHz<1000)Error($"{peripheral.Instance} 总线设备参数无效。");
                     if(peripheral.Kind=="I2C" && (device.Address<(device.TenBitAddress?0:8)||device.Address>(device.TenBitAddress?1023:119)||device.SpeedHz>400000||device.TenBitAddress&&HardwareDatabase.Get(project.Target).Count("I2C_SUPPORT_10BIT_ADDR")==0))Error($"{device.Name} I2C 地址或速度无效。");
                     if(peripheral.Kind=="SPI" && (device.SpeedHz>40000000||device.Mode is <0 or >3||device.ChipSelect<1||device.ChipSelect>3||device.ChipSelect>=HardwareDatabase.Get(project.Target).Count("SPI_MAX_CS_NUM")||!Has("CS"+device.ChipSelect)))Error($"{device.Name} SPI 参数或片选信号无效。");
                 }
@@ -222,7 +222,7 @@ public static class ConfigValidator
         if(uhciControllers>0&&uartDmaCount>uhciControllers)Error("UART DMA 请求超过芯片可用 UHCI 控制器数量。");
         foreach (var task in project.Tasks)
         {
-            if (!Regex.IsMatch(task.Name, @"^[A-Za-z_][A-Za-z0-9_]{0,30}$") || task.Priority is < 0 or > 24 || task.StackSize < 1024 || task.Core < -1 || task.Core >= chip.CoreCount) Error($"FreeRTOS 任务参数无效: {task.Name}。");
+            if (!ProjectNames.IsShortIdentifier(task.Name) || task.Priority is < 0 or > 24 || task.StackSize < 1024 || task.Core < -1 || task.Core >= chip.CoreCount) Error($"FreeRTOS 任务参数无效: {task.Name}。");
         }
         if (project.Tasks.Select(t => t.Name).Distinct().Count() != project.Tasks.Count) Error("FreeRTOS 任务名称重复。");
         foreach (var item in project.Kconfig)

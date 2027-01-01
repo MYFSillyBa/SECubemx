@@ -110,13 +110,13 @@ internal sealed class UpdateDialog : Window
 
         if (!release.HasInstaller)
             panel.Children.Add(new TextBlock { Text = "该版本暂未提供可用安装包。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
-        var cancel = SecondaryButton("取消");
+        var cancel = Ui.SecondaryButton("取消");
         cancel.IsCancel = true;
         cancel.Click += (_, _) => Finish(new UpdateDialogResult(UpdateChoice.Cancel));
-        var later = SecondaryButton("稍后");
+        var later = Ui.SecondaryButton("稍后");
         AutomationProperties.SetAutomationId(later,"UpdateDeferBeforeDownload");
         later.Click += (_, _) => Finish(new UpdateDialogResult(UpdateChoice.Cancel));
-        var now = PrimaryButton("下载并校验");
+        var now = Ui.PrimaryButton("下载并校验");
         AutomationProperties.SetAutomationId(now,"UpdateDownload");
         now.IsEnabled = release.HasInstaller;
         now.Click += (_, _) => StartDownload();
@@ -146,7 +146,7 @@ internal sealed class UpdateDialog : Window
         panel.Children.Add(progressHint);
         errorText = new TextBlock { Text = "", FontSize = 12, Foreground = Brush.Parse("#B4402F"), TextWrapping = TextWrapping.Wrap, IsVisible = false };
         panel.Children.Add(errorText);
-        progressButton = SecondaryButton(recovering?"取消":"取消下载");
+        progressButton = Ui.SecondaryButton(recovering?"取消":"取消下载");
         progressButton.Click += (_, _) => OnProgressButtonClick();
         return UpdateWindowLayout.Compose(panel,UpdateWindowLayout.Actions(progressButton));
     }
@@ -222,15 +222,15 @@ internal sealed class UpdateDialog : Window
         var safety=new TextBlock{Text=eligible?"重启前将确认保存工程，随后由 Windows 安装程序处理；系统可能显示安装确认。":"无法继续安装。请获取新的有效安装包。",
             TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12};
         AutomationProperties.SetAutomationId(safety,"UpdateSystemInstallNote");
-        var cancel=SecondaryButton("取消");cancel.IsCancel=true;
+        var cancel=Ui.SecondaryButton("取消");cancel.IsCancel=true;
         cancel.Click+=(_,_)=>Finish(new UpdateDialogResult(UpdateChoice.Cancel,null,null,downloadStarted));
 
-        var later=SecondaryButton("稍后");
+        var later=Ui.SecondaryButton("稍后");
         AutomationProperties.SetAutomationId(later,"UpdateDeferPrepared");
         later.IsEnabled=eligible;
         later.Click+=(_,_)=>{if(eligible)Finish(new UpdateDialogResult(UpdateChoice.InstallLater,path,null,downloadStarted));};
 
-        var install=PrimaryButton("重启并更新");
+        var install=Ui.PrimaryButton("重启并更新");
         AutomationProperties.SetAutomationId(install,"UpdateRestart");
         install.IsEnabled=eligible;
         install.Click+=(_,_)=>{
@@ -326,16 +326,5 @@ internal sealed class UpdateDialog : Window
             target.Children.Add(new TextBlock { Text = "该版本暂无详细说明。", FontSize = 13, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
     }
 
-    private static Button SecondaryButton(string label) => new()
-    {
-        Content = label, Background = Panel, BorderBrush = Edge, BorderThickness = new Thickness(1),
-        Foreground = Ink, Padding = new Thickness(14, 7), CornerRadius = new CornerRadius(8), FontSize = 12.5
-    };
 
-    private static Button PrimaryButton(string label) => new()
-    {
-        Content = label, Background = Accent, BorderThickness = new Thickness(0),
-        Foreground = Brushes.White, Padding = new Thickness(16, 7), CornerRadius = new CornerRadius(8),
-        FontSize = 12.5, FontWeight = FontWeight.SemiBold
-    };
 }
