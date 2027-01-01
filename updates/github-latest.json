@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "tag": "v1.6.4",
-  "size": 44006101,
-  "sha256": "7ccfaa749dd44f2cc8e1cc4792cbf74fc71f8d9ddd5309377919c9471579063c",
-  "notes": "SECubemx 1.6.4：统一 STM32/ESP 工程确认、消息与更新按钮样式；统一芯片封装绘制公共逻辑，修复 ESP 工程及 BSP 名称校验和命名冲突。下载校验与重启确认保留。源码：a6d75ae2579455ae3d4302044d6e89e4eeba79e2",
+  "tag": "v1.6.5",
+  "size": 44005846,
+  "sha256": "8f53a87b574f859e1cc98962e5abe7c8bb219162644dbf10bb4d7d9b711082a0",
+  "notes": "SECubemx 1.6.5：统一 ESP-IDF 版本/路径识别、工程打开保存路由及应用数据位置；内部安全拼音命名，保留旧工程与公开接口。真实 ESP 和 HAL2 编译验证通过；下载校验及重启确认保留。源码：3eb05cd0024677278fd5e5434aacbc77cd0566b1",
   "force_update": false
 }
