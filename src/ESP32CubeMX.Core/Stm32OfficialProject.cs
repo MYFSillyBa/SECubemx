@@ -173,6 +173,18 @@ public static class Stm32OfficialProjectStore
 
         var project = Create(entry);
         project.InitialIoc = text;
+        // IOC project-management options carry workflow intent as well as device/pin
+        // settings. Do not reset the imported name, layout or toolchain to defaults.
+        if(values.TryGetValue("ProjectManager.ProjectName",out var name)&&!string.IsNullOrWhiteSpace(name))
+            project.Name=SanitizeName(name);
+        if(values.TryGetValue("ProjectManager.TargetToolchain",out var toolchain)&&!string.IsNullOrWhiteSpace(toolchain))
+            project.Toolchain=toolchain;
+        if(values.TryGetValue("ProjectManager.CompilerLinker",out var compiler)&&!string.IsNullOrWhiteSpace(compiler))
+            project.Compiler=compiler;
+        if(values.TryGetValue("ProjectManager.CoupleFile",out var split)&&bool.TryParse(split,out bool parsedSplit))
+            project.SplitPeripheralFiles=parsedSplit;
+        if(values.TryGetValue("ProjectManager.LibraryCopy",out var copy)&&!string.IsNullOrWhiteSpace(copy))
+            project.LibraryCopyMode=copy switch { "0"=>"copy all", "1"=>"copy only", "2"=>"copy as reference", _=>"IOC("+copy+")" };
         project.TrustZoneMode = Stm32OfficialTrustZone.ReadChoice(text);
         if (project.TrustZoneMode is null) project.ContextProjectName = Stm32OfficialTrustZone.ReadContext(text);
         // Imported IOC is only a starting point; it must be validated by STM32CubeMX before it is trusted.
@@ -181,6 +193,34 @@ public static class Stm32OfficialProjectStore
         return project;
     }
 
+    /// <summary>Applies editor project-management changes to the confirmed classic IOC
+    /// without changing imported raw security contexts or unrelated project-manager keys.
+    /// FirmwarePath is machine-local, not an instruction from an imported IOC.
+    /// </summary>
+    public static void ApplyProjectManagement(Stm32OfficialProject p,string name,string toolchain,string compiler,string firmwarePath,bool split,string copyMode)
+    {
+        if(p.ValidationSource!="Native"||string.IsNullOrWhiteSpace(p.VerifiedIoc)||p.VerifiedFingerprint!=Fingerprint(p))
+            throw new InvalidDataException("请在普通已校验工程中修改工程管理参数；只读配置不能改写。");
+        var values=new Dictionary<string,string>(Stm32IocDocument.Parse(p.VerifiedIoc),StringComparer.Ordinal);
+        void set(string key,string old,string value)
+        {
+            // Preserve unrecognized original keys and untouched imported values.
+            if(!values.ContainsKey(key)||old!=value)values[key]=value;
+        }
+        string cleanName=SanitizeName(name);
+        set("ProjectManager.ProjectName",p.Name,cleanName);
+        set("ProjectManager.ProjectFileName",p.Name+".ioc",cleanName+".ioc");
+        set("ProjectManager.TargetToolchain",p.Toolchain,toolchain);
+        set("ProjectManager.CompilerLinker",p.Compiler,compiler);
+        set("ProjectManager.CoupleFile",p.SplitPeripheralFiles?"true":"false",split?"true":"false");
+        string? copy=copyMode switch { "copy all"=>"0", "copy only"=>"1", "copy as reference"=>"2", _=>null };
+        if(copy is not null&&(!values.ContainsKey("ProjectManager.LibraryCopy")||p.LibraryCopyMode!=copyMode))
+            values["ProjectManager.LibraryCopy"]=copy;
+        p.Name=cleanName;p.Toolchain=toolchain;p.Compiler=compiler;p.FirmwarePath=firmwarePath;
+        p.SplitPeripheralFiles=split;p.LibraryCopyMode=copyMode;
+        p.InitialIoc=Stm32NativeEngine.Serialize(values);
+        // Fingerprint changes after this edit; the native engine must confirm it.
+    }
     public static bool IsOfficialProject(string filename)
     {
         if (string.IsNullOrWhiteSpace(filename) || !File.Exists(filename)) return false;

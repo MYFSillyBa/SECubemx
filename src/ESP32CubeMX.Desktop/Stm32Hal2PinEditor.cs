@@ -42,7 +42,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
                 statusNote.Text="已按 "+code+" 打开引脚配置。单击芯片焊盘选择 GPIO 或复用功能。";
                 UpdateToolbar();refreshPins?.Invoke();
             }
-            catch(Exception ex){statusNote.Text="该订货号或上下文暂不可配置："+ex.Message;}
+            catch(Exception ex){statusNote.Text="该型号或当前配置条件暂不支持引脚配置："+ex.Message;}
         };
         undoEdit.Click+=(_,_)=>Change(()=>config!.Undo(),"已撤销上一步。");
         saveEdit.Click+=async(_,_)=>await SaveAsync();saveAs.Click+=async(_,_)=>await SaveAsync(true);
@@ -52,7 +52,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
         };
         if(opened!=null){orderCodes.SelectedItem=opened.OrderCode;code=opened.OrderCode;statusNote.Text="已读取工程："+projectPath;}
         var bar=new WrapPanel();
-        foreach(var c in new Control[]{Text("订货号"),orderCodes,startEdit,undoEdit,saveEdit,saveAs,generate})
+        foreach(var c in new Control[]{Text("完整型号"),orderCodes,startEdit,undoEdit,saveEdit,saveAs,generate})
         {c.Margin=new Thickness(0,0,8,3);bar.Children.Add(c);}
         return bar;
     }
@@ -65,7 +65,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
         saveEdit.IsEnabled=saveAs.IsEnabled=config!=null&&!saving;
         var supported=config is not null&&Stm32Hal2ProjectGenerator.IsSupported(entry.Ppn,config.OrderCode,config.Context);
         generate.IsEnabled=supported&&!saving&&config!.Routes.Count>0&&config.Routes.All(r=>r.Signal=="GPIO"&&config.GetGpio(r.Position)!=null);
-        ToolTip.SetTip(generate,!supported?"当前具体订货号或上下文尚未验证工程生成。":!generate.IsEnabled?"请先分配至少一个 GPIO 并填写每个引脚的电气属性；已分配的 AF 暂不能生成。":"从当前引脚配置直接生成含设备支持文件的 CMake 工程。");
+        ToolTip.SetTip(generate,!supported?"当前型号或配置条件尚未验证工程生成。":!generate.IsEnabled?"请先分配至少一个 GPIO 并填写每个引脚的电气属性；已分配的 AF 暂不能生成。":"从当前引脚配置直接生成含设备支持文件的 CMake 工程。");
         Title=WindowTitle;
     }
 
@@ -141,7 +141,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
         +(r.Alternate is {} af?" · AF"+af:"");
     private void RenderPinEditor(StackPanel panel,string position)
     {
-        if(config is null){panel.Children.Add(Text("浏览模式。要配置此引脚，请选择精确订货号并点击“配置引脚”。"));return;}
+        if(config is null){panel.Children.Add(Text("浏览模式。要配置此引脚，请选择完整型号并点击“配置引脚”。"));return;}
         var current=config.Routes.FirstOrDefault(r=>r.Position==position);
         panel.Children.Add(Id(Text(current is null?"当前：未分配":"当前："+RouteText(current),true),"Hal2CurrentRoute"));
         IReadOnlyList<Stm32Hal2Route> candidates;

@@ -410,7 +410,8 @@ public static partial class Stm32NativeProjectGenerator
                 int m=number(2,63,"PLLM"),n=number(50,432,"PLLN"),p=divide(field("PLLP"),0,2,4,6,8),q=number(2,15,"PLLQ");
                 if(p==0)throw Bad("Missing F4 PLLP.");
                 double vi=input/m,vco=vi*n;
-                if(vi<1_000_000||vi>2_000_000||vco<192_000_000||vco>432_000_000)throw Bad("F407 PLL input/VCO range not supported.");
+                if(vi<950_000||vi>2_100_000||vco<Stm32Clock.MinVcoMHz*1e6||vco>Stm32Clock.MaxVcoMHz*1e6||vco/p<Stm32Clock.MinPllOutMHz*1e6||vco/q>75e6)
+                    throw Bad("F407 PLL input, VCO, PLLP or PLLQ output is outside the device limits.");
                 sb.AppendLine($"  osc.PLL.PLLM = {m};\n  osc.PLL.PLLN = {n};\n  osc.PLL.PLLP = RCC_PLLP_DIV{p};\n  osc.PLL.PLLQ = {q};");
                 sys=vco/p;pllQHz=vco/q;
             }

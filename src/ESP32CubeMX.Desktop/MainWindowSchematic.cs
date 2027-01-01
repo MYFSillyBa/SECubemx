@@ -24,6 +24,7 @@ public sealed partial class MainWindow
             await ConfirmAsync("未关联嘉立创EDA", "当前工程不是通过“从嘉立创EDA导入”创建的，因此没有可更新的来源。\n请先在欢迎页用“从嘉立创EDA导入”新建工程。");
             return;
         }
+        if(!ClockDraftAllowsReplacement("同步原理图"))return;
         SchematicSyncState state = project.SchematicSync;
         SchematicSnapshot? snapshot = await ReceiveSchematicSnapshotAsync();
         if (snapshot is null) return;
@@ -50,6 +51,7 @@ public sealed partial class MainWindow
         string expected=SerializeProject();
         var dialog = new SchematicImportWindow(snapshot,recognition,plan,project,project.SdkPath);
         if (await dialog.ShowDialog<bool>(this) != true) return;
+        if(!ClockDraftAllowsReplacement("同步原理图"))return;
         if(SerializeProject()!=expected){await ConfirmAsync("工程已修改","收到原理图后，当前工程又发生了修改，请重新同步。");return;}
         ProjectConfig next = SchematicSyncPlanner.ApplyUpdate(project,dialog.FinalPlan??plan,dialog.SelectedChangeIds);
         HashSet<string> previousErrors = ConfigValidator.Validate(project).Where(d => d.Severity == "错误").Select(d => d.Message).ToHashSet();

@@ -81,7 +81,13 @@ public static partial class Stm32NativeClock
             if(Edits.TryGetValue(k,out var e)||SystemFields.TryGetValue(k,out e))return e;
             var raw=Stm32ClockReadback.Raw(Original,k);
             if(Listed.Count>0&&!Listed.Contains(k)&&Original.TryGetValue("RCC."+k+".Ext",out var ext))raw=ext;
-            if(CI.Equals(k,"PLLSourceVirtual"))raw=Edits.GetValueOrDefault("PLLSource")??Stm32ClockReadback.Raw(Original,"PLLSource")??raw;
+            if(CI.Equals(k,"PLLSourceVirtual")){
+                // A listed selector is a clock input, while an unlisted HAL .Ext is only
+                // a placeholder. Real HAL edits and explicitly active real fields still win.
+                if(Edits.TryGetValue("PLLSource",out var edited))return edited;
+                bool Active(string name)=>Original.TryGetValue("RCC."+name,out var value)&&!string.IsNullOrWhiteSpace(value)&&(Listed.Count==0||Listed.Contains(name));
+                if(Active("PLLSource")||!Active(k))raw=Stm32ClockReadback.Raw(Original,"PLLSource")??raw;
+            }
             return raw;
         }
         public bool? Flag(string k)

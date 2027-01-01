@@ -128,8 +128,7 @@ public sealed partial class MainWindow
             var current=project;string model=part.Text??"";
             var reference=await Task.Run(()=>DatasheetLibrary.Import(path,model));
             if(!ReferenceEquals(current,project))return;
-            current.Datasheets.RemoveAll(d=>d.Sha256==reference.Sha256);
-            current.Datasheets.Add(reference);EngineeringChanged();
+            DatasheetLibrary.Attach(current,reference);EngineeringChanged();
         })));
         var documents=project.Datasheets.ToArray();
         var list=new ComboBox{ItemsSource=documents.Select(d=>$"{d.Part} · {d.DocumentName} · {d.PageCount} 页"+(d.OcrPages.Count>0?$" · OCR {d.OcrPages.Count} 页":"")).ToArray(),SelectedIndex=documents.Length>0?0:-1,MinWidth=300};
@@ -168,7 +167,7 @@ public sealed partial class MainWindow
         {
             var inferred=BoardSupport.Infer(project);project.BoardDevices.RemoveAll(d=>d.AutoDiscovered);
             project.BoardDevices.AddRange(inferred.Where(d=>project.BoardDevices.All(x=>x.Name!=d.Name)));EngineeringChanged();return Task.CompletedTask;
-        }),Button("添加板级设备",()=>{project.BoardDevices.Add(new(){Name="device"+project.BoardDevices.Count});EngineeringChanged();return Task.CompletedTask;})));
+        }),Button("添加板级设备",()=>{project.BoardDevices.Add(new(){Name=ProjectNames.FirstUnused("device",project.BoardDevices.Select(d=>d.Name))});EngineeringChanged();return Task.CompletedTask;})));
         foreach(var device in project.BoardDevices.ToArray())
         {
             var name=EngineeringField(device.Name);var kind=Choice(BoardSupport.DeviceKinds,device.Kind);var model=EngineeringField(device.Model);var reference=EngineeringField(device.Reference,80);
@@ -184,7 +183,7 @@ public sealed partial class MainWindow
                 }),QuietButton("删除",()=>{project.BoardDevices.Remove(device);EngineeringChanged();return Task.CompletedTask;}))}}));
         }
         Section("业务动作","生成定期执行的业务入口，包括 LED 闪烁、按键控制、ADC、模拟开关扫描、I²C 寄存器读取和串口回显。");
-        Add(Button("添加业务动作",()=>{project.ApplicationActions.Add(new(){Name="action"+project.ApplicationActions.Count});EngineeringChanged();return Task.CompletedTask;}));
+        Add(Button("添加业务动作",()=>{project.ApplicationActions.Add(new(){Name=ProjectNames.FirstUnused("action",project.ApplicationActions.Select(a=>a.Name))});EngineeringChanged();return Task.CompletedTask;}));
         foreach(var action in project.ApplicationActions.ToArray())
         {
             var name=EngineeringField(action.Name);var kind=Choice(BoardSupport.ActionKinds,action.Kind);var devices=project.BoardDevices.Select(d=>d.Name).Prepend("").ToArray();

@@ -129,7 +129,7 @@ public sealed partial class MainWindow
             {
                 var name=program.Variables.Keys.FirstOrDefault();
                 if(name is null)throw new InvalidOperationException("请先声明可断言的变量。");
-                program.Scenarios.Add(new(){Name="case"+program.Scenarios.Count,DurationMs=200,Assertions=[new(){AtMs=200,Name=name,Expected=program.Variables[name]}]});EngineeringChanged();return Task.CompletedTask;
+                program.Scenarios.Add(new(){Name=ProjectNames.FirstUnused("case",program.Scenarios.Select(s=>s.Name)),DurationMs=200,Assertions=[new(){AtMs=200,Name=name,Expected=program.Variables[name]}]});EngineeringChanged();return Task.CompletedTask;
             })));
         foreach(var scenario in program.Scenarios)
             Add(Card(Sub($"{scenario.Name} · {scenario.DurationMs} ms · {scenario.Stimuli.Count} 个输入 / 故障事件 · {scenario.Assertions.Count} 项断言")));

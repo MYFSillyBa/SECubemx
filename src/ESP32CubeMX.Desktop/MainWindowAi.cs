@@ -52,13 +52,14 @@ public sealed partial class MainWindow
         if(result.ChangedProject is not { } changed)return result;
         if(call.Name=="create_project")
         {
-            if(hasProject&&dirty&&!await ConfirmAsync("AI 新建工程","当前工程修改尚未保存。是否继续创建新工程？"))
+            if(hasProject&&(dirty||clockDraft.Count>0)&&!await ConfirmAsync("AI 新建工程","当前工程修改尚未保存。是否继续创建新工程？"))
                 return new(false,"用户取消了创建新工程。");
             token.ThrowIfCancellationRequested();
             StartProjectConfig(changed);
         }
         else
         {
+            if(!ClockDraftAllowsReplacement("应用助手配置"))return new(false,"时钟树有未应用的手动修改，已保留输入和原工程。");
             project=changed;
             MarkChanged();
             RefreshAll();
@@ -142,11 +143,11 @@ public sealed partial class MainWindow
                 return path is not null?new(true,"物理引脚清单已导出。",new{path}):new(false,"已取消导出引脚清单。");
             case "undo":
                 if(undoHistory.Count==0)return new(false,"没有可撤销的操作。");
-                RestoreHistory(undoHistory,redoHistory);
+                if(!RestoreHistory(undoHistory,redoHistory))return new(false,"尚有未应用的时钟输入，未执行操作。");
                 return new(true,"已撤销上一次配置。",AiProjectTools.Describe(project));
             case "redo":
                 if(redoHistory.Count==0)return new(false,"没有可重做的操作。");
-                RestoreHistory(redoHistory,undoHistory);
+                if(!RestoreHistory(redoHistory,undoHistory))return new(false,"尚有未应用的时钟输入，未执行操作。");
                 return new(true,"已重做配置。",AiProjectTools.Describe(project));
             case "navigate":
                 return NavigateAiPage(args["page"]?.GetValue<string>())?new(true,"已切换到指定页面。"):new(false,"未知工作台页面。");

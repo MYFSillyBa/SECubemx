@@ -121,8 +121,12 @@ internal static class AdvancedPeripheralGenerator
                 add($"ESP_ERROR_CHECK(rmt_enable({handle}));");
                 break;
             case "MCPWM":
-                int ticks=1000000/N("FrequencyHz",1000);
-                add($"mcpwm_timer_config_t {id}_cfg = {{ .group_id = {index}, .clk_src = {Clock("MCPWM_TIMER_CLK_SRC_DEFAULT")}, .resolution_hz = 1000000, .period_ticks = {ticks}, .count_mode = MCPWM_TIMER_COUNT_MODE_UP }};");
+                int resolution=N("ResolutionHz",1000000);
+                int ticks=resolution/N("FrequencyHz",1000);
+                // Persisted DeadTimeTicks has historically been entered in microseconds.
+                // Round a requested delay upwards to a hardware tick; never shorten it.
+                long deadTicks=((long)N("DeadTimeTicks",1)*resolution+999999L)/1000000L;
+                add($"mcpwm_timer_config_t {id}_cfg = {{ .group_id = {index}, .clk_src = {Clock("MCPWM_TIMER_CLK_SRC_DEFAULT")}, .resolution_hz = {resolution}, .period_ticks = {ticks}, .count_mode = MCPWM_TIMER_COUNT_MODE_UP }};");
                 add($"ESP_ERROR_CHECK(mcpwm_new_timer(&{id}_cfg, &{handle}));");
                 add($"mcpwm_oper_handle_t {id}_op; mcpwm_operator_config_t {id}_op_cfg = {{ .group_id = {index} }};");
                 add($"ESP_ERROR_CHECK(mcpwm_new_operator(&{id}_op_cfg, &{id}_op));");
@@ -138,9 +142,9 @@ internal static class AdvancedPeripheralGenerator
                 {
                     add($"mcpwm_gen_handle_t {id}_gen_b; mcpwm_generator_config_t {id}_gen_b_cfg = {{ .gen_gpio_num = {Pin("PWM_B")} }};");
                     add($"ESP_ERROR_CHECK(mcpwm_new_generator({id}_op, &{id}_gen_b_cfg, &{id}_gen_b));");
-                    add($"mcpwm_dead_time_config_t {id}_dead = {{ .posedge_delay_ticks = {N("DeadTimeTicks",1)} }};");
+                    add($"mcpwm_dead_time_config_t {id}_dead = {{ .posedge_delay_ticks = {deadTicks} }};");
                     add($"ESP_ERROR_CHECK(mcpwm_generator_set_dead_time({id}_gen, {id}_gen, &{id}_dead));");
-                    add($"{id}_dead.posedge_delay_ticks = 0; {id}_dead.negedge_delay_ticks = {N("DeadTimeTicks",1)}; {id}_dead.flags.invert_output = true;");
+                    add($"{id}_dead.posedge_delay_ticks = 0; {id}_dead.negedge_delay_ticks = {deadTicks}; {id}_dead.flags.invert_output = true;");
                     add($"ESP_ERROR_CHECK(mcpwm_generator_set_dead_time({id}_gen, {id}_gen_b, &{id}_dead));");
                 }
                 add($"ESP_ERROR_CHECK(mcpwm_timer_enable({handle}));");
@@ -159,7 +163,10 @@ internal static class AdvancedPeripheralGenerator
                 add($"{id}_chan.dma_desc_num = {N("DmaDescriptors",6)}; {id}_chan.dma_frame_num = {N("DmaFrames",240)};");
                 add($"ESP_ERROR_CHECK(i2s_new_channel(&{id}_chan, {(direction==1?"NULL":"&"+handle)}, {(direction==0?"NULL":"&"+handle+(direction==2?"_rx":""))}));");
                 add($"i2s_std_config_t {id}_cfg = {{ .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG({N("SampleRate",44100)}), .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_{N("Bits",16)}BIT, I2S_SLOT_MODE_STEREO), .gpio_cfg = {{ .mclk = {Pin("MCLK")}, .bclk = {Pin("BCLK")}, .ws = {Pin("WS")}, .dout = {(direction==1?-1:Pin("DOUT"))}, .din = {(direction==0?-1:Pin("DIN"))} }} }};");
+                if(N("MclkMultiple",0)>0 || N("MclkTargetHz",0)>0 || N("Bits",16)==24)
+                    add($"{id}_cfg.clk_cfg.mclk_multiple = I2S_MCLK_MULTIPLE_{EspClockEngineering.EffectiveMclkMultiple(p)};");
                 if(p.ClockSource.Length>0)add($"{id}_cfg.clk_cfg.clk_src = {Clock("I2S_CLK_SRC_DEFAULT")};");
+                if(p.ClockSource=="I2S_CLK_SRC_EXTERNAL")add($"{id}_cfg.clk_cfg.ext_clk_freq_hz = {N("ExternalClockHz",0)};");
                 add($"ESP_ERROR_CHECK(i2s_channel_init_std_mode({handle}, &{id}_cfg));");
                 add($"ESP_ERROR_CHECK(i2s_channel_enable({handle}));");
                 if(direction==2){add($"ESP_ERROR_CHECK(i2s_channel_init_std_mode({handle}_rx, &{id}_cfg));");add($"ESP_ERROR_CHECK(i2s_channel_enable({handle}_rx));");}
@@ -173,6 +180,7 @@ internal static class AdvancedPeripheralGenerator
             case "TWAI":
                 includes.Add("esp_twai.h");
                 add($"twai_onchip_node_config_t {id}_cfg = {{ .io_cfg = {{ .tx = {Pin("TX")}, .rx = {Pin("RX")}, .quanta_clk_out = -1, .bus_off_indicator = -1 }}, .bit_timing = {{ .bitrate = {N("BitRate",500)*1000} }}, .data_timing = {{ .bitrate = {N("DataRate",0)*1000} }}, .fail_retry_cnt = -1, .tx_queue_depth = 8, .flags.enable_listen_only = {N("ListenOnly",0)} }};");
+                if(p.ClockSource.Length>0)add($"{id}_cfg.clk_src = {Clock("TWAI_CLK_SRC_DEFAULT")};");
                 add($"ESP_ERROR_CHECK(twai_new_node_onchip(&{id}_cfg, &{handle}));");
                 add($"ESP_ERROR_CHECK(twai_node_enable({handle}));");
                 break;
@@ -309,7 +317,7 @@ internal static class AdvancedPeripheralGenerator
                 add($"ESP_ERROR_CHECK(esp_cam_new_dvp_ctlr(&{id}_cfg, &{handle}));");
                 break;
             case "MIPI_CSI":
-                add($"esp_cam_ctlr_csi_config_t {id}_cfg = {{ .ctlr_id = {index}, .clk_src = MIPI_CSI_PHY_CLK_SRC_DEFAULT, .h_res = {N("Width",640)}, .v_res = {N("Height",480)}, .lane_bit_rate_mbps = {N("LaneMbps",500)}, .data_lane_num = {N("Lanes",2)}, .input_data_color_type = CAM_CTLR_COLOR_RAW{N("InputBits",8)}, .output_data_color_type = CAM_CTLR_COLOR_RGB565, .queue_items = {N("QueueSize",1)} }};");
+                add($"esp_cam_ctlr_csi_config_t {id}_cfg = {{ .ctlr_id = {index}, .clk_src = {Clock("MIPI_CSI_PHY_CLK_SRC_DEFAULT")}, .h_res = {N("Width",640)}, .v_res = {N("Height",480)}, .lane_bit_rate_mbps = {N("LaneMbps",500)}, .data_lane_num = {N("Lanes",2)}, .input_data_color_type = CAM_CTLR_COLOR_RAW{N("InputBits",8)}, .output_data_color_type = CAM_CTLR_COLOR_RGB565, .queue_items = {N("QueueSize",1)} }};");
                 add($"ESP_ERROR_CHECK(esp_cam_new_csi_ctlr(&{id}_cfg, &{handle}));");
                 break;
             case "MIPI_DSI":
@@ -364,11 +372,13 @@ internal static class AdvancedPeripheralGenerator
                 add($"lp_core_uart_cfg_t {id}_cfg = LP_CORE_UART_DEFAULT_CONFIG();");
                 add($"{id}_cfg.uart_pin_cfg.tx_io_num = {Pin("TX")}; {id}_cfg.uart_pin_cfg.rx_io_num = {Pin("RX")}; {id}_cfg.uart_pin_cfg.rts_io_num = -1; {id}_cfg.uart_pin_cfg.cts_io_num = -1;");
                 add($"{id}_cfg.uart_proto_cfg.baud_rate = {N("BaudRate",115200)}; {id}_cfg.uart_proto_cfg.data_bits = UART_DATA_{N("DataBits",8)}_BITS; {id}_cfg.uart_proto_cfg.parity = {(N("Parity",0) switch{1=>"UART_PARITY_EVEN",2=>"UART_PARITY_ODD",_=>"UART_PARITY_DISABLE"})}; {id}_cfg.uart_proto_cfg.stop_bits = UART_STOP_BITS_{N("StopBits",1)};");
+                if(p.ClockSource.Length>0)add($"{id}_cfg.lp_uart_source_clk = {Clock("LP_UART_SCLK_DEFAULT")};");
                 add($"ESP_ERROR_CHECK(lp_core_uart_init(&{id}_cfg));");
                 break;
             case "LP_I2C":
                 add($"lp_core_i2c_cfg_t {id}_cfg = LP_CORE_I2C_DEFAULT_CONFIG();");
                 add($"{id}_cfg.i2c_pin_cfg.sda_io_num = {Pin("SDA")}; {id}_cfg.i2c_pin_cfg.scl_io_num = {Pin("SCL")}; {id}_cfg.i2c_timing_cfg.clk_speed_hz = {N("SpeedHz",100000)};");
+                if(p.ClockSource.Length>0)add($"{id}_cfg.i2c_src_clk = {Clock("LP_I2C_SCLK_DEFAULT")};");
                 add($"ESP_ERROR_CHECK(lp_core_i2c_master_init(LP_I2C_NUM_0, &{id}_cfg));");
                 break;
         }

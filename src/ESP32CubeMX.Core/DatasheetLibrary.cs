@@ -10,11 +10,18 @@ namespace ESP32CubeMX.Core;
 
 public sealed record DatasheetPage(int Number,string Text,bool Ocr=false);
 public sealed record DatasheetExcerpt(string Part,string Document,int Page,string Text,int Score);
-public sealed record DatasheetCacheDocument(string Part,string Name,string Sha256,IReadOnlyList<DatasheetPage> Pages);
+public sealed record DatasheetAlias(string Part,string Name);
+public sealed record DatasheetCacheDocument(string Part,string Name,string Sha256,IReadOnlyList<DatasheetPage> Pages)
+{
+    public IReadOnlyList<DatasheetAlias> Aliases {get;init;}=[];
+}
 public sealed record DatasheetAnalysis(IReadOnlyList<DatasheetFact> Facts,IReadOnlyList<string> Rejected,AiTokenUsage Usage);
 
 public static class DatasheetLibrary
 {
+    private static readonly object CacheMergeGate=new();
+    private static IEnumerable<DatasheetAlias> AllAliases(DatasheetCacheDocument doc)=>
+        (doc.Aliases??[]).Prepend(new DatasheetAlias(doc.Part,doc.Name)).Where(a=>!string.IsNullOrWhiteSpace(a.Part)).DistinctBy(a=>a.Part,StringComparer.OrdinalIgnoreCase);
     private static string DefaultCache=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),ProductIdentity.DataDirectoryName,"datasheets");
     private static string CacheFile(string hash,string? cache=null)
     {
@@ -83,8 +90,33 @@ public static class DatasheetLibrary
         else throw new ArgumentException("支持 PDF、TXT、Markdown 和 CSV 手册。");
         if(pages.All(p=>string.IsNullOrWhiteSpace(p.Text)))throw new InvalidDataException("这份手册没有可提取的文本，内置 OCR 也未识别出可用的扫描图像。");
         var entry=new DatasheetCacheDocument(part.Trim(),file.Name,hash,pages);
-        ProjectStore.WriteAtomically(CacheFile(hash,cache),JsonSerializer.Serialize(entry,ProjectStore.Json));
+        // The cache is content-addressed: family manuals can belong to several parts without duplicating page text.
+        lock(CacheMergeGate)
+        {
+            var pathInCache=CacheFile(hash,cache);
+            DatasheetCacheDocument? old=null;
+            if(File.Exists(pathInCache))
+            {
+                try{old=JsonSerializer.Deserialize<DatasheetCacheDocument>(File.ReadAllText(pathInCache),ProjectStore.Json);}
+                catch(JsonException){/* A fresh import repairs an unreadable cache entry. */}
+            }
+            if(old?.Sha256.Equals(hash,StringComparison.OrdinalIgnoreCase)==true)
+                entry=entry with{Aliases=AllAliases(old).Where(a=>!a.Part.Equals(entry.Part,StringComparison.OrdinalIgnoreCase)).ToArray()};
+            ProjectStore.WriteAtomically(pathInCache,JsonSerializer.Serialize(entry,ProjectStore.Json));
+        }
         return new(){Part=entry.Part,DocumentName=entry.Name,Sha256=hash,PageCount=pages.Count,OcrPages=pages.Where(p=>p.Ocr).Select(p=>p.Number).ToList(),Facts=ExtractFacts(entry).Take(200).ToList()};
+    }
+
+    // Reimporting the exact document for the same part keeps the user's reviewed evidence.
+    public static void Attach(ProjectConfig project,DatasheetReference incoming)
+    {
+        int index=project.Datasheets.FindIndex(d=>string.Equals(d.Sha256,incoming.Sha256,StringComparison.OrdinalIgnoreCase)
+            &&string.Equals(d.Part,incoming.Part,StringComparison.OrdinalIgnoreCase));
+        if(index<0){project.Datasheets.Add(incoming);return;}
+        var old=project.Datasheets[index];
+        incoming.Facts=old.Facts.Concat(incoming.Facts).GroupBy(f=>(f.Kind,f.Name,f.Value,f.Page,f.Evidence))
+            .Select(g=>g.OrderByDescending(f=>f.Verified).First()).ToList();
+        project.Datasheets[index]=incoming;
     }
 
     public static DatasheetCacheDocument? Load(DatasheetReference reference,string? cache=null)
@@ -98,8 +130,9 @@ public static class DatasheetLibrary
     public static IReadOnlyList<DatasheetExcerpt> Search(DatasheetReference reference,string query,string? cache=null,int limit=15)
     {
         var doc=Load(reference,cache);if(doc is null)return [];
+        string displayName=string.IsNullOrWhiteSpace(reference.DocumentName)?doc.Name:reference.DocumentName;
         string[] words=Regex.Matches(query,@"[\p{L}\p{N}_+-]{2,}").Select(m=>m.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if(words.Length==0)return doc.Pages.Take(limit).Select(p=>new DatasheetExcerpt(reference.Part,doc.Name,p.Number,Trim(p.Text,900),0)).ToArray();
+        if(words.Length==0)return doc.Pages.Take(limit).Select(p=>new DatasheetExcerpt(reference.Part,displayName,p.Number,Trim(p.Text,900),0)).ToArray();
         var results=new List<DatasheetExcerpt>();
         foreach(var page in doc.Pages)
         {
@@ -109,7 +142,7 @@ public static class DatasheetLibrary
                 int score=words.Count(word=>lines[i].Contains(word,StringComparison.OrdinalIgnoreCase))*2;
                 if(score==0)continue;
                 string text=string.Join("\n",lines.Skip(Math.Max(0,i-1)).Take(4));
-                results.Add(new(reference.Part,doc.Name,page.Number,Trim(text,1100),score));
+                results.Add(new(reference.Part,displayName,page.Number,Trim(text,1100),score));
             }
         }
         return results.OrderByDescending(r=>r.Score).ThenBy(r=>r.Page).DistinctBy(r=>(r.Page,r.Text)).Take(limit).ToArray();
@@ -126,8 +159,13 @@ public static class DatasheetLibrary
             try
             {
                 var document=JsonSerializer.Deserialize<DatasheetCacheDocument>(File.ReadAllText(path),ProjectStore.Json);
-                if(document is null||!names.Any(n=>n==Normalize(document.Part)||n.StartsWith(Normalize(document.Part),StringComparison.Ordinal)&&Normalize(document.Part).Length>=5))continue;
-                result.AddRange(Search(new(){Part=document.Part,Sha256=document.Sha256},query,directory,4));
+                if(document is null)continue;
+                foreach(var alias in AllAliases(document))
+                {
+                    string partKey=Normalize(alias.Part);
+                    if(names.Any(n=>n==partKey||partKey.Length>=5&&n.StartsWith(partKey,StringComparison.Ordinal)))
+                        result.AddRange(Search(new(){Part=alias.Part,DocumentName=alias.Name,Sha256=document.Sha256},query,directory,4));
+                }
             }
             catch(IOException){}
             catch(JsonException){}

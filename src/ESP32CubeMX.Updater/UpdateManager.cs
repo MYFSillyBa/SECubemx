@@ -16,7 +16,7 @@ public sealed record UpdateCheckProgress(int Completed,string Source,bool Reacha
 
 public sealed class UpdateManager : IDisposable
 {
-    public const string GitHub = "https://github.com/MYFSillyBa/esp32cubemx";
+    public const string GitHub = "https://github.com/MYFSillyBa/SECubemx";
     public const string Gitee = "https://gitee.com/myfsillyb/esp32cubemx";
     public const string InstallerAsset = "ESP32CubeMX-Setup.exe";
     private const string ForceMarker = "<!-- esp32cubemx:force-update -->";
@@ -117,7 +117,7 @@ public sealed class UpdateManager : IDisposable
         try
         {
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(10));
-            using var response=await Get(new Uri("https://api.github.com/repos/MYFSillyBa/esp32cubemx/releases/latest"),HttpCompletionOption.ResponseContentRead,timeout.Token);
+            using var response=await Get(new Uri("https://api.github.com/repos/MYFSillyBa/SECubemx/releases/latest"),HttpCompletionOption.ResponseContentRead,timeout.Token);
             if(response.StatusCode==HttpStatusCode.NotFound)return(null,true);
             var release=await response.Content.ReadFromJsonAsync<GitHubRelease>(cancellationToken:timeout.Token);
             if(release is null||release.draft||release.prerelease)return(null,true);

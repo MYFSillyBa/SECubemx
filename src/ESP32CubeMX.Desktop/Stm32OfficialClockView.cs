@@ -27,6 +27,7 @@ internal sealed class Stm32OfficialClockView : UserControl
     private readonly IReadOnlyList<Stm32OfficialParameter> parameterDefinitions;
     private readonly bool confirmedSnapshot;
     private readonly IReadOnlyDictionary<string,decimal?>? nativeReadbacks;
+    private readonly IReadOnlyDictionary<string,decimal>? importedDerived;
     private bool Unresolved(Stm32OfficialClockNode n)=>nativeReadbacks!=null&&(!nativeReadbacks.TryGetValue(n.Id,out var v)||v==null);
     private readonly IReadOnlyDictionary<string,string> values;
     private readonly HashSet<string> rccModes;
@@ -48,11 +49,11 @@ internal sealed class Stm32OfficialClockView : UserControl
 
     public Stm32OfficialClockView(Stm32OfficialClockGraph graph, IEnumerable<Stm32OfficialParameter> parameters,
         IReadOnlyDictionary<string,string> values, Action<Stm32OfficialAction,string?> commit, Action<Stm32OfficialClockNode,string,double,string?> resolve, Action<string> status,
-        Vector offset, Action<Vector> offsetChanged, IEnumerable<string> modes, string model, bool readOnly=false,string? restoreFocusId=null,bool confirmedSnapshot=false,IReadOnlyDictionary<string,decimal?>? nativeReadbacks=null)
+        Vector offset, Action<Vector> offsetChanged, IEnumerable<string> modes, string model, bool readOnly=false,string? restoreFocusId=null,bool confirmedSnapshot=false,IReadOnlyDictionary<string,decimal?>? nativeReadbacks=null,IReadOnlyDictionary<string,decimal>? importedDerived=null)
     {
         this.graph = graph; this.values = values; this.commit = commit; this.resolve=resolve; this.status = status;
         rccModes=modes.ToHashSet(StringComparer.OrdinalIgnoreCase);this.model=model;
-        this.confirmedSnapshot=confirmedSnapshot;this.nativeReadbacks=nativeReadbacks;
+        this.confirmedSnapshot=confirmedSnapshot;this.nativeReadbacks=nativeReadbacks;this.importedDerived=importedDerived;
         parameterDefinitions=parameters.ToArray();
         this.parameters = parameterDefinitions.GroupBy(p=>p.Name,StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g=>g.Key,g=>g.FirstOrDefault(p=>p.Conditions.Count>0&&p.Conditions.All(ConfirmedCondition))??g.FirstOrDefault(p=>p.Conditions.Count==0)??g.First(),StringComparer.OrdinalIgnoreCase);
@@ -197,7 +198,23 @@ internal sealed class Stm32OfficialClockView : UserControl
             if(string.IsNullOrWhiteSpace(label.Text))continue;
             var labelInk=!IsAvailable(label.Enable)?Edge:label.Kind.Contains("constraint",StringComparison.OrdinalIgnoreCase)?SourceFill:Ink;
             string caption=label.Text.Replace("AHB bus, core, memory and DMA (MHz)","AHB bus, core,\nmemory and DMA (MHz)",StringComparison.Ordinal);
-            Caption(caption,label.X-188,label.Y-(FourPixelVariant?144:140),Math.Max(45,caption.Length*6.0+4),20,labelInk,
+            // The STM32H723 PLL captions and F407 PLLI2S captions are anchored too
+            // close to the bottom border when the vendor's pixel layout is rendered at
+            // 0.75 scale. Re-anchor only these confirmed labels at their own box, rather
+            // than shifting unrelated mux/arrow labels with a global offset.
+            string? ownerId=null;
+            if(model.StartsWith("STM32H723",StringComparison.OrdinalIgnoreCase)||model.StartsWith("STM32H733",StringComparison.OrdinalIgnoreCase))
+                if(System.Text.RegularExpressions.Regex.IsMatch(caption,@"^DIV[NPQR][123]$"))ownerId=caption;
+            if((FourPixelVariant||model.StartsWith("STM32F407",StringComparison.OrdinalIgnoreCase)||model.StartsWith("STM32F405",StringComparison.OrdinalIgnoreCase))&&label.Id is "PLLI2SNLabel" or "PLLI2SRLabel")ownerId=label.Id[..^5];
+            if(ownerId is not null&&graph.Nodes.FirstOrDefault(n=>n.Id.Equals(ownerId,StringComparison.OrdinalIgnoreCase)) is {} owner)
+            {
+                var rect=NodeRect(owner);
+                var title=new TextBlock{Text=caption,FontSize=9,FontFamily=new("Arial, Microsoft YaHei UI"),Foreground=labelInk,
+                    HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,IsHitTestVisible=false};
+                double labelWidth=Math.Max(rect.Width,caption.Length*5.4+4);
+                Place(new Border{Child=title,IsHitTestVisible=false},rect.Center.X-labelWidth/2,rect.Bottom+1,labelWidth,12);
+            }
+            else Caption(caption,label.X-188,label.Y-(FourPixelVariant?144:140),Math.Max(45,caption.Length*6.0+4),20,labelInk,
                 label.Kind.Contains("muxLabel",StringComparison.OrdinalIgnoreCase)||label.Kind.Contains("SpecialInfo",StringComparison.OrdinalIgnoreCase));
         }
         foreach(var button in graph.Buttons??[])
@@ -302,12 +319,21 @@ internal sealed class Stm32OfficialClockView : UserControl
             locked=true;lockReason="本地尚未独立算出此节点，当前只读。"+(raw==null?"":" 导入文件保存值："+raw+"（未重新计算）");
             displayed="—";available=false;
         }
+        // Missing exported fields from a verified topology can be shown as explicitly
+        // local readbacks. Do not insert them into values or turn a local readback
+        // into an editable vendor field.
+        bool derivedLocally=false;
+        if(raw is null&&!unresolved&&importedDerived?.TryGetValue(node.Id,out var computed)==true)
+        {
+            derivedLocally=true;displayed=Format((double)computed/Scale(p));
+            locked=true;lockReason="本地推导（非所导入 IOC 的原始字段）；只读显示，不写入原文件。";
+        }
         bool editable=!locked&&!Stm32ClockReadback.HasUnverifiedCompositeWrite(node,name)&&available&&p is not null&&kind!="fixedsource"&&kind!="output"&&!(Number(p.Minimum,out var mn)&&Number(p.Maximum,out var mx)&&mn==mx);
         bool numeric=p is not null && (p.Type.Contains("int",StringComparison.OrdinalIgnoreCase)||p.Type.Equals("float",StringComparison.OrdinalIgnoreCase)||
             p.Type.Equals("double",StringComparison.OrdinalIgnoreCase)||Number(raw,out _));
         var tooltip=node.Id+(p is null?"":" · "+p.Label)+"\nRCC."+name+
             (p is not null&&!string.IsNullOrWhiteSpace(p.Unit)?" ("+p.Unit+")":"")+
-            (editable?"\n点击修改并按回车；在可调输出框中输入目标频率会逆向匹配时钟源和分频。Esc 取消。":"\n固定值或派生结果。")+(raw is null?"\n未读取到此值，不显示推测频率。":Raw(name) is null?"\n官方参数默认值（不是当前派生快照）。":"\n当前工程保存的时钟值。");
+            (editable?"\n点击修改并按回车；在可调输出框中输入目标频率会逆向匹配时钟源和分频。Esc 取消。":"\n固定值或派生结果。")+(derivedLocally?"\n根据当前 IOC 的已确认上游参数计算。":raw is null?"\n未读取到此值，不显示推测频率。":Raw(name) is null?"\n官方参数默认值（不是当前派生快照）。":"\n当前工程保存的时钟值。");
         if(locked)tooltip+="\n"+lockReason;
         var reference=node.Parameter.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
             .FirstOrDefault(r=>r.StartsWith(name+"/",StringComparison.OrdinalIgnoreCase));
@@ -347,7 +373,7 @@ internal sealed class Stm32OfficialClockView : UserControl
         {
             var box=new TextBox { Text=displayed, IsReadOnly=!editable||!numeric, MinWidth=0,MinHeight=0,
                 Padding=new Thickness(1,0), CornerRadius=new CornerRadius(0),BorderThickness=new Thickness(1),
-                BorderBrush=Edge, FontSize=14, Foreground=Ink, FontFamily=new("Arial, Microsoft YaHei UI"),
+                BorderBrush=Edge, FontSize=14, Foreground=derivedLocally?Ui.Accent:Ink, FontFamily=new("Arial, Microsoft YaHei UI"),
                 VerticalContentAlignment=VerticalAlignment.Center, HorizontalContentAlignment=HorizontalAlignment.Center,
                 TextAlignment=TextAlignment.Center, Background=!available?Brush.Parse("#E3E4E5"):kind.Contains("source",StringComparison.OrdinalIgnoreCase)?SourceFill:Brushes.White };
             if(!box.IsReadOnly&&p is not null)
@@ -413,6 +439,7 @@ internal sealed class Stm32OfficialClockView : UserControl
             },Avalonia.Interactivity.RoutingStrategies.Tunnel,handledEventsToo:true);
             AutomationProperties.SetHelpText(field,hint);
         }
+        if(derivedLocally)AutomationProperties.SetHelpText(field,lockReason);
         field.Tag=node.Id; AutomationProperties.SetAutomationId(field,Id(node));
         AutomationProperties.SetName(field,"STM32CubeMX 时钟节点 "+node.Id);ToolTip.SetTip(field,tooltip+(available?"":"\n启用此分支所需的 RCC 条件："+node.Enable));
         return field;

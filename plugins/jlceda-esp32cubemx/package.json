@@ -5,7 +5,7 @@
 	"description": "EasyEDA Pro extension that exports the current ESP32 schematic to ESP32CubeMX.",
 	"author": "MYFSillyBa",
 	"license": "Apache-2.0",
-	"homepage": "https://github.com/MYFSillyBa/esp32cubemx",
+	"homepage": "https://github.com/MYFSillyBa/SECubemx",
 	"bin": {
 		"create-easyeda-api-sdk": "./build/create.js"
 	},

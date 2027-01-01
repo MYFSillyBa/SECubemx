@@ -5,7 +5,7 @@ using System.Text;
 namespace ESP32CubeMX.Core;
 
 public sealed record TaskTimingResult(string Name,int Core,long PeriodUs,long DeadlineUs,long ExecutionUs,long? ResponseUs,double Utilization,string State,string Detail);
-public sealed record TraceMeasurement(string Task,long Count,long MaxExecutionUs,long MaxResponseUs,long MaxJitterUs,long DeadlineMisses,int StackWatermark);
+public sealed record TraceMeasurement(string Task,long Count,long MaxExecutionUs,long MaxResponseUs,long MaxJitterUs,long DeadlineMisses,long StackWatermark);
 public sealed record TraceFileResult(string Sha256,IReadOnlyList<TraceMeasurement> Tasks);
 
 public static class RtosTiming
@@ -77,13 +77,21 @@ public static class RtosTiming
         string? header=reader.ReadLine();
         if(header?.Trim()!="Task,Count,MaxExecutionUs,MaxResponseUs,MaxJitterUs,DeadlineMisses,StackWatermark")
             throw new InvalidDataException("时序 CSV 列应为 Task,Count,MaxExecutionUs,MaxResponseUs,MaxJitterUs,DeadlineMisses,StackWatermark。");
+        int lineNumber=1;
         while(reader.ReadLine() is string line)
         {
-            string[] fields=line.Split(',');
-            if(fields.Length!=7||fields[0].Length==0||fields.Skip(1).Any(v=>!long.TryParse(v,NumberStyles.Integer,CultureInfo.InvariantCulture,out long n)||n<0))
-                throw new InvalidDataException("时序 CSV 数据格式无效。");
-            rows.Add(new(fields[0],long.Parse(fields[1]),long.Parse(fields[2]),long.Parse(fields[3]),long.Parse(fields[4]),long.Parse(fields[5]),int.Parse(fields[6])));
+            lineNumber++;
+            if(string.IsNullOrWhiteSpace(line))continue;
+            string[] fields=line.Split(',',StringSplitOptions.TrimEntries);
+            long[] counts=new long[5];
+            bool valid=fields.Length==7&&fields[0].Length>0;
+            for(int i=0;valid&&i<counts.Length;i++)
+                valid=long.TryParse(fields[i+1],NumberStyles.Integer,CultureInfo.InvariantCulture,out counts[i])&&counts[i]>=0;
+            if(!valid||!uint.TryParse(fields[6],NumberStyles.Integer,CultureInfo.InvariantCulture,out uint watermark))
+                throw new InvalidDataException($"时序 CSV 第 {lineNumber} 行无效：需要任务名、五个非负计数和一个 32 位无符号栈水位。");
+            rows.Add(new(fields[0],counts[0],counts[1],counts[2],counts[3],counts[4],watermark));
         }
+        if(rows.Count==0)throw new InvalidDataException("时序 CSV 没有采样记录。");
         return new(hash,rows);
     }
 
@@ -134,7 +142,7 @@ public static class RtosTiming
                 if (response > m->max_response_us) m->max_response_us = response;
                 if (jitter > m->max_jitter_us) m->max_jitter_us = jitter;
                 if (response > deadlines[index]) m->deadline_misses++;
-                if (m->stack_watermark == 0 || stack_watermark < m->stack_watermark) m->stack_watermark = stack_watermark;
+                if (m->count == 1 || stack_watermark < m->stack_watermark) m->stack_watermark = stack_watermark;
                 taskEXIT_CRITICAL(&metrics_lock);
             }
             """);
@@ -147,12 +155,19 @@ public static class RtosTiming
         {
             TickType_t last = xTaskGetTickCount();
             const TickType_t period = (TickType_t)((UINT64_C({{task.PeriodMs}}) * configTICK_RATE_HZ + 999) / 1000);
+            /* Match the tick-rounded vTaskDelayUntil schedule; carry fractional microseconds at rates such as 333 Hz. */
+            const uint64_t period_numerator = (uint64_t)period * UINT64_C(1000000);
+            const int64_t period_us = (int64_t)(period_numerator / configTICK_RATE_HZ);
+            const uint32_t period_fraction = (uint32_t)(period_numerator % configTICK_RATE_HZ);
+            uint32_t fraction = 0;
             int64_t release = esp_timer_get_time();
             for (;;) {
                 int64_t start = esp_timer_get_time();
                 mx_task_{{task.Name}}_step(arg);
                 esp32mx_timing_record({{index}}, release, start, esp_timer_get_time(), uxTaskGetStackHighWaterMark(NULL));
-                release += INT64_C({{(long)task.PeriodMs*1000}});
+                release += period_us;
+                fraction += period_fraction;
+                if (fraction >= configTICK_RATE_HZ) { ++release; fraction -= configTICK_RATE_HZ; }
                 vTaskDelayUntil(&last, period);
             }
         }

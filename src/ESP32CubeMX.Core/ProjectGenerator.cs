@@ -615,11 +615,14 @@ public static class ProjectGenerator
                 case "GPTimer":
                     includes.Add("driver/gptimer.h");
                     int resolution = Param(p,"ResolutionHz",1000000);
-                    long ticks = Math.Max(1, resolution * (long)Param(p,"PeriodUs",1000000) / 1000000);
+                    int periodUs = Param(p,"PeriodUs",1000000);
                     declarations.AppendLine($"gptimer_handle_t mx_{id};");
                     Add($"gptimer_config_t {id}_cfg = {{ .clk_src = {ClockCatalog.Resolve(project,p,"GPTIMER_CLK_SRC_DEFAULT")}, .direction = GPTIMER_COUNT_UP, .resolution_hz = {resolution}, .intr_priority = {Param(p,"InterruptPriority",0)} }};");
                     Add($"ESP_ERROR_CHECK(gptimer_new_timer(&{id}_cfg, &mx_{id}));");
-                    Add($"gptimer_alarm_config_t {id}_alarm = {{ .alarm_count = {ticks}ULL, .reload_count = 0, .flags.auto_reload_on_alarm = {Bool(Param(p,"AutoReload",1)==1)} }};");
+                    Add($"uint32_t {id}_actual_hz = 0;");
+                    Add($"ESP_ERROR_CHECK(gptimer_get_resolution(mx_{id}, &{id}_actual_hz));");
+                    Add($"uint64_t {id}_ticks = ((uint64_t){id}_actual_hz * {periodUs}ULL + 500000ULL) / 1000000ULL;");
+                    Add($"gptimer_alarm_config_t {id}_alarm = {{ .alarm_count = {id}_ticks ? {id}_ticks : 1, .reload_count = 0, .flags.auto_reload_on_alarm = {Bool(Param(p,"AutoReload",1)==1)} }};");
                     Add($"ESP_ERROR_CHECK(gptimer_set_alarm_action(mx_{id}, &{id}_alarm));");
                     Add($"ESP_ERROR_CHECK(gptimer_enable(mx_{id}));");
                     Add($"ESP_ERROR_CHECK(gptimer_start(mx_{id}));");

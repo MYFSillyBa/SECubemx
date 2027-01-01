@@ -15,4 +15,4 @@ npm run build
 
 构建产物位于 `plugins/jlceda-esp32cubemx/build/dist/`（构建目录被 Git 忽略）；用于发布的副本放在 `plugins/release/`。
 
-软件下载地址见插件详情说明：[GitHub Releases](https://github.com/MYFSillyBa/esp32cubemx/releases/latest) / [Gitee Releases](https://gitee.com/myfsillyb/esp32cubemx/releases)。
+软件下载地址见插件详情说明：[GitHub Releases](https://github.com/MYFSillyBa/SECubemx/releases/latest) / [Gitee Releases](https://gitee.com/myfsillyb/esp32cubemx/releases)。

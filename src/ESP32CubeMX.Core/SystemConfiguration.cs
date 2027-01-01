@@ -25,7 +25,7 @@ public static class SystemConfiguration
     {
         var p=project.Power;
         var chip=ChipCatalog.Get(project.Target);
-        if(p.DynamicFrequency && (!chip.CpuFrequenciesMHz.Contains(p.MinimumMHz)||p.MinimumMHz>project.CpuFrequencyMHz))error("最低 CPU 频率必须受当前芯片支持，且小于或等于最高频率。");
+        if(p.DynamicFrequency && !EspClockEngineering.DfsFrequencies(project).Contains(p.MinimumMHz))error("最低 CPU 频率必须受当前芯片支持，且小于或等于最高频率。");
         if(p.AutomaticLightSleep&&!p.DynamicFrequency)error("自动 Light Sleep 需要启用动态频率调整。");
         if(p.SleepMode is not ("None" or "Light" or "Deep"))error("睡眠模式不正确。");
         if(p.WakeupMicroseconds<0 || (p.SleepMode!="None"&&p.WakeupMicroseconds==0&&p.WakeupGpio<0&&!(p.SleepMode=="Deep"&&HasUlpWake(project))))error("睡眠模式至少需要一个唤醒源。");
@@ -40,12 +40,17 @@ public static class SystemConfiguration
         {
             var w=project.Wireless;
             if(w.WifiMode is not ("STA" or "AP" or "APSTA"))error("Wi-Fi 工作模式不正确。");
-            if(Encoding.UTF8.GetByteCount(w.StaSsid)>32||Encoding.UTF8.GetByteCount(w.ApSsid)>32||w.StaPassword.Contains('\0')||w.ApPassword.Contains('\0'))error("Wi-Fi SSID 最多 32 字节，密码不得包含 NUL 字符。");
-            if(w.StaPassword.Length>0&&Encoding.UTF8.GetByteCount(w.StaPassword) is <8 or >63)error("Wi-Fi STA 密码长度应为 8–63 字节。");
+            // Retain inactive role settings when switching modes, but do not validate or emit them.
+            void CheckCredentials(string role,string ssid,string password)
+            {
+                if(Encoding.UTF8.GetByteCount(ssid)>32)error($"Wi-Fi {role} SSID 最多 32 字节。");
+                if(password.Contains('\0')||(password.Length>0&&Encoding.UTF8.GetByteCount(password) is <8 or >63))error($"Wi-Fi {role} 密码应为空或为 8–63 字节，且不得包含 NUL 字符。");
+            }
+            if(w.WifiMode is "STA" or "APSTA")CheckCredentials("STA",w.StaSsid,w.StaPassword);
             if(w.WifiMode is "AP" or "APSTA")
             {
                 if(w.ApSsid.Length==0||w.ApChannel is <1 or >13||w.ApConnections is <1 or >8)error("Wi-Fi AP 参数无效。");
-                if(w.ApPassword.Length>0&&Encoding.UTF8.GetByteCount(w.ApPassword) is <8 or >63)error("Wi-Fi AP 密码长度应为 8–63 字节。");
+                CheckCredentials("AP",w.ApSsid,w.ApPassword);
             }
         }
         if(project.EnableBluetooth)
@@ -54,7 +59,7 @@ public static class SystemConfiguration
             if(w.BluetoothMode is not ("BLE" or "Classic"))error("蓝牙工作模式无效。");
             if(w.BluetoothMode=="Classic"&&!HardwareDatabase.Get(project.Target).Supports("BT_CLASSIC"))error("该芯片不支持经典蓝牙。");
             if(Encoding.UTF8.GetByteCount(w.BluetoothName) is <1 or >20||w.BluetoothName.Contains('\0'))error("蓝牙设备名称应为 1–20 字节。");
-            if(w.BleGattService&&(!Guid.TryParse(w.BleServiceUuid,out var svc)||!Guid.TryParse(w.BleCharacteristicUuid,out var chr)||svc==chr))error("BLE 服务与特征必须使用有效且不同的 128 位 UUID。");
+            if(w.BluetoothMode=="BLE"&&w.BleGattService&&(!Guid.TryParse(w.BleServiceUuid,out var svc)||!Guid.TryParse(w.BleCharacteristicUuid,out var chr)||svc==chr))error("BLE 服务与特征必须使用有效且不同的 128 位 UUID。");
         }
         foreach(var item in project.RtosObjects)
         {

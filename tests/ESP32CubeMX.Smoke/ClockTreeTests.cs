@@ -104,6 +104,6 @@ internal static class ClockTreeTests
         {
             Check(false,"clock tree describes CPU and source relationships for every supported ESP32 target: "+ex.Message);
         }
-        return checks;
+        return checks + ClockHardwareRulesChecks.Run(sdkPath,discoveredSdk);
     }
 }

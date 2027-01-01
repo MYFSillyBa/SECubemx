@@ -4,6 +4,8 @@ namespace ESP32CubeMX.Core;
 public static class Stm32Clock
 {
     public const double HsiHz=16_000_000, MaxSysClkHz=168_000_000, MaxApb1Hz=42_000_000, MaxApb2Hz=84_000_000;
+    // CubeMX RCC-STM32F417: 192 MHz is the default VCO setting, not the minimum.
+    public const int MinVcoMHz=100, MaxVcoMHz=432, MinPllOutMHz=24;
     public static readonly int[] HseChoices=[8,12,16,20,25];
     public static readonly int[] ApbChoices=[1,2,4,8,16];
     public static readonly int[] AhbChoices=[1,2,4,8,16,64,128,256,512];
@@ -15,7 +17,7 @@ public static class Stm32Clock
         var errors=new List<string>();
         string source=(c.Source??"").Trim().ToUpperInvariant();
         if(source is not ("HSI" or "HSE" or "PLL"))errors.Add("SYSCLK 时钟源必须是 HSI、HSE 或 PLL。");
-        if(c.HseMHz is <4 or >26)errors.Add("HSE 频率必须在 4–26 MHz 之间。");
+        if(!double.IsFinite(c.HseMHz)||c.HseMHz is <4 or >26)errors.Add("HSE 频率必须在 4–26 MHz 之间。");
         if(!AhbChoices.Contains(c.AhbDiv))errors.Add("AHB 预分频必须是 1/2/4/8/16/64/128/256/512。");
         if(!ApbChoices.Contains(c.Apb1Div))errors.Add("APB1 预分频必须是 1/2/4/8/16。");
         if(!ApbChoices.Contains(c.Apb2Div))errors.Add("APB2 预分频必须是 1/2/4/8/16。");
@@ -38,14 +40,20 @@ public static class Stm32Clock
             if(input>0&&c.PllM>=2)
             {
                 pllInput=input/c.PllM;
-                if(pllInput<1_000_000||pllInput>2_000_000)errors.Add("PLL 输入分频后的 VCO 输入频率必须在 1–2 MHz 之间。");
+                if(pllInput<950_000||pllInput>2_100_000)errors.Add("PLL 输入分频后的 VCO 输入频率必须在 0.95–2.10 MHz 之间。");
                 if(c.PllN>=50)
                 {
                     vco=pllInput*c.PllN;
-                    if(vco<192_000_000||vco>432_000_000)errors.Add("PLL VCO 输出必须在 192–432 MHz 之间。");
+                    if(vco<MinVcoMHz*1e6||vco>MaxVcoMHz*1e6)errors.Add($"PLL VCO 输出必须在 {MinVcoMHz}–{MaxVcoMHz} MHz 之间。");
                 }
-                if(PllPChoices.Contains(c.PllP))pllOut=vco/c.PllP;
-                if(c.PllQ>=2)pllQ=vco/c.PllQ;
+                if(PllPChoices.Contains(c.PllP)){
+                    pllOut=vco/c.PllP;
+                    if(pllOut<MinPllOutMHz*1e6)errors.Add($"启用主 PLL 时，PLLP 输出不得低于 {MinPllOutMHz} MHz。");
+                }
+                if(c.PllQ>=2){
+                    pllQ=vco/c.PllQ;
+                    if(pllQ>75e6)errors.Add("PLLQ 输出不得超过器件电气上限 75 MHz。");
+                }
                 sys=pllOut;
                 if(sys>MaxSysClkHz+1)errors.Add("PLL 输出 SYSCLK 不能超过 168 MHz。");
             }
@@ -56,7 +64,9 @@ public static class Stm32Clock
         if(apb1>MaxApb1Hz+1)errors.Add($"APB1 不能超过 42 MHz（当前 {apb1/1e6:0.###} MHz）。");
         if(apb2>MaxApb2Hz+1)errors.Add($"APB2 不能超过 84 MHz（当前 {apb2/1e6:0.###} MHz）。");
         if(apb2>0&&c.AdcPrescaler>0&&apb2/c.AdcPrescaler>36_000_000+1)errors.Add($"ADC 时钟不能超过 36 MHz（当前 {apb2/c.AdcPrescaler/1e6:0.###} MHz）。");
-        int latency=sys<=30_000_000?0:sys<=60_000_000?1:sys<=90_000_000?2:sys<=120_000_000?3:sys<=150_000_000?4:5;
+        // Legacy F407 projects use the 2.7–3.6 V (3.3 V nominal) supply profile.
+        // Flash hangs off AHB: wait states must follow HCLK after HPRE, not SYSCLK.
+        int latency=hclk<=30_000_000?0:hclk<=60_000_000?1:hclk<=90_000_000?2:hclk<=120_000_000?3:hclk<=150_000_000?4:5;
         bool valid=errors.Count==0;
         return new(valid,errors,HsiHz,hse,pllInput,vco,pllOut,pllQ,valid?sys:0,valid?hclk:0,valid?apb1:0,valid?apb2:0,
             valid?(c.Apb1Div==1?apb1:apb1*2):0,valid?(c.Apb2Div==1?apb2:apb2*2):0,valid?latency:0,
@@ -75,9 +85,10 @@ public static class Stm32Clock
             SetBuses(clock,cpuMhz);
             return Calculate(clock).Valid;
         }
+        double bestQError=double.PositiveInfinity;
         foreach(int p in PllPChoices)
         {
-            int vco=cpuMhz*p;if(vco is <192 or >432)continue;
+            int vco=cpuMhz*p;if(vco is <MinVcoMHz or >MaxVcoMHz)continue;
             foreach(int m in Enumerable.Range(2,62).Reverse())
             {
                 if(input%m!=0)continue;
@@ -87,10 +98,73 @@ public static class Stm32Clock
                 int q=Enumerable.Range(2,14).OrderBy(x=>Math.Abs(vco/(double)x-48)).ThenBy(x=>x).First();
                 var candidate=new Stm32ClockConfig{Source="PLL",PllSource=source,HseMHz=hseMhz,PllM=m,PllN=n,PllP=p,PllQ=q};
                 SetBuses(candidate,cpuMhz);
-                if(Calculate(candidate).Valid){clock=candidate;return true;}
+                // Prefer a valid 48 MHz USB/SDIO clock when this target offers one.
+                double qError=Math.Abs(vco/(double)q-48);
+                if(qError<bestQError&&Calculate(candidate).Valid){clock=candidate;bestQError=qError;if(qError==0)return true;}
             }
         }
-        return false;
+        return double.IsFinite(bestQError);
+    }
+
+
+    /// <summary>Exact inverse SYSCLK solve. Preserve the selected oscillator and legal user bus
+    /// ratios; only raise unpinned dividers where a downstream maximum requires it.</summary>
+    public static bool TrySystemTarget(Stm32ClockConfig current,string text,out Stm32ClockConfig result,out string error,
+        bool autoApb1=true,bool autoApb2=true,bool autoAdc=true)
+    {
+        result=current;error="";
+        if(string.IsNullOrWhiteSpace(text)||text.Length>80){error="请输入 SYSCLK 目标频率。";return false;}
+        try{text=text.Trim().Normalize(System.Text.NormalizationForm.FormKC);}catch(ArgumentException){error="无效的频率文本。";return false;}
+        if(!text.Any(char.IsLetter))text+=" MHz";
+        if(!ClockValueEditor.TryNumber(text,"Hz",out int hz)||hz>MaxSysClkHz){error="SYSCLK 应为 0–168 MHz 范围内可精确表示的正频率；可填 MHz、kHz 或 Hz。";return false;}
+        if(!double.IsFinite(current.HseMHz)||current.HseMHz is <4 or >26){error="HSE 晶振频率必须在 4–26 MHz 之间。";return false;}
+        string oscillator=current.Source is "HSI" or "HSE"?current.Source:current.PllSource;
+        if(oscillator is not ("HSE" or "HSI")){error="请指定 HSI 或 HSE 作为输入。";return false;}
+        decimal input=oscillator=="HSI"?16_000_000m:(decimal)current.HseMHz*1_000_000m;
+        Stm32ClockConfig Clone()=>new(){HseMHz=current.HseMHz,Source=current.Source,PllSource=current.PllSource,
+            PllM=current.PllM,PllN=current.PllN,PllP=current.PllP,PllQ=current.PllQ,AhbDiv=current.AhbDiv,
+            Apb1Div=current.Apb1Div,Apb2Div=current.Apb2Div,AdcPrescaler=current.AdcPrescaler,
+            RtcSource=current.RtcSource,RtcHseDivider=current.RtcHseDivider};
+        var unmodified=Calculate(current);
+        if(unmodified.Valid&&Math.Abs(unmodified.SysClkHz-hz)<0.000001)return true;
+        if(input==hz){
+            var direct=Clone();direct.Source=oscillator;AdjustDependentDividers(direct,autoApb1,autoApb2,autoAdc);
+            var check=Calculate(direct);if(check.Valid){result=direct;return true;}
+        }
+        (decimal qError,int changes,decimal deltaVco,int deltaM)? best=null;Stm32ClockConfig? bestClock=null;
+        foreach(int p in PllPChoices)
+        {
+            long vco=(long)hz*p;if(vco<MinVcoMHz*1_000_000L||vco>MaxVcoMHz*1_000_000L)continue;
+            for(int m=2;m<=63;m++){
+                if(input<950_000m*m||input>2_100_000m*m)continue;
+                decimal n0=vco*m/input;
+                if(n0<50||n0>432||n0!=decimal.Truncate(n0))continue;
+                int n=(int)n0;
+                for(int q=2;q<=15;q++){
+                    var score=(Math.Abs((decimal)vco/q-48_000_000m),(m!=current.PllM?1:0)+(n!=current.PllN?1:0)+(p!=current.PllP?1:0)+(q!=current.PllQ?1:0),Math.Abs(vco-(decimal)unmodified.VcoHz),Math.Abs(m-current.PllM));
+                    if(best is not null&&score.CompareTo(best.Value)>=0)continue;
+                    var c=Clone();c.Source="PLL";c.PllSource=oscillator;c.PllM=m;c.PllN=n;c.PllP=p;c.PllQ=q;
+                    AdjustDependentDividers(c,autoApb1,autoApb2,autoAdc);
+                    var measured=Calculate(c);
+                    if(!measured.Valid||Math.Abs(measured.SysClkHz-hz)>0.000001)continue;
+                    best=score;bestClock=c;
+                }
+            }
+        }
+        if(bestClock!=null){result=bestClock;return true;}
+        error=$"保持当前 {oscillator} 输入及固定分频，无法精确得到 {hz} Hz；未改动原时钟树。";return false;
+    }
+
+    public static void AdjustDependentDividers(Stm32ClockConfig c,bool apb1=true,bool apb2=true,bool adc=true)
+    {
+        if(!AhbChoices.Contains(c.AhbDiv)||!ApbChoices.Contains(c.Apb1Div)||!ApbChoices.Contains(c.Apb2Div)||c.AdcPrescaler is not (2 or 4 or 6 or 8))return;
+        double osc=c.PllSource=="HSE"?c.HseMHz*1e6:HsiHz;
+        double sys=c.Source switch{"HSI"=>HsiHz,"HSE"=>c.HseMHz*1e6,"PLL" when c.PllM>=2&&PllPChoices.Contains(c.PllP)=>osc/c.PllM*c.PllN/c.PllP,_=>0};
+        if(!double.IsFinite(sys)||sys<=0||sys>MaxSysClkHz)return;
+        double hclk=sys/c.AhbDiv;
+        if(apb1&&hclk/c.Apb1Div>MaxApb1Hz)c.Apb1Div=ApbChoices.First(d=>hclk/d<=MaxApb1Hz);
+        if(apb2&&hclk/c.Apb2Div>MaxApb2Hz)c.Apb2Div=ApbChoices.First(d=>hclk/d<=MaxApb2Hz);
+        if(adc&&hclk/c.Apb2Div/c.AdcPrescaler>36e6)c.AdcPrescaler=new[]{2,4,6,8}.First(d=>hclk/c.Apb2Div/d<=36e6);
     }
 
     public static Stm32ClockConfig Preset(string source,int hseMhz,int cpuMhz)=>TryPreset(source,hseMhz,cpuMhz,out var clock)?clock:throw new ArgumentException($"不能用 {source} {hseMhz} MHz 生成 {cpuMhz} MHz 的合法 STM32 时钟。");

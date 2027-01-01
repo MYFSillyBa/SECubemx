@@ -61,8 +61,8 @@ public static partial class Stm32NativeProjectGenerator
                 throw Bad("This native generator emits CMake/GCC or Keil MDK-ARM; this toolchain is not implemented.");
             if (project.Toolchain=="CMake" && !Eq.Equals(project.Compiler,"GCC"))
                 throw Bad("CMake native generation currently supports GCC, not ST Arm Clang.");
-            if (project.LibraryCopyMode is not ("copy only" or "copy as reference"))
-                throw Bad("Native generation supports copy only (used HAL modules) or copy as reference, not copy all.");
+            if (project.LibraryCopyMode is not ("copy all" or "copy only" or "copy as reference"))
+                throw Bad("Unknown library copy mode; choose copy all, copy only or copy as reference.");
             if (project.Actions.Any(a=>a.Kind is Stm32OfficialActionKind.Driver or Stm32OfficialActionKind.PackEnable or
                 Stm32OfficialActionKind.Context or Stm32OfficialActionKind.ContextProject or Stm32OfficialActionKind.UserConstant
                 or Stm32OfficialActionKind.DmaAdd or Stm32OfficialActionKind.DmaFlow or Stm32OfficialActionKind.DmaParameter or
@@ -122,6 +122,40 @@ public static partial class Stm32NativeProjectGenerator
             var includes=new[]{ "Core/Inc", $"{halFolder}/Inc", $"{cmsis}/Include", $"{devFolder}/Include" };
             if (reference)
                 includes=includes.Select(p=>p=="Core/Inc"?p:SafePath(sdk,p).Replace('\\','/')).ToArray();
+            else if(project.LibraryCopyMode=="copy all")
+            {
+                // Full installed library trees, not the entire SDK's projects/examples/BSP;
+                // docs are not required to compile. Preserve source, binary libraries and
+                // license files byte-exactly, and use the existing manifest for every copy.
+                long libraryBytes=0;int libraryFiles=0;
+                var ignoredDirs=new HashSet<string>(["docs","_htmresc",".git",".svn"],Eq);
+                foreach(var rel in new[]{halFolder,cmsis})
+                {
+                    var start=SafePath(sdk,rel);RefuseReparse(start);
+                    var pending=new Stack<string>();pending.Push(start);
+                    while(pending.Count!=0)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        foreach(var file in Directory.EnumerateFileSystemEntries(pending.Pop()))
+                        {
+                            token.ThrowIfCancellationRequested();
+                            var attr=File.GetAttributes(file);
+                            if((attr&FileAttributes.ReparsePoint)!=0)throw Bad("Linked SDK library file or directory is not safe to copy.");
+                            if((attr&FileAttributes.Directory)!=0)
+                            {
+                                if(!ignoredDirs.Contains(Path.GetFileName(file)))pending.Push(file);
+                                continue;
+                            }
+                            var path=Path.GetRelativePath(sdk,file).Replace('\\','/');
+                            checked{libraryBytes+=new FileInfo(file).Length;libraryFiles++;}
+                            // Manifest rollback uses in-memory data; bound its memory requirements.
+                            if(libraryBytes>512L*1024*1024||libraryFiles>20000)
+                                throw Bad("Full SDK library copy exceeds the safe 512 MiB / 20000 file budget; choose copy only or copy as reference.");
+                            sdkFile(path);
+                        }
+                    }
+                }
+            }
             else
             {
                 // Keep license notices and original headers intact; copy selected sources only.

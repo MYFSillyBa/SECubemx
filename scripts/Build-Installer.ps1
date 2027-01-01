@@ -21,7 +21,10 @@ $outdir = Join-Path $root "dist\v$version"
 $publish = Join-Path $outdir ("app-"+[Guid]::NewGuid().ToString("N"))
 $output = Join-Path $outdir 'ESP32CubeMX-Setup.exe'
 $null=New-Item -ItemType Directory -Force -Path $publish
-dotnet publish $project -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $publish
+# A unique intermediate root ensures referenced projects do not accidentally
+# reuse debug assemblies from a desktop build. No checkout paths in release PEs.
+$intermediate = Join-Path $outdir ("build-"+[Guid]::NewGuid().ToString("N"))
+dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path $intermediate -p:DebugType=None -p:DebugSymbols=false "-p:PathMap=$root=/_/SECubemx" -o $publish
 if ($LASTEXITCODE -ne 0) { throw 'Publishing the application failed.' }
 & (Join-Path $PSScriptRoot 'Test-Hal2PublishPayload.ps1') -PublishRoot $publish
 & $Makensis '/INPUTCHARSET' 'UTF8' "/DPUBLISH=$publish" "/DOUTPUT=$output" "/DPRODUCT_VERSION=$version" "/DPRODUCT_VERSION_FULL=$version.0" "/DAPP_ICON=$icon" (Join-Path $root 'installer\ESP32CubeMX.nsi')

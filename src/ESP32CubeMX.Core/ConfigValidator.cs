@@ -18,7 +18,7 @@ public static class ConfigValidator
         else if (project.Framework == ProjectFrameworks.PlatformIO && !ProjectFrameworks.SupportsPlatformIO(project.Target))
             Error("PlatformIO 官方平台暂未提供当前芯片的开发板定义，请改用 ESP-IDF。");
         else if (!IdfVersionSupport.TryResolve(project, out _, out string versionError)) Error(versionError);
-        if (!chip.CpuFrequenciesMHz.Contains(project.CpuFrequencyMHz)) Error("CPU 频率不受该目标支持。");
+        ClockHardwareRules.Validate(project,Error);
         if (project.FlashSizeMb is not (2 or 4 or 8 or 16 or 32)) Error("Flash 容量必须为 2、4、8、16 或 32 MB。");
         var package=PackageCatalog.ForProject(project);
         if(package.IntegratedFlashMb>0&&project.FlashSizeMb!=package.IntegratedFlashMb)Error($"{package.Name} 内置 {package.IntegratedFlashMb} MB Flash。");
@@ -56,7 +56,7 @@ public static class ConfigValidator
         {
             if(!project.Pins.Any(p=>p.Function==DedicatedPinFunctions.CrystalPlus)||!project.Pins.Any(p=>p.Function==DedicatedPinFunctions.CrystalMinus))
                 Error("外部 32.768 kHz 晶振需要同时配置正、负两个引脚。");
-            if(project.Kconfig.Any(p=>p.Key.StartsWith("CONFIG_RTC_CLK_SRC_")&&p.Key!="CONFIG_RTC_CLK_SRC_EXT_CRYS"&&p.Value=="y"))
+            if(project.Kconfig.Any(p=>p.Key.StartsWith("CONFIG_RTC_CLK_SRC_")&&!ClockHardwareRules.IsRtcGate(p.Key)&&p.Key!="CONFIG_RTC_CLK_SRC_EXT_CRYS"&&p.Value=="y"))
                 Error("外部 32.768 kHz 晶振与附加 Kconfig 中的 RTC 时钟源冲突。");
         }
         if(project.Pins.Any(p=>DedicatedPinFunctions.IsUsb(p.Function))&&

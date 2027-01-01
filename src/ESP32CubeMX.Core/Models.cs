@@ -169,10 +169,19 @@ public static class ProjectStore
 
     public static ProjectConfig Load(string file)
     {
-        var project = JsonSerializer.Deserialize<ProjectConfig>(File.ReadAllText(file), Json)
-            ?? throw new InvalidDataException("工程文件内容为空。");
+        ProjectConfig project;
+        try
+        {
+            project=JsonSerializer.Deserialize<ProjectConfig>(File.ReadAllText(file),Json)
+                ?? throw new InvalidDataException("工程文件内容为空。");
+        }
+        catch(JsonException ex)
+        {
+            throw new InvalidDataException($"ESP 工程 JSON 格式或字段类型无效（{ex.Path??"$"}）。",ex);
+        }
         if (project.FormatVersion != 1) throw new InvalidDataException("工程文件格式版本不受支持。");
         if (string.IsNullOrWhiteSpace(project.Framework)) project.Framework = ProjectFrameworks.EspIdf;
+        EspProjectStructure.Check(project);
         _ = ChipCatalog.Get(project.Target);
         return project;
     }

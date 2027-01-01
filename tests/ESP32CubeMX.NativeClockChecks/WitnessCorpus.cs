@@ -4,14 +4,22 @@ using ESP32CubeMX.Core;
 
 internal static class WitnessCorpus
 {
-    public static int Run(Stm32OfficialDatabase db,string root,string report)
+    // --witness is the historical, report-only audit. --witness-strict is a release/CI gate.
+    public static int Run(Stm32OfficialDatabase db,string root,string report,bool strict=false)
     {
-        var files=Directory.GetFiles(root,"*.ioc",SearchOption.AllDirectories).Where(f=>!f.EndsWith("-seed.ioc",StringComparison.OrdinalIgnoreCase)).ToArray();
-        int count=0,ok=0,bad=0,unknown=0;var rows=new List<object>();
+        var files=Directory.GetFiles(root,"*.ioc",SearchOption.AllDirectories).Where(f=>!f.EndsWith("-seed.ioc",StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal).ToArray();
+        int count=0,ok=0,bad=0,unknown=0,errors=0,unidentified=0,noComparisons=0;var rows=new List<object>();
         foreach(var file in files){
-            var raw=File.ReadAllText(file);var fields=Stm32ClockReadback.Fields(raw);var reference=Stm32IocDocument.IdentifyReference(fields);
-            var entry=db.Entries.FirstOrDefault(e=>e.ReferenceName==reference);if(entry==null)continue;
-            var dev=db.LoadDevice(entry);try{
+            string? reference=null,template=null;
+            try{
+                var raw=File.ReadAllText(file);var fields=Stm32ClockReadback.Fields(raw);reference=Stm32IocDocument.IdentifyReference(fields);
+                var entry=db.Entries.FirstOrDefault(e=>e.ReferenceName==reference);
+                if(entry==null){
+                    unidentified++;
+                    if(strict)rows.Add(new{file,reference,error="Unrecognized or absent MCU reference"});
+                    continue;
+                }
+                var dev=db.LoadDevice(entry);template=dev.ClockTree;
                 var read=Stm32NativeClock.InspectFields(db,dev,raw);
                 var fresh=Stm32NativeClock.InspectFields(db,dev,"Mcu.UserName="+reference+"\n");
                 var missing=new List<string>();var mismatch=new Dictionary<string,string>();var differsFromFresh=new Dictionary<string,string>();
@@ -22,13 +30,16 @@ internal static class WitnessCorpus
                     if(Math.Abs(actual-expected)<=1){matching++;ok++;}else{bad++;mismatch[key]=$"{expected} <> {actual}";}
                     if(fresh.TryGetValue(key,out var native)&&Math.Abs(native-expected)>1)differsFromFresh[key]=$"{expected} <> {native}";
                 }
+                if(matching+mismatch.Count+missing.Count==0)noComparisons++;
                 count++;
-                Console.WriteLine($"{dev.ClockTree} {reference}: {matching} matching, {mismatch.Count} difference, {missing.Count} unknown (raw historical inputs)");
-                rows.Add(new{file,reference,template=dev.ClockTree,matching,mismatch,missing,differsFromFresh});
-            }catch(Exception ex){rows.Add(new{file,reference,template=dev.ClockTree,error=ex.Message});}
+                Console.WriteLine($"{template} {reference}: {matching} matching, {mismatch.Count} difference, {missing.Count} unknown (raw clock controls)");
+                rows.Add(new{file,reference,template,matching,mismatch,missing,differsFromFresh});
+            }catch(Exception ex)when(ex is not OutOfMemoryException){
+                errors++;rows.Add(new{file,reference,template,error=ex.Message});
+            }
         }
         File.WriteAllText(report,JsonSerializer.Serialize(rows,new JsonSerializerOptions{WriteIndented=true}));
-        Console.WriteLine($"Witness {count} snapshots, fields within ±1 Hz {ok}, mismatch {bad}, missing {unknown}. Evaluation never uses historic derived values as inputs.");
-        return 0;
+        Console.WriteLine($"Witness {count} snapshots, fields within ±1 Hz {ok}, mismatch {bad}, missing {unknown}, errors {errors}, unknown devices {unidentified}, snapshots without comparable fields {noComparisons}. Evaluation does not use derived witness outputs to select a mux.");
+        return strict&&(files.Length==0||count==0||ok==0||bad!=0||unknown!=0||errors!=0||unidentified!=0||noComparisons!=0)?1:0;
     }
 }

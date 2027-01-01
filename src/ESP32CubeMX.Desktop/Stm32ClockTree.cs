@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Automation;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -28,6 +29,10 @@ internal sealed class Stm32ClockTree : UserControl
         string F(double v)=>v.ToString("0.###",CultureInfo.InvariantCulture);
         TextBox Box(double value,double width=48)=>new(){Text=F(value),Width=width,MinHeight=26,FontSize=12,Padding=new Thickness(4,2),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center};
         var hse=Box(cfg.HseMHz,56);var m=Box(cfg.PllM);var n=Box(cfg.PllN);var p=Box(cfg.PllP);var q=Box(cfg.PllQ);
+        string originalTarget=(clock.SysClkHz/1e6).ToString("0.#########",CultureInfo.InvariantCulture);
+        var target=new TextBox{Text=originalTarget,Width=88,MinHeight=26,FontSize=12,Padding=new Thickness(4,2)};
+        AutomationProperties.SetAutomationId(target,"F407SysclkTargetMHz");
+        AutomationProperties.SetAutomationId(n,"F407PllN");AutomationProperties.SetAutomationId(m,"F407PllM");
         var ahb=Box(cfg.AhbDiv);var apb1=Box(cfg.Apb1Div);var apb2=Box(cfg.Apb2Div);var adc=Box(cfg.AdcPrescaler);var rtcDiv=Box(cfg.RtcHseDivider);
         var pllHsi=new RadioButton{Content="HSI",GroupName="stm32pllsource",IsChecked=cfg.PllSource=="HSI",FontSize=12};
         var pllHse=new RadioButton{Content="HSE",GroupName="stm32pllsource",IsChecked=cfg.PllSource!="HSI",FontSize=12};
@@ -62,19 +67,19 @@ internal sealed class Stm32ClockTree : UserControl
         Card(12,492,194,58,"LSI RC",Label("32 kHz",17,true),Hint("低功耗内部 RC · IWDG 可用"));
 
         // ----- PLL input and PLL -----
-        Card(246,26,245,82,"PLL Source Mux",Row(Label("输入源",12,false,Ui.Muted),pllHsi,pllHse),Hint("PLL 输入必须为 1–2 MHz（由 PLLM 分频后得到）"));
+        Card(246,26,245,82,"PLL Source Mux",Row(Label("输入源",12,false,Ui.Muted),pllHsi,pllHse),Hint("PLL 输入 0.95–2.10 MHz（由 PLLM 分频后得到）"));
         var pllCard=Card(246,122,245,218,"PLL",Row(Label("PLLM ÷"),m,Label("PLLN ×"),n),Row(Label("PLLP ÷"),p,Label("PLLQ ÷"),q),
             Label($"VCO 输入 {(clock.PllInputHz>0?Rate(clock.PllInputHz):"—")}  ·  VCO 输出 {(clock.VcoHz>0?Rate(clock.VcoHz):"—")}",11.5,true),
             Hint($"PLLCLK {Rate(clock.PllOutputHz)} → SYSCLK MUX"),Hint($"PLLQCLK {Rate(clock.PllQHz)} → PLL48CLK / USB / SDIO / RNG"));
         Card(246,352,245,58,"IWDG 独立看门狗",Label("32 kHz · 直接来自 LSI",14,true));
 
         // ----- SYSCLK and high-speed outputs -----
-        Card(530,26,214,128,"System Clock Mux",Row(sysHsi,sysHse,sysPll),Label($"SYSCLK  {Rate(clock.SysClkHz)}",19,true),Hint("来源："+clock.SourceLabel));
+        Card(530,26,214,128,"System Clock Mux",Row(sysHsi,sysHse,sysPll),Line("SYSCLK",target,"MHz"),Hint("回车自动推算 PLL 和下游分频；来源："+clock.SourceLabel));
         Card(530,170,214,76,"PLL48CLK",Label(Rate(clock.PllQHz),17,true),Hint("USB OTG FS / SDIO / RNG · VCO ÷ PLLQ"));
         var ahbCard=Card(784,26,190,112,"AHB Prescaler",Line("÷",ahb),Label($"HCLK / FCLK  {Rate(clock.HclkHz)}",15,true),Hint("Cortex-M4 内核、存储器、DMA · 最高 168 MHz"));
         // A small "core clock summary" block keeps the AHB output readable like CubeMX's output pins.
         Card(784,160,190,66,"内核 / 总线时钟",Label($"CPU {Rate(clock.HclkHz)}",13,true),Hint($"AHB ÷{cfg.AhbDiv} · Flash 等待 {clock.FlashWaitStates} 周期"));
-        Card(530,262,214,92,"Flash 等待周期",Label($"{clock.FlashWaitStates} WS",18,true),Hint(clock.SysClkHz<=30_000_000?"≤30 MHz":"按 SYSCLK 自动选择 0–5 个等待周期"));
+        Card(530,262,214,92,"Flash 等待周期",Label($"{clock.FlashWaitStates} WS",18,true),Hint($"按 HCLK {Rate(clock.HclkHz)}、3.3 V 计算"));
         // APB and peripheral branches
         Card(1004,22,185,116,"APB1 Prescaler",Line("÷",apb1),Label($"PCLK1  {Rate(clock.Apb1Hz)}",15,true),Hint($"TIMxCLK {Rate(clock.Apb1TimerHz)} · TIM2–7 / 12–14 · PCLK1 ≤42 MHz"));
         Card(1004,148,185,116,"APB2 Prescaler",Line("÷",apb2),Label($"PCLK2  {Rate(clock.Apb2Hz)}",15,true),Hint($"TIMxCLK {Rate(clock.Apb2TimerHz)} · TIM1 / 8–11 · PCLK2 ≤84 MHz"));
@@ -82,7 +87,7 @@ internal sealed class Stm32ClockTree : UserControl
         var rtcCard=Card(1004,382,185,178,"RTC 时钟源",new WrapPanel{Width=166,Children={rtcNone,rtcLsi,rtcLse,rtcHse}},
             Row(Label("HSE 分频 ÷"),rtcDiv,Label("(2–31)",11,false,Ui.Muted)),Label($"RTCCLK  {RtcRate()}",14,true),Hint("低速域：LSE 32.768 kHz / LSI 32 kHz / HSE÷2–31"));
         // Decorative input/output labels
-        var note=new TextBlock{Text="可直接修改输入数值；改完后点击下方“应用时钟设置”。HSI/HSE/LSE/LSI 与各 PLL/总线/外设时钟的路径与分频关系均显示在同一张图上。",FontSize=11,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap};
+        var note=new TextBlock{Text="可在 SYSCLK 框填目标频率并按回车反算；也可直接改 PLL 或分频，回车重算下游。明确填写的总线分频不会被覆盖。",FontSize=11,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap};
         Canvas.SetLeft(note,12);Canvas.SetTop(note,H-18);note.Width=W-24;canvas.Children.Add(note);
 
         void Apply()
@@ -108,6 +113,18 @@ internal sealed class Stm32ClockTree : UserControl
                 AhbDiv=ia,Apb1Div=i1,Apb2Div=i2,AdcPrescaler=iadc,
                 RtcSource=rtcLsi.IsChecked==true?"LSI":rtcLse.IsChecked==true?"LSE":rtcHse.IsChecked==true?"HSE":"None",RtcHseDivider=ird
             };
+            bool fixedApb1=i1!=cfg.Apb1Div,fixedApb2=i2!=cfg.Apb2Div,fixedAdc=iadc!=cfg.AdcPrescaler;
+            if(!string.Equals(target.Text?.Trim(),originalTarget,StringComparison.Ordinal)){
+                if(im!=cfg.PllM||inn!=cfg.PllN||ip!=cfg.PllP||iq!=cfg.PllQ){
+                    localError.Text="本次同时改了 SYSCLK 目标及 PLL 参数。请先提交其中一种，避免覆盖手动值。";return;}
+                if(!Stm32Clock.TrySystemTarget(next,target.Text??"",out var solved,out var reason,!fixedApb1,!fixedApb2,!fixedAdc)){
+                    localError.Text=reason;return;}
+                next=solved;
+            }else{
+                Stm32Clock.AdjustDependentDividers(next,!fixedApb1,!fixedApb2,!fixedAdc);
+            }
+            var result=Stm32Clock.Calculate(next);
+            if(!result.Valid){localError.Text=string.Join("；",result.Errors);return;}
             commit(next);
         }
         var apply=ActionButton("应用时钟设置（回车）",Apply);var defaults=ActionButton("填入 F407 常用 168 MHz 配置",()=>commit(Stm32Clock.Preset("HSE",8,168)));
@@ -116,7 +133,7 @@ internal sealed class Stm32ClockTree : UserControl
         root.Children.Add(new ScrollViewer{Content=canvas,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,VerticalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled});
         root.Children.Add(buttons);root.Children.Add(localError);
         Content=root;
-        foreach(var box in new[]{hse,m,n,p,q,ahb,apb1,apb2,adc,rtcDiv})
+        foreach(var box in new[]{target,hse,m,n,p,q,ahb,apb1,apb2,adc,rtcDiv})
             box.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){Apply();e.Handled=true;}};
     }
 

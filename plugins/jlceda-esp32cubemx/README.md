@@ -6,7 +6,7 @@
 
 ## 下载 ESP32CubeMX
 
-- [GitHub Releases（最新版本）](https://github.com/MYFSillyBa/esp32cubemx/releases/latest)
+- [GitHub Releases（最新版本）](https://github.com/MYFSillyBa/SECubemx/releases/latest)
 - [Gitee Releases（国内镜像）](https://gitee.com/myfsillyb/esp32cubemx/releases)
 - 安装包文件名：`ESP32CubeMX-Setup.exe`
 

@@ -32,7 +32,7 @@ internal static partial class Program
             Check(list.Items.Count==1&&list.Items[0] is Stm32Hal2DeviceEntry found&&found.Id==exact.Id,sku+" exact order-code lookup");
             list.SelectedIndex=0;Pump();Click(chooser,Need<Button>(chooser,"Stm32CatalogOpen"));
             Wait(()=>chooser.OwnedWindows.Any(w=>Find(w,"Hal2PinList")!=null),sku+" view");var w=chooser.OwnedWindows.OfType<Window>().Single();currentWindow=w;
-            var orders=Need<ComboBox>(w,"Hal2OrderCode");orders.SelectedItem=sku;Pump();Click(w,Need<Button>(w,"Hal2StartEdit"));
+            var orders=Need<ComboBox>(w,"Hal2OrderCode");Check(orders.SelectedItem?.ToString()==sku,sku+" exact search preselects the validated order code in the editor");Click(w,Need<Button>(w,"Hal2StartEdit"));
             var sel=Need<TextBox>(w,"Hal2PinSearch");var pins=Need<ListBox>(w,"Hal2PinList");
             sel.Text="PA9";Pump();pins.SelectedItem=pins.Items.OfType<Stm32Hal2Position>().First(p=>p.Bonds.Any(b=>b.DiePad=="PA9"));Pump();
             var options=Need<ComboBox>(w,"Hal2RouteOptions");
@@ -47,6 +47,20 @@ internal static partial class Program
             tabs.SelectedIndex=3;Pump();Check(Need<ListBox>(w,"Hal2AuxReadback").Items.Count>0,sku+" DMA metadata visible");
             tabs.SelectedIndex=4;Pump();Check(Fields(w).OfType<TextBlock>().Any(x=>x.Text?.Contains(exact.PackVersion)==true),sku+" exact descriptor version");
             w.Close();Pump();if(w.IsVisible)Click(w,Need<Button>(w,"Hal2DiscardClose"));Pump();currentWindow=chooser;
+        }
+        // Full purchase codes may differ only by packing. Never guess from a partial query.
+        const string reel="STM32C531CBT6TR";
+        foreach (var (query,expected) in new (string,string?)[]{("  stm32c531cbt6tr  ",reel),("STM32C531CBT",null)})
+        {
+            search.Text=query;Pump();
+            list.SelectedItem=list.Items.OfType<Stm32Hal2DeviceEntry>().Single(e=>e.OrderCodes.Contains(reel));Pump();
+            Check(Need<Button>(chooser,"Stm32CatalogOpen").IsEffectivelyEnabled,"existing result stays actionable after search for "+query.Trim());
+            Click(chooser,Need<Button>(chooser,"Stm32CatalogOpen"));
+            Wait(()=>chooser.OwnedWindows.Any(w=>Find(w,"Hal2OrderCode")!=null),"picker order context");
+            var w=chooser.OwnedWindows.OfType<Window>().Single();currentWindow=w;
+            Check((Need<ComboBox>(w,"Hal2OrderCode").SelectedItem as string)==expected,
+                expected==null?"ambiguous partial search leaves multi-order device unselected":"case-insensitive trimmed exact search retains the distinct reel order");
+            w.Close();Pump();currentWindow=chooser;
         }
         chooser.Close();Pump();currentWindow=main;
         var entry=cat.Entries.Single(e=>e.OrderCodes.Contains("STM32C531CBT6"));

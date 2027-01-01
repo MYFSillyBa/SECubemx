@@ -54,6 +54,7 @@ internal static partial class Program
             if(args.Contains("--native-aux-expanded")){CheckExpandedAux(db);Console.WriteLine($"{checks} expanded native auxiliary checks passed.");return 0;}
             if(args.Contains("--native-aux")){CheckNativeAux(db);Console.WriteLine($"{checks} native auxiliary checks passed.");return 0;}
             UiSmokeApp.Start();
+            if(args.Contains("--project-management")){ CheckProjectManagementImport(db,output,after("--seed")??throw new ArgumentException("Supply an official F103 IOC fixture with --seed.")); Console.WriteLine($"{checks} project-management UI checks passed."); return 0; }
             if(args.Contains("--native-h723-user-path")){CheckNativeH723UserPath(db,output);Console.WriteLine($"{checks} H723 native user path checks passed.");return 0;}
             if(args.Contains("--assignment-readback-ui")){CheckAssignmentReadback(db,output);Console.WriteLine($"{checks} assignment readback UI checks passed.");return 0;}
             if(args.Contains("--stable-brand-update")){CheckStableBrandAndUpdates(db,output);Console.WriteLine($"{checks} stable brand and update UI checks passed.");return 0;}

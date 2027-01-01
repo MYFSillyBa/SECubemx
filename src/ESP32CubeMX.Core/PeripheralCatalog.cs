@@ -22,9 +22,9 @@ public static class PeripheralCatalog
         new("PCNT","定时与控制","脉冲计数 / 正交编码器","pcnt",[P("LowLimit","计数下限",-1000,-32768,-1),P("HighLimit","计数上限",1000,1,32767),P("FilterNs","毛刺过滤 (ns，0 禁用)",0,0,10000),P("Quadrature","正交编码器 (0/1)",0,0,1),P("InterruptPriority","中断优先级 (0 自动)",0,0,3)],[S("EDGE",false),S("LEVEL",false,false)]),
         new("RMTTX","定时与控制","RMT 发送","rmt",[P("ResolutionHz","分辨率 (Hz)",1000000,1000,40000000),P("QueueSize","发送队列",4,1,64),P("Invert","电平反相 (0/1)",0,0,1),P("Dma","DMA 发送 (0/1)",0,0,1),P("MemorySymbols","内存符号数 (0 自动)",0,0,4096),P("InterruptPriority","中断优先级 (0 自动)",0,0,3)],[S("OUT",true)]),
         new("RMTRX","定时与控制","RMT 接收","rmt",[P("ResolutionHz","分辨率 (Hz)",1000000,1000,40000000),P("Invert","电平反相 (0/1)",0,0,1),P("Dma","DMA 接收 (0/1)",0,0,1),P("MemorySymbols","内存符号数 (0 自动)",0,0,4096),P("InterruptPriority","中断优先级 (0 自动)",0,0,3)],[S("IN",false)]),
-        new("MCPWM","定时与控制","PWM / 互补输出","mcpwm",[P("FrequencyHz","PWM 频率 (Hz)",1000,20,100000),P("DutyPercent","占空比 (%)",50,1,99),P("Complementary","互补输出 (0/1)",0,0,1),P("DeadTimeTicks","死区时间 (μs)",1,0,1000)],[S("PWM",true),S("PWM_B",true,false)]),
+        new("MCPWM","定时与控制","PWM / 互补输出","mcpwm",[P("FrequencyHz","PWM 频率 (Hz)",1000,20,100000),P("ResolutionHz","计数时基 (Hz)",1000000,1000,160000000),P("DutyPercent","占空比 (%)",50,1,99),P("Complementary","互补输出 (0/1)",0,0,1),P("DeadTimeTicks","死区时间 (μs)",1,0,1000)],[S("PWM",true),S("PWM_B",true,false)]),
         new("SDM","定时与控制","Sigma-Delta 输出","sdm",[P("SampleRateHz","调制频率 (Hz)",1000000,1000,10000000),P("Duty","密度 (-128–127)",0,-128,127)],[S("OUT",true)]),
-        new("I2S","通信","标准 I²S 收发","i2s",[P("Direction","方向 (0 TX / 1 RX / 2 全双工)",0,0,2),P("SampleRate","采样率 (Hz)",44100,8000,192000),P("Bits","数据位宽 (16/24/32)",16,16,32),P("DmaDescriptors","DMA 描述符数量",6,2,32),P("DmaFrames","每个 DMA 缓冲帧数",240,8,511)],[S("BCLK",true),S("WS",true),S("DOUT",true),S("DIN",false,false),S("MCLK",true,false)]),
+        new("I2S","通信","标准 I²S 收发","i2s",[P("Direction","方向 (0 TX / 1 RX / 2 全双工)",0,0,2),P("SampleRate","采样率 (Hz)",44100,8000,192000),P("Bits","数据位宽 (16/24/32)",16,16,32),P("MclkMultiple","MCLK 倍率 (0 自动)",0,0,1152),P("MclkTargetHz","MCLK 目标 (Hz，0 不锁定)",0,0,221184000),P("ExternalClockHz","外部 I²S 时钟 (Hz，0 未设置)",0,0,2147483647),P("DmaDescriptors","DMA 描述符数量",6,2,32),P("DmaFrames","每个 DMA 缓冲帧数",240,8,511)],[S("BCLK",true),S("WS",true),S("DOUT",true),S("DIN",false,false),S("MCLK",true,false)]),
         new("EspTimer","系统","软件周期定时器","esp_timer",[P("PeriodUs","周期 (μs)",1000000,50,1000000000)],[]),
         new("TWAI","通信","CAN / CAN FD","twai",[P("BitRate","仲裁比特率 (kbit/s)",500,25,1000),P("DataRate","FD 数据比特率 (kbit/s，0 CAN 2.0)",0,0,8000),P("ListenOnly","只听模式 (0/1)",0,0,1)],[S("TX",true),S("RX",false)],true,"5.5"),
         new("Touch","模拟","电容触摸感应","touch_sens",[P("Threshold","触发阈值",1000,1,65535)],[],true,"5.5"),
@@ -124,6 +124,8 @@ public static class PeripheralCatalog
         if (!Definitions.TryGetValue(kind,out var definition) || !definition.CanGenerate || !Instances(target).ContainsKey(kind)) return false;
         if (!IdfVersionSupport.TryParse(definition.MinimumSdk,out var minVersion)||profile.Numeric < minVersion) return false;
         if (kind is "RMTTX" or "RMTRX" && HardwareDatabase.Get(target).Count("RMT_MEM_WORDS_PER_CHANNEL")==0) return false;
+        // Some silicon has DAC channels before the adapted IDF exposes the driver (S31 v6.1.1).
+        if(kind=="DAC"&&!HardwareDatabase.Get(target).Supports("DAC"))return false;
         if(kind=="Touch"&&HardwareDatabase.Get(target).Touch.Length==0)return false;
         if(kind=="SDMMC"&&target!="esp32"&&HardwareDatabase.Get(target).Count("SDMMC_USE_GPIO_MATRIX")==0)return false;
         if(kind=="ETM"&&HardwareDatabase.Get(target).Count("GPIO_SUPPORT_ETM")==0)return false;

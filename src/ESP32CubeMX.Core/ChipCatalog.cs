@@ -23,7 +23,7 @@ public static class ChipCatalog
         Build("esp32c61", "ESP32-C61", "RISC-V · Wi-Fi 6 / BLE",30,[],[],[14,15,16,17,19,20,21],[7,8,9],[12,13],[1,3,4,5],[],3,1,1,6,[80,160],1,true,true),
         Build("esp32h2", "ESP32-H2", "RISC-V · BLE / 802.15.4",28,[],[],Span(15,21),[2,3,8,9,25],[26,27],Span(1,5),[],2,2,1,6,[48,64,96],1,false,true),
         Build("esp32p4", "ESP32-P4", "RISC-V 双核 · 高性能多媒体",55,[],[],[],Span(34,38),[],Span(16,23),Span(49,54),5,2,2,8,[400],2,false,false),
-        Build("esp32s31", "ESP32-S31", "RISC-V 双核 · Wi-Fi 6 / BT / 802.15.4",62,[29,41],[],[26,27,28,30,31,32],[36,37,60,61],[],[],[],0,0,0,0,[320],2,true,true),
+        Build("esp32s31", "ESP32-S31", "RISC-V 双核 · Wi-Fi 6 / BT / 802.15.4",62,[29,41],[],[26,27,28,30,31,32],[36,37,60,61],[],[],[],0,0,0,0,[240,320],2,true,true),
         Build("esp32h4", "ESP32-H4", "RISC-V 双核 · BLE / 802.15.4 · SDK 预览",40,[],[],[],[13,14],[],[],[],0,0,0,0,[96],2,false,true),
         Build("esp32h21", "ESP32-H21", "RISC-V · BLE / 802.15.4 · SDK 预览",26,[],[],[],[],[],[],[],0,0,0,0,[96],1,false,true)
     ];
@@ -78,6 +78,9 @@ public static class ChipCatalog
             foreach(var touch in hardware.Touch.Where(a=>a.Gpio==number))functions.Add($"Touch0_CH{touch.Channel}");
             if(seed.Target=="esp32" && number is 25 or 26)functions.Add($"DAC{number-24}_OUT");
             if(seed.Target=="esp32s2" && number is 17 or 18)functions.Add($"DAC{number-16}_OUT");
+            // ESP32-S31 Series Datasheet v0.6, table 2-7: GPIO4/DAC_CH0 and GPIO5/DAC_CH1.
+            // Driver availability is separate from physical pin routing.
+            if(seed.Target=="esp32s31" && number is 4 or 5)functions.Add($"DAC{number-3}_OUT");
             functions.AddRange(DedicatedPinFunctions.ForPin(seed.Target,number));
             string note=original?.Note??"";
             if(seed.Target=="esp32" && number is 16 or 17)note="部分 PSRAM 型号占用";

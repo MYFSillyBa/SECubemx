@@ -24,14 +24,14 @@ internal sealed class Stm32CatalogPicker : UserControl
     private static string Package(object entry)=>entry is Stm32Hal2DeviceEntry h?h.Package:((Stm32DeviceEntry)entry).Package;
 
     public Stm32CatalogPicker(Stm32OfficialDatabase? legacy,Stm32Hal2Catalog? hal2,
-        Func<Stm32DeviceEntry,Task> createLegacy,Func<Stm32Hal2Catalog,Stm32Hal2DeviceEntry,Task> showHal2,string? hal2Error=null,Action<Stm32Hal2Catalog>? catalogChanged=null)
+        Func<Stm32DeviceEntry,Task> createLegacy,Func<Stm32Hal2Catalog,Stm32Hal2DeviceEntry,string?,Task> showHal2,string? hal2Error=null,Action<Stm32Hal2Catalog>? catalogChanged=null)
     {
         object[] ReadEntries()=>(legacy?.Entries.Cast<object>()??[]).Concat(hal2?.Entries.Cast<object>()??[])
             .OrderBy(DeviceName,StringComparer.OrdinalIgnoreCase).ThenBy(Source,StringComparer.Ordinal).ToArray();
         var all=ReadEntries();
         string[] Families()=>["全部系列",..all.Select(Family).Where(x=>x.Length>0).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x)];
         var family=Id(new ComboBox{ItemsSource=Families(),SelectedIndex=0,MinWidth=165},"Stm32CatalogFamily");
-        var search=Id(new TextBox{Watermark="搜索型号 / 封装 / 系列 / 订货号",MinWidth=220},"Stm32CatalogSearch");
+        var search=Id(new TextBox{Watermark="搜索芯片、封装、系列或完整型号",MinWidth=220},"Stm32CatalogSearch");
         ListBox list=Id(new ListBox{ItemTemplate=new FuncDataTemplate<object>((item,_)=>new TextBlock{Text=item is null?"":$"{DeviceName(item)} · {Package(item)} · {Family(item)}",
                 FontSize=12.5,Foreground=Ui.Ink,TextTrimming=TextTrimming.CharacterEllipsis})},"Stm32CatalogResults");
         var preview=Id(new ContentControl{Content=Message("选择精确型号后显示实际封装和能力。")},"Stm32CatalogPreview");
@@ -47,8 +47,8 @@ internal sealed class Stm32CatalogPicker : UserControl
         {
             string q=search.Text?.Trim()??"",f=family.SelectedItem?.ToString()??"全部系列";
             var matches=all.Where(e=>(f=="全部系列"||Family(e).Equals(f,StringComparison.OrdinalIgnoreCase))&&Matches(e,q)).ToArray();
-            list.ItemsSource=matches;count.Text=$"当前 {matches.Length} / {all.Length} 个型号记录";action.IsEnabled=false;action.Content="使用该型号";
-            preview.Content=Message(matches.Length==0?"没有符合条件的型号记录。":"选择型号后查看实际封装。");
+            list.ItemsSource=matches;count.Text=$"当前 {matches.Length} / {all.Length} 个型号记录";action.IsEnabled=list.SelectedItem is not null&&!opening;action.Content="使用该型号";
+            if(list.SelectedItem is null)preview.Content=Message(matches.Length==0?"没有符合条件的型号记录。":"选择型号后查看实际封装。");
         }
         family.SelectionChanged+=(_,_)=>Filter();search.TextChanged+=(_,_)=>Filter();
         list.SelectionChanged+=async(_,_)=>{
@@ -75,13 +75,22 @@ internal sealed class Stm32CatalogPicker : UserControl
         };
         action.Click+=async(_,_)=>{
             if(opening||list.SelectedItem is not {} entry)return;opening=true;action.IsEnabled=false;
-            try{if(entry is Stm32Hal2DeviceEntry h)await showHal2(hal2!,h);else await createLegacy((Stm32DeviceEntry)entry);}
+            try
+            {
+                if(entry is Stm32Hal2DeviceEntry h)
+                {
+                    var query=search.Text?.Trim();
+                    var exact=h.OrderCodes.FirstOrDefault(s=>string.Equals(s,query,StringComparison.OrdinalIgnoreCase));
+                    await showHal2(hal2!,h,exact);
+                }
+                else await createLegacy((Stm32DeviceEntry)entry);
+            }
             catch(Exception ex){preview.Content=Message("无法打开此型号："+ex.Message);}
             finally{opening=false;action.IsEnabled=list.SelectedItem is not null;}
         };
         Filter();
         var header=new StackPanel{Spacing=5};header.Children.Add(Message("选择精确的 STM32 型号",true));
-        var overview=Message($"共 {all.Length} 个型号记录，按芯片型号、封装或订货号搜索。");
+        var overview=Message($"共 {all.Length} 个型号记录，输入完整型号（如 STM32C531CBT6）可直接选中对应版本。");
         header.Children.Add(overview);
         if(hal2 is null)header.Children.Add(Message("未发现内置芯片资料"+(string.IsNullOrWhiteSpace(hal2Error)?"。":("："+hal2Error))));
         var filters=new WrapPanel{Children={family,search}};foreach(Control c in filters.Children)c.Margin=new Thickness(0,0,7,4);
@@ -100,7 +109,7 @@ internal sealed class Stm32CatalogPicker : UserControl
                     ++generation;var selectedFamily=family.SelectedItem as string;
                     var previous=list.SelectedItem;hal2=available;catalogChanged?.Invoke(available);all=ReadEntries();family.ItemsSource=Families();
                     family.SelectedItem=(selectedFamily!=null&&Families().Contains(selectedFamily))?selectedFamily:"全部系列";
-                    Filter();overview.Text=$"共 {all.Length} 个型号记录，按芯片型号、封装或订货号搜索。";
+                    Filter();overview.Text=$"共 {all.Length} 个型号记录，输入完整型号（如 STM32C531CBT6）可直接选中对应版本。";
                     if(previous!=null)list.SelectedItem=list.Items.OfType<object>().FirstOrDefault(x=>Source(x)==Source(previous)&&DeviceName(x)==DeviceName(previous)&&Package(x)==Package(previous));
                 }
             }

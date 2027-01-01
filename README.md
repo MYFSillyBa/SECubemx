@@ -4,16 +4,17 @@
 
 - **STM32：** 原生 C# 配置引擎读取本机官方 STM32 全系列静态器件数据，按精确型号显示引脚、外设和时钟。可导入 IOC；仅在已支持的型号、模式、时钟及工具链组合上生成 CMake 或 Keil 工程。完整的数据目录不等于所有外设组合都可生成。
 - **ESP32：** 面向 Espressif 多系列目标，配置 GPIO、IO MUX / GPIO Matrix、外设、时钟、DMA 与中断，生成 ESP-IDF / PlatformIO 工程。
+- **v1.6.0 · ESP 时钟手输：** [输入频率、时钟源与外设速率，保存及生成前统一校验](docs/esp-clock-input.md)。
 - **统一工作流：** 支持原理图导入、配置校验、工程生成、现有用户代码保留及相应的软件验证。具体功能范围和实际通过的测试见各版发行说明。
 
-SECubemx 由 ESP32CubeMX 演进而来，既有工程格式、安装位置、更新资产名和嘉立创连接器协议继续兼容。开源交付：中文安装、运行与复现说明见本页；验收目标、验证方法和结果见 [目标验收表](docs/目标验收表.md)。
+SECubemx 由 ESP32CubeMX 演进而来，既有工程格式、安装位置、更新资产名和嘉立创连接器协议继续兼容。中文安装、运行与复现说明见本页；验收目标、验证方法和结果见 [目标验收表](docs/目标验收表.md)。
 
-## 配置 STM32 芯片（v1.5.0）
+## 配置 STM32 芯片（v1.6.0）
 
 1. 从正式版发布页下载 Windows x64 安装器 `ESP32CubeMX-Setup.exe` 和同名 SHA-256 文件，用 PowerShell 的 `Get-FileHash` 核对。已安装正式版也可从「设置 → 检查更新」升级，无需卸载或删除已有工程。
-2. 点 **新建 STM32 工程**，搜索芯片型号或订货号，确认封装。所有 STM32 芯片从同一入口打开；软件根据型号匹配数据，不需要选择配置引擎。默认沿用 `.stmx`。经典型号也可把已校验的配置保存为真正的 `.ioc`；已有 `.stmx` 工程和经典 `.ioc` 导入继续可用。
-3. 安装包新增 **STM32C5、STM32G5、STM32H7P**：383 个封装型号、941 个订货号。新型号的封装、引脚、外设和时钟资料已随软件安装，无需另装 CubeMX2。界面只给出该封装和订货号可证实的引脚选项；时钟图显示基于官方默认控制值的名义频率，不回写未验证的时钟配置。
-4. 需要固件时，在软件中按当前项目生成。新增型号中，[55 个订货号（24 个封装型号）](src/ESP32CubeMX.Core/Database/hal2-gpio-targets.json)支持普通 GPIO 输入或推挽输出，其中包括 STM32C531CBT6、STM32G553CBT6 和 STM32H7P4VGT6：程序随工程提供用到的驱动源码，不用自己下载 SDK。将源码编译为固件仍需 Arm GCC、CMake 与 Ninja。其他型号和组合以界面说明为准，不会用近似模板代替。经典型号继续使用本机相应数据包和原有生成路径。
+2. 点 **新建 STM32 工程**，搜索芯片系列、封装或完整型号，确认封装。例如，输入 `STM32C531CBT6TR` 会保留 `TR` 包装后缀，不会换成 `STM32C531CBT6`。所有 STM32 芯片从同一入口打开；软件根据型号匹配数据，不需要选择配置引擎。默认沿用 `.stmx`。经典型号也可把已校验的配置保存为真正的 `.ioc`；已有 `.stmx` 工程和经典 `.ioc` 导入继续可用。
+3. 安装包新增 **STM32C5、STM32G5、STM32H7P**：383 个封装型号，对应 941 个完整型号（含包装等后缀，不代表 941 种芯片）。新型号的封装、引脚、外设和时钟资料已随软件安装，无需另装 CubeMX2。界面只给出该封装和具体型号可证实的引脚选项；时钟图显示基于官方默认控制值的名义频率，不回写未验证的时钟配置。
+4. 需要固件时，在软件中按当前项目生成。新增型号中，[24 个封装型号（对应 55 个完整型号，含包装等后缀）](src/ESP32CubeMX.Core/Database/hal2-gpio-targets.json)支持普通 GPIO 输入或推挽输出，其中包括 STM32C531CBT6、STM32G553CBT6 和 STM32H7P4VGT6：程序随工程提供用到的驱动源码，不用自己下载 SDK。将源码编译为固件仍需 Arm GCC、CMake 与 Ninja。其他型号和组合以界面说明为准，不会用近似模板代替。经典型号继续使用本机相应数据包和原有生成路径。
 
 **支持包怎么用？** 在芯片选择或设置中打开「STM32 支持包管理」，按系列查看已安装与可用版本。可以从列表安装、导入完整本地 ZIP / 受支持的 DFP .pack，或粘贴受支持的 ST 官方 HTTPS 下载地址。不用先导入：软件会从常见 STM32Cube、CMSIS-Pack / Keil 位置和已配置的包目录识别已有支持包。通过核对的器件描述或完整 SDK 可直接复用，不再下载。仅有发布索引或下载缓存不算已安装；识别到中间件也不等于能为该芯片生成固件。外部安装和内置数据均只读，卸载只移除 SECubemx 自己安装的该版本。安装固件包只提供驱动文件，不会让尚不支持的外设配置自动变为可生成。新型号支持的普通 GPIO 工程默认已自带所需源码。
 
@@ -194,7 +195,7 @@ CLI 支持 `simulate <project.espmx>`、`native-sim <project.espmx> <compiler> <
 
 ## 安装与本地运行
 
-从 [GitHub Releases](https://github.com/MYFSillyBa/esp32cubemx/releases/latest) 或 [Gitee Releases](https://gitee.com/myfsillyb/esp32cubemx/releases/latest) 下载 `ESP32CubeMX-Setup.exe` 并按安装向导完成安装。也可以从源码运行：
+从 [GitHub Releases](https://github.com/MYFSillyBa/SECubemx/releases/latest) 或 [Gitee Releases](https://gitee.com/myfsillyb/esp32cubemx/releases/latest) 下载 `ESP32CubeMX-Setup.exe` 并按安装向导完成安装。也可以从源码运行：
 
 1. 安装 .NET 10 SDK。已有 ESP-IDF SDK 时可自动发现；没有时可在新建工程流程中下载安装。只有 PlatformIO 框架不需要本机 ESP-IDF。
 2. 执行以下命令。
@@ -232,7 +233,7 @@ dotnet run --project tests/ESP32CubeMX.Smoke -- artifacts/idf-smoke --idf
 .\scripts\Build-Installer.ps1 -Makensis 'C:\Program Files (x86)\NSIS\makensis.exe'
 ~~~
 
-冒烟测试覆盖 SDK 版本解析、目标支持矩阵、按版本生成的依赖与源码差异；`--idf` 会调用真实 ESP-IDF 编译生成的混合外设工程。发布前另用本地已安装的 ESP-IDF 5.2.7、5.5.4 验证生成工程（含 Wi-Fi/BLE）的构建。
+`--idf` 由程序从本地已安装的 SDK 中发现真实路径（包括 `IDF_PATH` 提示），再设置测试工程的 `SdkPath` 并调用构建；环境变量本身不会覆盖普通用户工程已保存的 SDK 选择。冒烟测试覆盖 SDK 版本解析、目标支持矩阵、按版本生成的依赖与源码差异；`--idf` 会调用真实 ESP-IDF 编译生成的混合外设工程。发布前另用本地已安装的 ESP-IDF 5.2.7、5.5.4 验证生成工程（含 Wi-Fi/BLE）的构建。
 
 更新器检查 GitHub Release 和 Gitee `updates/latest.json`，校验安装包大小和 SHA-256 后安装。发布资产使用固定文件名 `ESP32CubeMX-Setup.exe`，支持 `v主.次.修订` 三段版本。Gitee 更新清单使用 `tag`、`size`、`sha256`、`notes`、`force_update` 字段。
 
@@ -263,5 +264,5 @@ dotnet run --project tests/ESP32CubeMX.Smoke -- artifacts/idf-smoke --idf
 
 ## 仓库
 
-- [GitHub](https://github.com/MYFSillyBa/esp32cubemx)
+- [GitHub](https://github.com/MYFSillyBa/SECubemx)
 - [Gitee](https://gitee.com/myfsillyb/esp32cubemx)

@@ -30,7 +30,7 @@ internal sealed partial class Stm32Hal2DeviceWindow : Window
     private static string Dash(string? value)=>string.IsNullOrWhiteSpace(value)?"未记录":value;
     private static string Freq(decimal? hz)=>hz.HasValue?hz.Value.ToString("0.###",CultureInfo.InvariantCulture)+" Hz":"未知";
 
-    public Stm32Hal2DeviceWindow(Stm32Hal2Catalog catalog,Stm32Hal2DeviceEntry entry,Stm32Hal2PinConfiguration? opened=null,string? openedPath=null)
+    public Stm32Hal2DeviceWindow(Stm32Hal2Catalog catalog,Stm32Hal2DeviceEntry entry,Stm32Hal2PinConfiguration? opened=null,string? openedPath=null,string? initialOrderCode=null)
     {
         this.catalog=catalog;this.entry=entry;config=opened;projectPath=openedPath;Title=WindowTitle;
         Icon=Ui.AppIcon;Width=1440;Height=900;MinWidth=1100;MinHeight=680;
@@ -39,8 +39,8 @@ internal sealed partial class Stm32Hal2DeviceWindow : Window
         header.Children.Add(Id(Text("SECubemx · "+entry.ReferenceName,true),"Hal2DeviceTitle"));
         header.Children.Add(Text($"{entry.Family} · {entry.Line} · {entry.Package} · 裸片 {entry.DieName}"));
         header.Children.Add(Id(new Border{Background=Ui.BrandYellowSoft,Padding=new Thickness(8,6),Child=Text("可配置引脚并保存 STM32 工程。外设、时钟和中断页面当前提供器件资料，不写入芯片。")},"Hal2ReadOnlyNotice"));
-        orderCodes=Id(new ComboBox{ItemsSource=entry.OrderCodes,SelectedItem=opened?.OrderCode??(entry.OrderCodes.Count==1?entry.OrderCodes[0]:null),
-            PlaceholderText="请选择订货号",MinWidth=245},"Hal2OrderCode");
+        orderCodes=Id(new ComboBox{ItemsSource=entry.OrderCodes,SelectedItem=opened?.OrderCode??initialOrderCode??(entry.OrderCodes.Count==1?entry.OrderCodes[0]:null),
+            PlaceholderText="请选择完整型号",MinWidth=245},"Hal2OrderCode");
         code=orderCodes.SelectedItem as string;
         orderNote=Text("");header.Children.Add(EditorToolbar(opened));header.Children.Add(orderNote);
         var root=new Grid{Margin=new Thickness(12),RowDefinitions=new("Auto,*,Auto"),RowSpacing=9};
@@ -62,10 +62,10 @@ internal sealed partial class Stm32Hal2DeviceWindow : Window
         catch(Exception ex){limitationStatus="限制描述读取失败："+ex.Message;}
         UpdateOrderNote();UpdateToolbar();tabs.SelectionChanged+=(_,e)=>{if(ReferenceEquals(e.Source,tabs))ShowTab();};tabs.SelectedIndex=0;ShowTab();
     }
-    private void UpdateOrderNote()=>orderNote.Text=code is null?"未选具体订货号：以下为封装与裸片级资料，不代表每款可订购芯片的全部外设均可用。":
+    private void UpdateOrderNote()=>orderNote.Text=code is null?"尚未选择完整型号。以下显示该封装与裸片的资料，具体芯片可用的外设可能不同。":
         "已选择 "+code+"；"+(restrictions?.For(code) is {} cut?
-            $"官方该订货号记录移除 {cut.RemovedPeripherals.Count} 个外设、{cut.RemovedMiddlewares.Count} 个中间件、{cut.RemovedUtilities.Count} 个 utility。":
-            "没有该订货号的明确限制记录，不能推断无任何限制。"+limitationStatus);
+            $"官方资料标明该型号不含 {cut.RemovedPeripherals.Count} 个外设、{cut.RemovedMiddlewares.Count} 个中间件、{cut.RemovedUtilities.Count} 个工具组件。":
+            "官方资料未列出该型号的具体限制，不代表所有功能都可用。"+limitationStatus);
     private string Required(string kind)=>catalog.ResolveDescriptor(entry,kind)??throw new InvalidDataException("缺少经过匹配的 "+kind+" 描述符。");
     private Control BuildPins()
     {
@@ -124,7 +124,7 @@ internal sealed partial class Stm32Hal2DeviceWindow : Window
         var removed=cut?.RemovedPeripherals.ToHashSet(StringComparer.OrdinalIgnoreCase)??new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool Removed(Stm32Hal2Peripheral p)=>removed.Contains(p.Name)||removed.Contains(p.Id);
         var query=Id(new TextBox{Watermark="搜索外设实例 / 类型 / 协议"},"Hal2PeripheralSearch");
-        var list=Id(new ListBox{ItemTemplate=new FuncDataTemplate<Stm32Hal2Peripheral>((p,_)=>Text(p is null?"":p.Name+" · "+p.Type+(Removed(p)?" · 本订货号不提供":"")))},"Hal2PeripheralList");
+        var list=Id(new ListBox{ItemTemplate=new FuncDataTemplate<Stm32Hal2Peripheral>((p,_)=>Text(p is null?"":p.Name+" · "+p.Type+(Removed(p)?" · 该型号不提供":"")))},"Hal2PeripheralList");
         var host=Id(new ContentControl{Content=Text("选择外设实例查看裸片级官方静态描述。")},"Hal2PeripheralReadback");
         var side=new Grid{RowDefinitions=new("Auto,Auto,*"),RowSpacing=5};
         side.Children.Add(Text($"官方裸片外设描述：{data.Peripherals.Count} 个条目",true));Grid.SetRow(query,1);side.Children.Add(query);
@@ -136,7 +136,7 @@ internal sealed partial class Stm32Hal2DeviceWindow : Window
             if(list.SelectedItem is not Stm32Hal2Peripheral p)return;
             var r=new StackPanel{Spacing=5};r.Children.Add(Text(p.Name+" · "+p.Type,true));
             r.Children.Add(Text($"实体 {p.EntityType} · 版本 {Dash(p.Version)} · ID {p.Id}"));
-            r.Children.Add(Text(Removed(p)?"明确限制：该订货号移除此外设；下面仅保留裸片原始资料用于对照。":"裸片级描述；订货号、上下文及关联限制需要独立确认。以下不是当前模式。"));
+            r.Children.Add(Text(Removed(p)?"该型号不提供此外设。以下裸片资料仅供对照。":"以下为裸片资料，不代表已启用的模式。实际支持情况取决于完整型号和配置。"));
             foreach(var pr in p.Protocols){r.Children.Add(Text("协议："+pr.Type+" "+pr.Version,true));
                 foreach(var mode in pr.Modes)r.Children.Add(Text(Stm32ChineseUi.WithToken(Stm32ChineseUi.Mode(mode),mode)));
                 foreach(var signal in pr.Signals)r.Children.Add(Text("信号 "+signal.Signal+" · "+signal.Role));}
@@ -152,7 +152,7 @@ internal sealed partial class Stm32Hal2DeviceWindow : Window
     {
         var clock=Stm32Hal2Clock.Load(Required("clock"));
         var panel=new Grid{RowDefinitions=new("Auto,*"),RowSpacing=5};
-        panel.Children.Add(Text($"{clock.Nodes.Count} 个原始节点 · {clock.Edges.Count} 条拓扑关系 · {clock.Diagnostics.Count} 条诊断。默认值为描述符名义读回，不是已配置或实测频率；不提供编辑。图中包含共用描述的节点，实际可用外设仍受订货号和启用条件限制。"));
+        panel.Children.Add(Text($"{clock.Nodes.Count} 个原始节点 · {clock.Edges.Count} 条拓扑关系 · {clock.Diagnostics.Count} 条诊断。默认值为描述符名义读回，不是已配置或实测频率；不提供编辑。图中包含共用描述的节点，实际可用外设取决于具体型号和启用条件。"));
         var modes=new TabControl();modes.Items.Add(new TabItem{Header="拓扑图（只读）"});modes.Items.Add(new TabItem{Header="节点和诊断",Content=ClockList(clock)});
         ((TabItem)modes.Items[0]!).Content=ClockGraph(clock);
         modes.SelectedIndex=0;Grid.SetRow(modes,1);panel.Children.Add(modes);return panel;
@@ -235,13 +235,13 @@ internal sealed partial class Stm32Hal2DeviceWindow : Window
     {
         var p=new StackPanel{Spacing=8};p.Children.Add(Text("官方来源与执行上下文",true));
         p.Children.Add(Text(entry.ReferenceName+" · "+entry.PackName+" "+entry.PackVersion));
-        p.Children.Add(Text("订货号："+string.Join(" / ",entry.OrderCodes)));
+        p.Children.Add(Text("可选完整型号："+string.Join(" / ",entry.OrderCodes)));
         p.Children.Add(Text("上下文（只读，不自动选择 TrustZone）",true));
         foreach(var e in entry.ExecutionEngines)p.Children.Add(Text($"{e.Name} · TrustZone {Dash(e.TrustZone)} · Security {Dash(e.Security)}"+(e.IsDefault?" · 默认声明":"")));
         p.Children.Add(Text("描述符匹配结果",true));
         foreach(var d in entry.Descriptors.Values.OrderBy(d=>d.Kind))
             p.Children.Add(Text($"{d.Kind} · {(d.Available?"已匹配":"不可用")} · {d.RelativePath} · schema {d.ActualSchemaVersion} · 版本 {d.ActualVersion}"+(d.Diagnostic is {} note?" · "+note:"")));
-        p.Children.Add(Text("引脚分配采用 HAL2 封装、复用和订货号约束，与其他 STM32 工程一样保存在 .stmx 文件。仅显示时钟和外设的官方描述，不等于支持全部硬件配置、信号电气属性或模式。"));
+        p.Children.Add(Text("引脚分配遵循 HAL2 的封装、复用和具体型号限制，与其他 STM32 工程一样保存在 .stmx 文件。仅显示时钟和外设的官方描述，不等于支持全部硬件配置、信号电气属性或模式。"));
         return Scroll(Card(p));
     }
 }

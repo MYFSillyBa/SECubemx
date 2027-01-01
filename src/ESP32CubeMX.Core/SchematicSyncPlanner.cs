@@ -374,7 +374,15 @@ public static class SchematicSyncPlanner
                     foreach(var key in prior.Parameters.Keys.Where(k=>!change.Incoming.Parameters.ContainsKey(k)))
                         if(config.Parameters.TryGetValue(key,out string? value)&&value==prior.Parameters[key])config.Parameters.Remove(key);
                 foreach(var pair in change.Incoming.Parameters)config.Parameters[pair.Key]=pair.Value;
-                if(!string.IsNullOrWhiteSpace(change.Incoming.ClockSource))config.ClockSource=change.Incoming.ClockSource;
+                // A removed imported value must disappear, without erasing an unrelated manual override.
+                if(!string.IsNullOrWhiteSpace(change.Incoming.ClockSource)||prior is not null&&config.ClockSource==prior.ClockSource)
+                    config.ClockSource=change.Incoming.ClockSource;
+                if(prior is not null)
+                {
+                    var incomingNames=change.Incoming.Devices.Select(d=>d.Name).ToHashSet(StringComparer.Ordinal);
+                    foreach(var removed in prior.Devices.Where(d=>!incomingNames.Contains(d.Name)))
+                        config.Devices.RemoveAll(d=>DeviceValue(d)==DeviceValue(removed));
+                }
                 foreach(var device in change.Incoming.Devices)
                 {
                     var existingDevice=config.Devices.FirstOrDefault(d=>d.Name==device.Name);

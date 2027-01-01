@@ -27,7 +27,7 @@ internal static partial class Program
         string txt(string id)=>(Find(w,"stm32-clock-"+id)as TextBox)?.Text??"";
         try{
             Wait(()=>Button(w,"使用该型号")!=null,"new chip selector");
-            var input=Fields(w).OfType<TextBox>().Single(t=>t.Watermark?.Contains("搜索型号")==true);
+            var input=(TextBox)(Find(w,"Stm32CatalogSearch")??throw new InvalidOperationException("Missing Stm32CatalogSearch"));
             input.Text="STM32H723VGTx";Pump();
             var list=Fields(w).OfType<ListBox>().Single(l=>l.Items.OfType<Stm32DeviceEntry>().Any());
             var selected=list.Items.OfType<Stm32DeviceEntry>().Single(x=>x.ReferenceName=="STM32H723VGTx");

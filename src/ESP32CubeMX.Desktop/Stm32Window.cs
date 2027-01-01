@@ -268,7 +268,7 @@ internal sealed class Stm32Window : Window
         panel.Children.Add(tree);
         if(!clock.Valid)panel.Children.Add(Notice("当前时钟配置无效："+string.Join("；",clock.Errors)));
         panel.Children.Add(Sub("上图是 STM32F407 的完整主时钟树：HSI/HSE/LSE/LSI、PLL 输入选择与 M/N/P/Q、SYSCLK 选择、AHB→HCLK→APB1/APB2、定时器倍频、ADC 预分频、PLL48CLK、RTC 时钟源和 IWDG。每个数值框都可以直接填写，不再使用 CPU 目标频率预设下拉框。"));
-        panel.Children.Add(Sub($"当前：{Stm32Clock.Describe(clock)}；Flash 等待周期 {clock.FlashWaitStates}。约束：HSE 4–26 MHz；PLLM 2–63、PLLN 50–432、PLLP 只能 2/4/6/8、PLLQ 2–15；VCO 输入 1–2 MHz、VCO 输出 192–432 MHz；SYSCLK/HCLK ≤168 MHz；APB1 ≤42 MHz；APB2 ≤84 MHz；ADC ≤36 MHz；AHB/APB 分频只能取 1/2/4/8/16（AHB 还可 64/128/256/512）。"));
+        panel.Children.Add(Sub($"当前：{Stm32Clock.Describe(clock)}；Flash 等待周期 {clock.FlashWaitStates}。约束：HSE 4–26 MHz；PLLM 2–63、PLLN 50–432、PLLP 只能 2/4/6/8、PLLQ 2–15；VCO 输入 0.95–2.10 MHz、VCO 输出 {Stm32Clock.MinVcoMHz}–{Stm32Clock.MaxVcoMHz} MHz，启用时 PLLP 输出最低 {Stm32Clock.MinPllOutMHz} MHz（Flash 等待周期按 HCLK、3.3 V 计算）；SYSCLK/HCLK ≤168 MHz；APB1 ≤42 MHz；APB2 ≤84 MHz；ADC ≤36 MHz；AHB/APB 分频只能取 1/2/4/8/16（AHB 还可 64/128/256/512）。"));
         panel.Children.Add(Sub("时钟源来自 STM32F407 数据手册 RCC 规则与 STM32CubeMX 的时钟配置模型；HSE 通过 HAL 的 HSE_VALUE 传给驱动。RTC 选择 HSE÷N 时会启用 HSE 并写入 RCC 外设时钟配置。"));
         return PageScroll(panel);
     }

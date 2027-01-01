@@ -17,7 +17,7 @@ public static class Stm32Hal2ProjectGenerator
     {
         ArgumentNullException.ThrowIfNull(configuration);
         if(!IsSupported(configuration.Entry.ReferenceName,configuration.OrderCode,configuration.Context))
-            throw new NotSupportedException("该订购型号或安全上下文未验证，不能生成 STM32 工程。");
+            throw new NotSupportedException("该具体型号或安全上下文未验证，不能生成 STM32 工程。");
         if(!Stm32Hal2GpioTargets.Matches(configuration.Entry,configuration.OrderCode,configuration.Context)) throw new InvalidDataException("芯片包与已验证配置不匹配。");
         var template=Stm32Hal2GpioTargets.Template(configuration.Entry.ReferenceName,configuration.OrderCode,configuration.Context);
         var t=Targets.Single(x=>x.Order==template) with { Order=configuration.OrderCode };

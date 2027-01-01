@@ -33,6 +33,14 @@ Check(n["missing"].ComputedHz==null&&n["unknown"].ComputedHz==null&&n["orphan"].
 Check(n["cycle1"].ComputedHz==null&&n["cycle2"].ComputedHz==null,"cycle rejected, no recursion leak");
 Check(!snapshot.CanEdit&&snapshot.Nodes.All(x=>!x.CanEdit),"unverified HAL2 writes always disabled");
 Check(snapshot.Diagnostics.Any(x=>x.Code=="DeclaredFrequencyConflict")&&snapshot.Diagnostics.Any(x=>x.Code=="DefaultValueConflict")&&snapshot.Diagnostics.Any(x=>x.Code=="UnpairedMuxInput"),"explicit useful diagnostics");
+var ev=snapshot.Diagnostics.Single(x=>x.Code=="DeclaredFrequencyConflict"&&x.NodeId=="pllOut").Evidence;
+Check(ev is {DefaultRouteHz:84_000_000m,RecordedRouteHz:42_000_000m,DeclaredHz:123m,Status:"NeitherRouteMatchesDeclaration"}
+    && ev.DefaultRoute.Contains("÷2")&&ev.RecordedRoute!.Contains("÷4"),"two independent routes use their own controls, never the endpoint default");
+using var altDoc=JsonDocument.Parse(fixture.Replace("\"id\":\"muxOut\",\"type\":\"editableValue\",\"default\":8000000","\"id\":\"muxOut\",\"type\":\"editableValue\",\"default\":16000000"));
+var alternate=Stm32Hal2Clock.Parse(altDoc.RootElement);
+var muxEvidence=alternate.Diagnostics.Single(x=>x.Code=="DeclaredFrequencyConflict"&&x.NodeId=="muxOut").Evidence;
+Check(muxEvidence is {DefaultRouteHz:8_000_000m,RecordedRouteHz:16_000_000m,Status:"RecordedRouteMatchesDeclaration"}
+    &&alternate.Nodes.Single(x=>x.Id=="muxOut").ComputedHz==8_000_000m,"recorded selector replay can explain a conflict but never overwrites the declared-default path");
 var inlineTree=System.Text.Json.Nodes.JsonNode.Parse(fixture)!;
 var divider=inlineTree["tree"]!["elements"]!.AsArray().Single(x=>x?["id"]?.GetValue<string>()=="div")!;
 divider["outputTargets"]![0]="frac";
@@ -45,7 +53,7 @@ var actionFixture = n["muxOut"] with {
     ClockedInstances=["DAC1SH"]};
 var detail=ESP32CubeMX.Desktop.Stm32Hal2ClockUiText.Describe(actionFixture);
 Check(detail.Contains("32 kHz（32000 Hz）")&&detail.Contains("32.768 kHz（32768 Hz）")&&detail.Contains("资料频率范围")&&detail.Contains("上限 33 kHz"),"desktop clock detail separates computed/declared/limits and shows unit");
-Check(detail.Contains("绑定DAC1 或 DAC2")&&detail.Contains("未判定是否满足")&&detail.Contains("$get(")&&detail.Contains("具体订货号可能裁剪"),"desktop clock detail describes guard without declaring active");
+Check(detail.Contains("绑定DAC1 或 DAC2")&&detail.Contains("未判定是否满足")&&detail.Contains("$get(")&&detail.Contains("部分型号可能不含这些外设"),"desktop clock detail describes guard without declaring active");
 var complex=actionFixture with{Actions=[new("enable","notEvaluated() && opaque()","",[])]};
 Check(ESP32CubeMX.Desktop.Stm32Hal2ClockUiText.Describe(complex).Contains("条件原文：notEvaluated() && opaque()")&&!ESP32CubeMX.Desktop.Stm32Hal2ClockUiText.Describe(complex).Contains("先在外设配置中绑定"),"opaque guard remains uninterpreted");
 Check(ESP32CubeMX.Desktop.Stm32Hal2ClockUiText.Diagnostic(new("X","DeclaredLimitConflict","raw")).Contains("名义频率超出资料声明的上下限。 [DeclaredLimitConflict]"),"Chinese diagnostic retains underlying identifier");

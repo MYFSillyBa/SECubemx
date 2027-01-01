@@ -289,17 +289,26 @@ public static class ReliabilityAnalysis
 {
     public static PulseCaptureReport AnalyzePulseCsv(string path,double expectedHz,double tolerancePercent,double maximumJitterUs)
     {
-        if(expectedHz<=0||tolerancePercent<0||maximumJitterUs<0)throw new ArgumentException("频率和容差无效。");
+        if(!double.IsFinite(expectedHz)||!double.IsFinite(tolerancePercent)||!double.IsFinite(maximumJitterUs)||expectedHz<=0||tolerancePercent<0||maximumJitterUs<0)throw new ArgumentException("频率和容差无效。");
         var lines=File.ReadAllLines(path);
         if(lines.Length<4||!lines[0].Trim().Equals("TimestampUs,Level",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("输入 CSV 列应为 TimestampUs,Level。");
-        var edges=lines.Skip(1).Where(l=>!string.IsNullOrWhiteSpace(l)).Select(l=>l.Split(',')).Select(f=>(Time:double.Parse(f[0],CultureInfo.InvariantCulture),Level:int.Parse(f[1],CultureInfo.InvariantCulture))).ToArray();
-        if(edges.Any(e=>!double.IsFinite(e.Time)||e.Level is not (0 or 1))||edges.Zip(edges.Skip(1),(a,b)=>b.Time<=a.Time||a.Level==b.Level).Any(x=>x))
+        var edges=new List<(double Time,int Level)>();
+        for(int i=1;i<lines.Length;i++)
+        {
+            if(string.IsNullOrWhiteSpace(lines[i]))continue;
+            string[] f=lines[i].Split(',',StringSplitOptions.TrimEntries);
+            if(f.Length!=2||!double.TryParse(f[0],NumberStyles.Float,CultureInfo.InvariantCulture,out double t)||!double.IsFinite(t)
+                ||!int.TryParse(f[1],NumberStyles.Integer,CultureInfo.InvariantCulture,out int level)||level is not (0 or 1))
+                throw new InvalidDataException($"边沿 CSV 第 {i+1} 行无效：需要时间戳（微秒）和 0 或 1 的电平。");
+            edges.Add((t,level));
+        }
+        if(edges.Zip(edges.Skip(1),(a,b)=>b.Time<=a.Time||a.Level==b.Level).Any(x=>x))
             throw new InvalidDataException("采样时间必须递增，电平边沿必须交替。");
         var rising=edges.Where(e=>e.Level==1).Select(e=>e.Time).ToArray();
         var periods=rising.Zip(rising.Skip(1),(a,b)=>b-a).ToArray();
         if(periods.Length<2)throw new InvalidDataException("至少需要两个完整周期。");
         double average=periods.Average(),hz=1e6/average,jitter=periods.Max()-periods.Min();
-        var high=new List<double>();for(int i=0;i<edges.Length-1;i++)if(edges[i].Level==1&&edges[i].Time>=rising[0]&&edges[i+1].Time<=rising[^1])high.Add(edges[i+1].Time-edges[i].Time);
+        var high=new List<double>();for(int i=0;i<edges.Count-1;i++)if(edges[i].Level==1&&edges[i].Time>=rising[0]&&edges[i+1].Time<=rising[^1])high.Add(edges[i+1].Time-edges[i].Time);
         string hash=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
         bool pass=Math.Abs(hz-expectedHz)/expectedHz*100<=tolerancePercent&&jitter<=maximumJitterUs;
         return new(hash,periods.Length,hz,periods.Min(),periods.Max(),jitter,high.Count==periods.Length?100*high.Sum()/periods.Sum():null,pass);
@@ -307,11 +316,20 @@ public static class ReliabilityAnalysis
 
     public static IReadOnlyList<FaultRecoveryReport> AnalyzeFaultCsv(string path,double maxRecoveryMs)
     {
-        if(maxRecoveryMs<=0)throw new ArgumentException("恢复时间预算必须大于零。");
+        if(!double.IsFinite(maxRecoveryMs)||maxRecoveryMs<=0)throw new ArgumentException("恢复时间预算必须大于零。");
         var lines=File.ReadAllLines(path);
         if(lines.Length<2||!lines[0].Trim().Equals("Fault,InjectedUs,RecoveredUs,Success",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("输入 CSV 列应为 Fault,InjectedUs,RecoveredUs,Success。");
-        var events=lines.Skip(1).Where(l=>!string.IsNullOrWhiteSpace(l)).Select(l=>l.Split(',')).Select(f=>(Fault:f[0],Start:double.Parse(f[1],CultureInfo.InvariantCulture),End:double.Parse(f[2],CultureInfo.InvariantCulture),Success:bool.Parse(f[3]))).ToArray();
-        if(events.Length==0||events.Any(e=>!double.IsFinite(e.Start)||!double.IsFinite(e.End)||e.End<e.Start))throw new InvalidDataException("故障注入记录无效。");
+        var events=new List<(string Fault,double Start,double End,bool Success)>();
+        for(int i=1;i<lines.Length;i++)
+        {
+            if(string.IsNullOrWhiteSpace(lines[i]))continue;
+            string[] f=lines[i].Split(',',StringSplitOptions.TrimEntries);
+            if(f.Length!=4||f[0].Length==0||!double.TryParse(f[1],NumberStyles.Float,CultureInfo.InvariantCulture,out double start)||!double.IsFinite(start)
+                ||!double.TryParse(f[2],NumberStyles.Float,CultureInfo.InvariantCulture,out double end)||!double.IsFinite(end)||end<start||!bool.TryParse(f[3],out bool success))
+                throw new InvalidDataException($"故障 CSV 第 {i+1} 行无效：需要故障名、注入和恢复时间（微秒）以及 true/false。");
+            events.Add((f[0],start,end,success));
+        }
+        if(events.Count==0)throw new InvalidDataException("故障 CSV 没有采样记录。");
         string hash=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
         return events.GroupBy(e=>e.Fault).Select(g=>new FaultRecoveryReport(hash,g.Key,g.Count(),g.Count(e=>!e.Success),g.Max(e=>(e.End-e.Start)/1000),g.All(e=>e.Success&&(e.End-e.Start)/1000<=maxRecoveryMs))).ToArray();
     }

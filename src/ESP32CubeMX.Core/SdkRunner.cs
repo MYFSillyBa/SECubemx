@@ -113,7 +113,6 @@ public static class SdkRunner
         if (tools is not null) psi.Environment["IDF_TOOLS_PATH"] = tools;
         if (OperatingSystem.IsWindows())
         {
-            static string Q(string s) => "'" + s.Replace("'", "''") + "'";
             string? python = installation?.PythonPath ?? FindPython(tools, sdk);
             if (python is not null)
             {
@@ -121,11 +120,17 @@ public static class SdkRunner
                 psi.Environment["PATH"] = Path.GetDirectoryName(python) + Path.PathSeparator + existingPath;
                 psi.Environment["IDF_PYTHON_ENV_PATH"] = Directory.GetParent(Path.GetDirectoryName(python)!)!.FullName;
             }
-            string command = "$ErrorActionPreference='Stop'; . " + Q(export) +
-                "; if (!$env:IDF_PATH) { exit 1 }; & " + (python is null ? "python" : Q(python)) + " " +
-                Q(Path.Combine(sdk, "tools", "idf.py")) + " " + string.Join(" ", args.Select(Q)) + "; exit $LASTEXITCODE";
+            // Paths and arguments are data, not PowerShell source. This preserves Unicode,
+            // quotes and spaces while keeping warning/progress records out of CLIXML.
+            psi.Environment["SECUBEMX_IDF_INVOCATION"]=System.Text.Json.JsonSerializer.Serialize(new {
+                activation=export, interpreter=python??"python", tool=Path.Combine(sdk,"tools","idf.py"), arguments=args
+            });
+            const string command = "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); " +
+                "$invocation=ConvertFrom-Json -InputObject $env:SECUBEMX_IDF_INVOCATION; Remove-Item Env:SECUBEMX_IDF_INVOCATION; " +
+                ". $invocation.activation; if (!$env:IDF_PATH) { exit 1 }; " +
+                "$idfArguments=[string[]]@($invocation.arguments); & $invocation.interpreter $invocation.tool @idfArguments; exit $LASTEXITCODE";
             psi.FileName = "powershell.exe";
-            foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(command)) })
+            foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-OutputFormat", "Text", "-Command", command })
                 psi.ArgumentList.Add(arg);
         }
         else

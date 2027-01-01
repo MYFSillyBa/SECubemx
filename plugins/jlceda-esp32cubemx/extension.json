@@ -11,7 +11,7 @@
 	"license": "Apache-2.0",
 	"repository": {
 		"type": "github",
-		"url": "https://github.com/MYFSillyBa/esp32cubemx"
+		"url": "https://github.com/MYFSillyBa/SECubemx"
 	},
 	"categories": "Schematic",
 	"keywords": [
@@ -23,8 +23,8 @@
 	"images": {
 		"logo": "./images/logo.png"
 	},
-	"homepage": "https://github.com/MYFSillyBa/esp32cubemx",
-	"bugs": "https://github.com/MYFSillyBa/esp32cubemx/issues",
+	"homepage": "https://github.com/MYFSillyBa/SECubemx",
+	"bugs": "https://github.com/MYFSillyBa/SECubemx/issues",
 	"activationEvents": {},
 	"entry": "./dist/index",
 	"dependentExtensions": {},

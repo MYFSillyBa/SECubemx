@@ -116,7 +116,10 @@ internal static class Stm32OfficialTests
         var f103 = db.LoadClock(db.LoadDevice(entries["STM32F103C8Tx"]!));
         var h743 = db.LoadClock(db.LoadDevice(entries["STM32H743VITx"]!));
         var g474 = db.LoadClock(db.LoadDevice(entries["STM32G474RETx"]!));
-        Check(f103.Nodes.Count == 37 && h743.Nodes.Count == 130 && g474.Nodes.Count == 80,
+        Check(f103.Nodes.Count == 37 && h743.Nodes.Count == 130 && g474.Nodes.Count == 79
+            && !g474.Nodes.Any(n=>n.Id.Equals("LCDOutput",StringComparison.OrdinalIgnoreCase))
+            && g474.Nodes.Any(n=>n.Id.Contains("RTC",StringComparison.OrdinalIgnoreCase))
+            && db.LoadClock(Mcu("STM32L433CBTx")).Nodes.Any(n=>n.Id.Equals("LCDOutput",StringComparison.OrdinalIgnoreCase)),
             $"F1/H7/G4 clock graphs have their own official node sets (F103={f103.Nodes.Count}, H743={h743.Nodes.Count}, G474={g474.Nodes.Count})");
         Check(!h743.Nodes.Any(n => n.Id.Contains("CPU2", StringComparison.OrdinalIgnoreCase) || n.Id.Contains("DSI", StringComparison.OrdinalIgnoreCase))
             && !h743.Labels!.Any(l => l.Text.Contains("CPU2", StringComparison.OrdinalIgnoreCase) || l.Text.Contains("DSI", StringComparison.OrdinalIgnoreCase)),

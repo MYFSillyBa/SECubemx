@@ -54,7 +54,7 @@ public sealed partial class MainWindow : Window
     private Button? undoButton,redoButton;
     private readonly Stack<string> undoHistory=new(),redoHistory=new();
     private string snapshot="",savedSnapshot="";
-    public bool IsDirty => hasProject&&(dirty||projectFile is null);
+    public bool IsDirty => hasProject&&(dirty||clockDraft.Count>0||projectFile is null);
     public bool HasProject => hasProject;
     internal string CurrentChipName => ChipCatalog.Get(project.Target).Name;
     internal void OpenCurrentChipDocumentation() => Ui.OpenUrl(ChipCatalog.Get(project.Target).Documentation);
@@ -73,6 +73,15 @@ public sealed partial class MainWindow : Window
         diagram.PinMenuRequested+=ShowPinMenu;
         diagram.ZoomChanged+=ratio=>zoomLabel.Text=$"{ratio*100:F0}%";
         generateButton.Click += async (_, _) => await RunGuarded(Generate);
+        bool savingByShortcut=false;
+        AddHandler(Avalonia.Input.InputElement.KeyDownEvent,async (_,e)=>{
+            if(!hasProject||e.Key!=Avalonia.Input.Key.S||e.KeyModifiers!=Avalonia.Input.KeyModifiers.Control)return;
+            e.Handled=true;
+            if(savingByShortcut)return;
+            savingByShortcut=true;
+            try{await RunGuarded(async()=>{await SaveProjectAsync();});}
+            finally{savingByShortcut=false;}
+        },Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Content = BuildLayout();
         Closing += async (_, e) =>
         {
@@ -278,7 +287,7 @@ public sealed partial class MainWindow : Window
     private void ShowWorkspace()
     {
         hasProject = true;
-        clockNotice="";showDisabledClockBranches=false;
+        clockNotice="";clockDraft.Clear();showDisabledClockBranches=false;
         pageHost.Content = workspacePage;
         SelectWorkspace(0);
         Title = $"SECubemx — {project.Name}";
@@ -690,96 +699,45 @@ public sealed partial class MainWindow : Window
     private void DrawClocks()
     {
         clocks.Children.Clear();
-        var chip=ChipCatalog.Get(project.Target);
         var model=ClockTreeCatalog.Describe(project,showDisabledClockBranches);
         clocks.Children.Add(Heading("时钟树"));
-        clocks.Children.Add(Sub("选择 CPU 频率、主晶振和 RTC 时钟源；时钟节点的频率与“× / ÷”关系会立即重新计算。外设分支的时钟源可分别选择。"));
+        BuildClockForm(model);
 
-        Control ValuePill(string text)=>new Border{Background=Ui.Subtle,BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(7),Padding=new Thickness(10,5),Child=new TextBlock{Text=text,FontSize=12,Foreground=Ui.Ink,VerticalAlignment=VerticalAlignment.Center}};
-        var inputs=new StackPanel{Orientation=Orientation.Horizontal,Spacing=18};
-        var frequency=new ComboBox{ItemsSource=chip.CpuFrequenciesMHz,SelectedItem=project.CpuFrequencyMHz,Width=135};
-        frequency.SelectionChanged+=(_,_)=>{if(frequency.SelectedItem is int mhz&&mhz!=project.CpuFrequencyMHz){project.CpuFrequencyMHz=mhz;clockNotice="";MarkChanged();RefreshAll();SetStatus("CPU 时钟已设为 "+mhz+" MHz");}};
-        inputs.Children.Add(Labeled("CPU 频率 (MHz)",frequency));
-        if(model.XtalChoices.Length>1)
-        {
-            var xtalPicker=new ComboBox{ItemsSource=model.XtalChoices.Select(XtalChoiceLabel).ToArray(),SelectedItem=XtalChoiceLabel(model.XtalChoice),Width=145};
-            xtalPicker.SelectionChanged+=(_,_)=>{
-                if(xtalPicker.SelectedIndex<0||xtalPicker.SelectedIndex>=model.XtalChoices.Length)return;
-                string choice=model.XtalChoices[xtalPicker.SelectedIndex];if(choice==model.XtalChoice)return;
-                if(!ClockTreeCatalog.TrySelectXtal(project,choice,out string error)){clockNotice=error;SetStatus(error);DrawClocks();return;}
-                clockNotice="";MarkChanged();RefreshAll();SetStatus("主晶振已切换到 "+XtalChoiceLabel(choice));
-            };
-            inputs.Children.Add(Labeled("主晶振",xtalPicker));
-        }
-        else
-        {
-            string xtalRate=model.Sources.TryGetValue("XTAL",out var xtal)?xtal.Rate:ClockTreeCatalog.FormatFrequency(null);
-            inputs.Children.Add(Labeled("主晶振",ValuePill(xtalRate)));
-        }
-        var rtcChoices=model.RtcChoices;
-        var rtcPicker=new ComboBox{ItemsSource=rtcChoices.Select(RtcChoiceLabel).ToArray(),SelectedIndex=Math.Max(0,Array.IndexOf(rtcChoices,model.RtcChoice)),Width=245};
-        rtcPicker.SelectionChanged+=(_,_)=>{
-            if(rtcPicker.SelectedIndex<0||rtcPicker.SelectedIndex>=rtcChoices.Length)return;
-            string choice=rtcChoices[rtcPicker.SelectedIndex];if(choice==model.RtcChoice)return;
-            if(!ClockTreeCatalog.TrySelectRtc(project,choice,out string error)){clockNotice=error;SetStatus(error);DrawClocks();return;}
-            clockNotice="";MarkChanged();RefreshAll();SetStatus("RTC 时钟源： "+RtcChoiceLabel(choice));
-        };
-        inputs.Children.Add(Labeled("RTC 时钟源",rtcPicker));
-        clocks.Children.Add(inputs);
-        if(clockNotice.Length>0)
-            clocks.Children.Add(new Border{Background=Brush.Parse("#FFF1E4"),BorderBrush=Brush.Parse("#E8C59A"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(7),Padding=new Thickness(10,7),Child=new TextBlock{Text=clockNotice,Foreground=Brush.Parse("#825919"),TextWrapping=TextWrapping.Wrap}});
-
-        var diagram=new ClockDiagram(model){Height=ClockDiagram.SuggestedHeight(model)};
-        clocks.Children.Add(new Border{Background=Brush.Parse("#F7FAFC"),BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(8),Padding=new Thickness(4),Child=diagram});
+        var diagramHost=new ContentControl{HorizontalContentAlignment=HorizontalAlignment.Stretch};clocks.Children.Add(diagramHost);
         var legend=new WrapPanel{Margin=new Thickness(0,0,0,0)};
         legend.Children.Add(LegendSwatch("时钟源","#A8C7D4"));
         legend.Children.Add(LegendSwatch("PLL / 分频时钟","#C7B9DF"));
         legend.Children.Add(LegendSwatch("CPU / 总线 / RTC 输出","#77AFC4"));
+        legend.Children.Add(LegendSwatch("已启用且来源已知的外设","#C2D8C6"));
         clocks.Children.Add(legend);
         clocks.Children.Add(Sub("频率按当前配置和 ESP-IDF 时钟树推导。带 ≈ 的是内部 RC 的近似值；“SDK 自动”选项的最终分频由驱动决定。"));
 
         clocks.Children.Add(Heading("外设时钟分支"));
-        clocks.Children.Add(Sub("修改即写回当前工程；启用外设后才会出现在分支列表。"));
+        clocks.Children.Add(Sub("已启用分支可直接输入目标速率或时钟源；带单位粘贴也可。目标值不等于硬件实测值。"));
         Border Row(Control[] cells,bool header=false,bool disabled=false)
         {
-            var grid=new Grid{ColumnDefinitions=new("105,215,165,135,*"),ColumnSpacing=10};
+            var grid=new Grid{ColumnDefinitions=new("76,1.2*,1*,1.1*,1.45*"),ColumnSpacing=8};
             for(int index=0;index<cells.Length;index++){Grid.SetColumn(cells[index],index);grid.Children.Add(cells[index]);}
             return new Border{Background=header?Brush.Parse("#E8EDF5"):disabled?Ui.Subtle:Ui.Panel,BorderBrush=Ui.Edge,BorderThickness=new Thickness(0,0,0,1),Padding=new Thickness(10,7),Child=grid};
         }
-        TextBlock Cell(string text,bool header=false,bool dim=false)=>new(){Text=text,FontSize=header?11.5:12.5,FontWeight=header?FontWeight.SemiBold:FontWeight.Normal,Foreground=dim?Ui.Muted:header?Ui.Muted:Ui.Ink,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
+        TextBlock Cell(string text,bool header=false,bool dim=false)=>new(){Text=text,FontSize=header?11.5:12.5,FontWeight=header?FontWeight.SemiBold:FontWeight.Normal,Foreground=dim?Ui.Muted:header?Ui.Muted:Ui.Ink,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
         var enabledBranches=model.Branches.Where(b=>b.Enabled).ToArray();
         if(enabledBranches.Length==0)clocks.Children.Add(Sub("尚未启用外设。到“引脚与配置”启用 UART、I²C、SPI、GPTimer 等后，这里会显示其实际时钟来源、目标频率和分频关系。"));
         else
         {
             var branchTable=new StackPanel{Spacing=0};
-            branchTable.Children.Add(Row([Cell("外设实例",true),Cell("时钟源",true),Cell("来源与频率",true),Cell("目标 / 输出",true),Cell("分频关系",true)],true));
+            branchTable.Children.Add(Row([Cell("外设实例",true),Cell("时钟源",true),Cell("来源与频率",true),Cell("手填目标",true),Cell("配置推导 / 分频",true)],true));
             foreach(var branch in enabledBranches)
             {
                 string instance=branch.Peripheral.Instance;
                 var instanceCell=Cell(instance);instanceCell.FontWeight=FontWeight.SemiBold;ToolTip.SetTip(instanceCell,instance+" · "+branch.Peripheral.Kind);
-                Control sourceCell;
-                if(branch.Choices.Length==0)
-                {
-                    var text=branch.Peripheral.Kind=="SPI"&&ConfigValidator.Number(branch.Peripheral,"Role",0)==1?"外部 SCLK（从机）":branch.Selected;
-                    sourceCell=Cell(text,false,true);
-                }
-                else
-                {
-                    var choices=new[]{ClockTreeCatalog.Automatic}.Concat(branch.Choices).ToArray();
-                    var picker=new ComboBox{ItemsSource=choices,SelectedItem=branch.Selected,Width=205,FontSize=12};
-                    ToolTip.SetTip(picker,"外设时钟源（"+branch.Peripheral.Kind+"）");
-                    picker.SelectionChanged+=(_,_)=>{
-                        if(picker.SelectedIndex<0||picker.SelectedIndex>=choices.Length)return;
-                        string selected=choices[picker.SelectedIndex];if(selected==branch.Selected)return;
-                        var config=project.Peripherals.FirstOrDefault(p=>p.Instance==instance);
-                        if(config is null){config=new PeripheralConfig{Kind=branch.Peripheral.Kind,Instance=instance};project.Peripherals.Add(config);}
-                        config.ClockSource=selected==ClockTreeCatalog.Automatic?"":selected;
-                        clockNotice="";MarkChanged();DrawPeripherals();DrawClocks();Validate();
-                    };
-                    sourceCell=picker;
-                }
+                Control sourceCell=ClockSourceInput(branch);
                 string sourceText=branch.SourceHz is double hz?branch.Source+" · "+ClockTreeCatalog.FormatFrequency(hz):branch.Source;
-                branchTable.Children.Add(Row([instanceCell,sourceCell,Cell(sourceText),Cell(branch.Rate),Cell(branch.Divider)]));
+                string computed=branch.Rate+"\n"+branch.Divider;
+                var output=Cell(computed);AutomationProperties.SetAutomationId(output,"EspClock"+instance+"Result");
+                ToolTip.SetTip(output,"配置推导或驱动目标，并非板上实测："+computed);
+                var origin=Cell(sourceText);clockPreviewBranches[instance]=(origin,output);
+                branchTable.Children.Add(Row([instanceCell,sourceCell,origin,ClockRateInput(branch),output]));
             }
             clocks.Children.Add(branchTable);
         }
@@ -793,7 +751,7 @@ public sealed partial class MainWindow : Window
             else
             {
                 var disabledTable=new StackPanel{Spacing=0};
-                disabledTable.Children.Add(Row([Cell("未启用实例",true),Cell("当前选择",true),Cell("默认来源",true),Cell("目标 / 输出",true),Cell("分频关系",true)],true));
+                disabledTable.Children.Add(Row([Cell("未启用实例",true),Cell("当前选择",true),Cell("默认来源",true),Cell("默认目标",true),Cell("只读预览",true)],true));
                 foreach(var branch in disabledBranches)
                 {
                     string sourceText=branch.SourceHz is double hz?branch.Source+" · "+ClockTreeCatalog.FormatFrequency(hz):branch.Source;
@@ -803,6 +761,9 @@ public sealed partial class MainWindow : Window
             }
         }
 
+        AddDetailedClockEditors();
+        diagramHost.Content=BuildEspTree(model); // all target-specific fields now registered for graph focus
+        if(clockDraft.Count>0)QueueClockPreview();
         clocks.Children.Add(Heading("外设与 DMA / 中断资源"));
         var hardware=HardwareDatabase.Get(project.Target);
         foreach(var cap in hardware.Caps.Where(c=>c.Key.Contains("INTR_NUM")||c.Key.Contains("GDMA_PAIRS")||c.Key.Contains("GDMA_NUM_GROUPS")||c.Key=="SOC_RMT_CHANNELS_PER_GROUP"||c.Key=="SOC_LEDC_TIMER_NUM"||c.Key=="SOC_TIMER_GROUP_TOTAL_TIMERS").OrderBy(c=>c.Key))
@@ -840,7 +801,7 @@ public sealed partial class MainWindow : Window
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         bar.Children.Add(Button("默认模板", () => { project.Partitions = [new() {Name="nvs",Subtype="nvs",Offset="0x9000",Size="24K"},new() {Name="phy_init",Subtype="phy",Size="4K"},new() {Name="factory",Type="app",Subtype="factory",Size="1M"}]; MarkChanged(); DrawPartitions(); Validate(); return Task.CompletedTask; }));
         bar.Children.Add(Button("OTA 双分区",()=>{long appSize=((project.FlashSizeMb*1048576L-0x20000)/2/0x10000)*0x10000;project.Partitions=[new(){Name="nvs",Subtype="nvs",Offset="0x9000",Size="24K"},new(){Name="otadata",Subtype="ota",Size="8K"},new(){Name="phy_init",Subtype="phy",Size="4K"},new(){Name="ota_0",Type="app",Subtype="ota_0",Offset="0x20000",Size=appSize.ToString()},new(){Name="ota_1",Type="app",Subtype="ota_1",Size=appSize.ToString()}];MarkChanged();DrawPartitions();Validate();return Task.CompletedTask;}));
-        bar.Children.Add(Button("添加分区", () => { project.Partitions.Add(new() { Name=$"data{project.Partitions.Count}",Subtype="nvs",Size="24K" }); MarkChanged(); DrawPartitions(); Validate(); return Task.CompletedTask; }));
+        bar.Children.Add(Button("添加分区", () => { project.Partitions.Add(new() { Name=ProjectNames.FirstUnused("data",project.Partitions.Select(p=>p.Name)),Subtype="nvs",Size="24K" }); MarkChanged(); DrawPartitions(); Validate(); return Task.CompletedTask; }));
         bar.Children.Add(Button("使用 SDK 默认", () => { project.Partitions.Clear(); MarkChanged(); DrawPartitions(); Validate(); return Task.CompletedTask; }));
         partitions.Children.Add(bar);
         if(ConfigValidator.EffectivePartitions(project).Count>0)
@@ -880,7 +841,7 @@ public sealed partial class MainWindow : Window
     private void DrawTasks()
     {
         tasks.Children.Clear(); tasks.Children.Add(Heading("FreeRTOS 任务"));
-        tasks.Children.Add(Button("新增任务", () => { project.Tasks.Add(new() { Name=$"worker{project.Tasks.Count}" }); MarkChanged(); DrawTasks(); Validate(); return Task.CompletedTask; }));
+        tasks.Children.Add(Button("新增任务", () => { project.Tasks.Add(new() { Name=ProjectNames.FirstUnused("worker",project.Tasks.Select(t=>t.Name)) }); MarkChanged(); DrawTasks(); Validate(); return Task.CompletedTask; }));
         foreach (var task in project.Tasks.ToArray())
         {
             var name=new TextBox { Text=task.Name,Width=140 };var prio=new TextBox {Text=task.Priority.ToString(),Width=75};var stack=new TextBox {Text=task.StackSize.ToString(),Width=100};
@@ -1057,6 +1018,7 @@ public sealed partial class MainWindow : Window
 
     public async Task<bool> SaveProjectAsync()
     {
+        if(!ApplyClockEdits()){SelectWorkspace(1);return false;}
         string? path=projectFile;
         if (path is null)
         {
@@ -1075,7 +1037,7 @@ public sealed partial class MainWindow : Window
 
     private async Task<bool> Open()
     {
-        if(dirty&&!await ConfirmAsync("打开工程","当前工程修改尚未保存，继续打开其他工程？"))return false;
+        if((dirty||clockDraft.Count>0)&&!await ConfirmAsync("打开工程","当前工程修改尚未保存，继续打开其他工程？"))return false;
         var files=await StorageProvider.OpenFilePickerAsync(new(){Title="打开工程配置",FileTypeFilter=[new("SECubemx 工程"){Patterns=["*.espmx"]}]});
         if(files.FirstOrDefault()?.TryGetLocalPath() is not string path)return false;
         OpenProject(path);return true;
@@ -1120,7 +1082,7 @@ public sealed partial class MainWindow : Window
                 var fallback=new Button{Content="打开 F407 快速配置（无本机官方目录）",Margin=new Avalonia.Thickness(12,2,12,8)};
                 fallback.Click+=async(_,_)=>await new Stm32Window(null).ShowDialog(chooser);DockPanel.SetDock(fallback,Dock.Bottom);layout.Children.Add(fallback);
                 layout.Children.Add(new Stm32CatalogPicker(null,hal2,_=>Task.CompletedTask,
-                    async (source,entry)=>await new Stm32Hal2DeviceWindow(source,entry).ShowDialog(chooser)));
+                    async (source,entry,exact)=>await new Stm32Hal2DeviceWindow(source,entry,initialOrderCode:exact).ShowDialog(chooser)));
                 chooser.Content=layout;await chooser.ShowDialog(this);
             }
             else
@@ -1142,13 +1104,14 @@ public sealed partial class MainWindow : Window
 
     private async Task NewProject()
     {
-        if(hasProject&&dirty&&!await ConfirmAsync("新建工程","当前工程修改尚未保存，继续新建？"))return;
+        if(hasProject&&(dirty||clockDraft.Count>0)&&!await ConfirmAsync("新建工程","当前工程修改尚未保存，继续新建？"))return;
         hasProject=false;dirty=false;projectFile=null;generatedDirectory=null;selectedPin=-1;selectedPhysical=null;
         ShowChipPicker();
     }
 
     public async Task Generate()
     {
+        if(!ApplyClockEdits()){SelectWorkspace(1);return;}
         var errors=ConfigValidator.Validate(project).Where(d=>d.Severity=="错误").ToArray();
         if(errors.Length!=0){SetStatus("请先解决配置检查中的错误。");toolTabs.SelectedIndex=1;SelectWorkspace(3);return;}
         if(generatedDirectory is null)
@@ -1174,11 +1137,12 @@ public sealed partial class MainWindow : Window
     public void SetStatus(string text)=>Dispatcher.UIThread.Post(()=>status.Text=text);
     private string SerializeProject()=>System.Text.Json.JsonSerializer.Serialize(project);
     private void UpdateHistoryButtons(){if(undoButton is not null)undoButton.IsEnabled=undoHistory.Count>0;if(redoButton is not null)redoButton.IsEnabled=redoHistory.Count>0;}
-    private void RestoreHistory(Stack<string> source,Stack<string> destination)
+    private bool RestoreHistory(Stack<string> source,Stack<string> destination)
     {
-        if(source.Count==0)return;string previousTarget=project.Target;destination.Push(SerializeProject());snapshot=source.Pop();project=System.Text.Json.JsonSerializer.Deserialize<ProjectConfig>(snapshot)!;
+        if(source.Count==0||!ClockDraftAllowsReplacement("撤销或重做已应用的配置"))return false;
+        string previousTarget=project.Target;destination.Push(SerializeProject());snapshot=source.Pop();project=System.Text.Json.JsonSerializer.Deserialize<ProjectConfig>(snapshot)!;
         if(previousTarget!=project.Target)generatedDirectory=null;
-        selectedPin=-1;selectedPhysical=null;activeResource="GPIO";dirty=snapshot!=savedSnapshot;Title=$"SECubemx — {project.Name}{(dirty?" *":"")}";RefreshAll();UpdateHistoryButtons();
+        selectedPin=-1;selectedPhysical=null;activeResource="GPIO";dirty=snapshot!=savedSnapshot;Title=$"SECubemx — {project.Name}{(dirty?" *":"")}";RefreshAll();UpdateHistoryButtons();return true;
     }
     private void MarkChanged()
     {

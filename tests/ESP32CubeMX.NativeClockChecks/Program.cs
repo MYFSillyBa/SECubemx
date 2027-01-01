@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 var db=Stm32OfficialDatabase.Open(Stm32OfficialDatabase.DiscoverInstallation()??throw new Exception("Missing static device XML"));
 if(args.Length==2&&args[0]=="--coverage")return ClockCoverage.Run(db,args[1]);
-if(args.Length==3&&args[0]=="--witness")return WitnessCorpus.Run(db,args[1],args[2]);
+if(args.Length==3&&args[0] is "--witness" or "--witness-strict")return WitnessCorpus.Run(db,args[1],args[2],args[0]=="--witness-strict");
 if(args.Length==2&&args[0]=="--catalog")return ClockCatalog.Run(db,args[1]);
 if(args.Length==2&&args[0]=="--targets")return TargetSweep.Run(db,args[1]);
 if(args.SequenceEqual(["--import-resolve"]))return ImportResolveChecks.Run(db);

@@ -139,6 +139,21 @@ foreach(string raw in new[]{"{", "{}", "{\"FormatVersion\":100}", "{\"Format\":\
 Stm32ProjectStore.Save(l,legacy);Stm32OfficialProjectStore.Save(o,official);testCfg.Save(unified);
 Is(Stm32ProjectStore.Load(legacy).Target==l.Target&&Stm32OfficialProjectStore.Load(official).DeviceId==o.DeviceId,"normal same-format update");
 
+// Two independent windows must not erase an intervening valid edit, nor lose their own unsaved pins.
+string concurrent=Path.Combine(scratch,"two-editors.stmx"), rescued=Path.Combine(scratch,"rescued-local.stmx");
+var baseDoc=Stm32Hal2PinConfiguration.Create(cat,testEntry,testEntry.OrderCodes[0],"NoTZ");
+var padsForRace=Stm32Hal2Metadata.LoadPinout(cat.ResolveDescriptor(testEntry,"pinout")!).Positions
+    .SelectMany(p=>baseDoc.Candidates(p.Position)).Where(r=>r.Signal=="GPIO").DistinctBy(r=>r.Position).Take(3).ToArray();
+baseDoc.Assign(padsForRace[0]);baseDoc.Save(concurrent);
+var a=Stm32Hal2PinConfiguration.Load(cat,concurrent);var b=Stm32Hal2PinConfiguration.Load(cat,concurrent);
+b.Assign(padsForRace[1]);b.Save(concurrent);byte[] bBytes=File.ReadAllBytes(concurrent);
+a.Assign(padsForRace[2]);Reject(()=>a.Save(concurrent),"stale valid edit rejected");
+Is(File.ReadAllBytes(concurrent).SequenceEqual(bBytes)&&a.Routes.Contains(padsForRace[2]),"both disk and unsaved edit preserved");
+a.Save(rescued);Is(Stm32Hal2PinConfiguration.Load(cat,rescued).Routes.Contains(padsForRace[2]),"rescue stale editor under a new name");
+Reject(()=>a.Save(concurrent),"Save As cannot silently replace different valid project");
+File.Delete(rescued);Reject(()=>a.Save(rescued),"external deletion is a conflict, not an implicit recreate");
+Is(!File.Exists(rescued),"removed original not silently brought back");
+
 if(args.Length==3)
 {
     int skus=0, options=0, gpioModels=0; var counts=new Dictionary<string,int>();

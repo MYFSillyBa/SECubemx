@@ -39,8 +39,22 @@ internal static class Stm32Tests
             "STM32 clock calculation derives HCLK, APB1/APB2, timer clocks and flash latency");
         Check(Stm32Clock.TryPreset("HSI",16,168,out var hsi)&&hsi.PllSource=="HSI"&&hsi.PllM==16&&Stm32Clock.Calculate(hsi).Valid,
             "STM32 clock preset also supports the internal HSI oscillator as PLL source");
-        Check(!Stm32Clock.TryPreset("HSE",8,16,out _)&&Stm32Clock.CpuChoices("HSE",8).Contains(168)&&Stm32Clock.CpuChoices("HSE",8).Contains(8)&&!Stm32Clock.CpuChoices("HSE",8).Contains(16),
-            "CPU frequency choices are computed from the selected oscillator and reject impossible targets");
+        Check(Stm32Clock.TryPreset("HSE",8,24,out var low)&&Stm32Clock.Calculate(low) is {Valid:true,SysClkHz:24000000,VcoHz:144000000}
+            &&!Stm32Clock.TryPreset("HSE",8,16,out _)&&Stm32Clock.TryPreset("HSI",8,16,out var direct16)&&direct16.Source=="HSI"&&Stm32Clock.CpuChoices("HSE",8).Contains(168)&&Stm32Clock.CpuChoices("HSE",8).Contains(8)
+            &&!Stm32Clock.TryPreset("HSE",8,12,out _),"F407 PLL 144/6 = 24 MHz; 16 MHz requires HSI bypass, not an invalid PLL output");
+        Check(Stm32Clock.TrySystemTarget(low,"１６８ MHz",out var up,out _)&&Stm32Clock.Calculate(up) is {Valid:true,HclkHz:168000000,Apb1Hz:42000000,Apb2Hz:84000000,FlashWaitStates:5,PllQHz:48000000}
+            && Stm32Clock.Calculate(low).SysClkHz==24000000,"hand-entered SYSCLK derives PLL and downstream dividers without mutating the input");
+        Check(Stm32Clock.TrySystemTarget(up,"84500 kHz",out var fractionalTarget,out _)&&Stm32Clock.Calculate(fractionalTarget).SysClkHz==84500000,
+            "SYSCLK accepts exact fractional MHz with an explicit kHz unit");
+        Check(!Stm32Clock.TrySystemTarget(low,"12 MHz",out var impossible,out _)&&ReferenceEquals(low,impossible)
+            &&!Stm32Clock.TrySystemTarget(low,"168000001 Hz",out _,out _),"unsupported or over-limit user requests are not approximated");
+        Check(!Stm32Clock.TrySystemTarget(low,"168 MHz",out _,out _,autoApb1:false),"a manually pinned APB divider is not silently changed to force a target");
+        var divClock=Stm32Clock.Preset("HSE",8,168);divClock.AhbDiv=2;
+        var divResult=Stm32Clock.Calculate(divClock);
+        Check(divResult is {Valid:true,SysClkHz:168000000,HclkHz:84000000,FlashWaitStates:2}
+            &&Stm32ProjectGenerator.Render(new Stm32ProjectConfig{Clock=divClock,CubeF4Path=fakeCube})["Core/Src/main.c"].Contains("FLASH_LATENCY_2"),
+            "F407 Flash wait states and generated HAL use post-AHB 84 MHz at nominal 3.3 V, not 168 MHz SYSCLK");
+        Check(!Stm32Clock.Calculate(new(){Source="HSE",HseMHz=double.NaN}).Valid,"non-finite HSE cannot become a valid clock plan");
         var invalidClock=Stm32ProjectStore.Clone(NewProject(fakeCube));invalidClock.Clock.PllN=432;
         Check(!Stm32Clock.Calculate(invalidClock.Clock).Valid&&Stm32Clock.Calculate(invalidClock.Clock).Errors.Any(e=>e.Contains("168"))&&Stm32ProjectRules.Validate(invalidClock).Any(d=>d.Category=="时钟"),
             "STM32 clock calculator reports over-limit PLL configurations as validation errors");

@@ -242,7 +242,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     }
 
     private Control BuildPicker()=>new Stm32CatalogPicker(database,hal2Catalog,CreateProjectAsync,
-        async (source,entry)=>await new Stm32Hal2DeviceWindow(source,entry).ShowDialog(this),catalogChanged:source=>hal2Catalog=source);
+        async (source,entry,exact)=>await new Stm32Hal2DeviceWindow(source,entry,initialOrderCode:exact).ShowDialog(this),catalogChanged:source=>hal2Catalog=source);
     private async Task CreateProjectAsync(Stm32DeviceEntry entry)
     {
         try
@@ -303,7 +303,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     private Task<bool> SaveProjectAsync()=>SaveProjectAsAsync(false);
     private async Task<bool> SaveProjectAsAsync(bool choosePath,bool export=false)
     {
-        if (busy||GuardPendingModes("保存工程")||project is null) return false;
+        if (busy||GuardPendingModes(export ? "导出 IOC" : "保存工程")||project is null) return false;
         var path = projectFile;
         if (choosePath||string.IsNullOrWhiteSpace(path))
         {
@@ -394,7 +394,7 @@ internal sealed partial class Stm32OfficialWindow : Window
             lastLog = run.Log; lastErrors = run.Errors;
             if (run.Succeeded && project is not null && Stm32OfficialProjectStore.Fingerprint(project) == fingerprint)
             {
-                if(project.ValidationSource!="Native"||project.VerifiedIoc!=run.Project!.VerifiedIoc||
+                if(project.ValidationSource!=run.Project!.ValidationSource||project.VerifiedIoc!=run.Project.VerifiedIoc||
                     project.Actions.Count>0)dirty=true;
                 project=run.Project!;
                 refreshNeeded=true;

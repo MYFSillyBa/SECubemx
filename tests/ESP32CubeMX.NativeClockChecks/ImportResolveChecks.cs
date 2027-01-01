@@ -25,6 +25,18 @@ internal static class ImportResolveChecks
         var invalid=Source("HSE","OFF");
         Reject(invalid,"selected HSE OFF","HSE_VALUE");
         Reject(start+"RCC.UnsupportedClockFreq_Value=314159\n","unknown imported frequency","UnsupportedClockFreq_Value");
+        // Two real selector forms plus a cached result deliberately inconsistent with both.
+        // Do not derive the oscillator by guessing from the saved output frequency.
+        string Aliases(string parameters,string selectors)=>start+"RCC.PLLM=8\nRCC.PLLN=144\nRCC.PLLP=RCC_PLLP_DIV6\nRCC.PLLQ=3\nRCC.SYSCLKSource=RCC_SYSCLKSOURCE_PLLCLK\nRCC.HSI_VALUE=16000000\nRCC.HSE_VALUE=8000000\nRCC.SYSCLKFreq_VALUE=33000000\nRCC.IPParameters=PLLM,PLLN,PLLP,PLLQ,SYSCLKSource,HSE_VALUE,HSI_VALUE,SYSCLKFreq_VALUE,"+parameters+"\n"+selectors;
+        void CheckAliases(string label,string fields,string selectors,decimal clk){
+            var values=Stm32NativeClock.InspectFields(db,d,Aliases(fields,selectors));
+            if(values.GetValueOrDefault("SYSCLKFreq_VALUE")!=clk||values.GetValueOrDefault("VCOOutputFreq_Value")!=6*clk)
+                throw new InvalidDataException("PLL mux precedence: "+label);
+            Console.WriteLine("PASS "+label);
+        }
+        CheckAliases("listed virtual HSE ignores stale HAL .Ext HSI","PLLSourceVirtual","RCC.PLLSource.Ext=RCC_PLLSOURCE_HSI\nRCC.PLLSourceVirtual=RCC_PLLSOURCE_HSE\n",24000000);
+        CheckAliases("listed virtual HSI ignores stale HAL .Ext HSE","PLLSourceVirtual","RCC.PLLSource.Ext=RCC_PLLSOURCE_HSE\nRCC.PLLSourceVirtual=RCC_PLLSOURCE_HSI\n",48000000);
+        CheckAliases("active real HAL HSE","PLLSource","RCC.PLLSource=RCC_PLLSOURCE_HSE\nRCC.PLLSource.Ext=RCC_PLLSOURCE_HSI\n",24000000);
         return 0;
     }
 }

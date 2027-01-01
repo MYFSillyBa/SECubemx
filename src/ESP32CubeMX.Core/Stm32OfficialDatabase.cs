@@ -196,7 +196,23 @@ public sealed class Stm32OfficialDatabase
                 predicates[condition] = known = EvaluateClockCondition(condition, device, contextFlags);
             return known;
         }
-        var filtered = raw.Nodes.Where(node => Condition(node.Condition) != false).ToArray();
+        // Shared artwork can include HRTIM or LCD branches for a larger sibling.
+        // Enable describes run-time configuration (an off peripheral can still be
+        // present). Remove only exclusively-bound controls when the actual MCU
+        // descriptor lacks the corresponding IP. Shared clocks such as RTC/LCD,
+        // or any unknown enables, must remain available.
+        bool LacksIp(string ipName)=>device.Peripherals.Count>0&&!device.Peripherals.Any(ip=>
+            ip.Name.Equals(ipName,StringComparison.OrdinalIgnoreCase)||ip.Instance.Equals(ipName,StringComparison.OrdinalIgnoreCase)||
+            (ip.Instance.StartsWith(ipName,StringComparison.OrdinalIgnoreCase)&&ip.Instance.Length>ipName.Length&&char.IsDigit(ip.Instance[ipName.Length])));
+        var absentEnables=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if(LacksIp("HRTIM"))absentEnables.Add("HRTIMEnable");
+        if(LacksIp("LCD"))absentEnables.Add("LCDEnable");
+        bool DescriptorAllows(string enable)
+        {
+            var refs=enable.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
+            return refs.Length==0||refs.Any(n=>!absentEnables.Contains(n));
+        }
+        var filtered = raw.Nodes.Where(node => Condition(node.Condition) != false&&DescriptorAllows(node.Enable)).ToArray();
         var byId = new Dictionary<string, Stm32OfficialClockNode>(StringComparer.OrdinalIgnoreCase);
         var order = new List<string>();
         foreach (var node in filtered)
@@ -222,8 +238,8 @@ public sealed class Stm32OfficialDatabase
                 byId[node.Id] = node;
             }
         }
-        var labels = (raw.Labels ?? []).Where(label => Condition(label.Condition) != false).ToArray();
-        var buttons = (raw.Buttons ?? []).Where(button => Condition(button.Condition) != false).ToArray();
+        var labels = (raw.Labels ?? []).Where(label => Condition(label.Condition) != false&&DescriptorAllows(label.Enable)).ToArray();
+        var buttons = (raw.Buttons ?? []).Where(button => Condition(button.Condition) != false&&DescriptorAllows(button.Parameter)).ToArray();
         // An unknown overlay can literally paint over the correct diagram. Use only
         // positively selected overlays and keep their XML order (multiple share a name).
         var backgrounds = (raw.Backgrounds ?? []).Where(bg => Condition(bg.Condition) == true).ToArray();

@@ -42,11 +42,12 @@ internal sealed partial class Stm32OfficialWindow
                 nativeReadbacks=new Dictionary<string,decimal?>(); // fail closed; keep the graph view and its recorded data.
             }
         }
+        var missingF103=LocalF103Readbacks(graph,raw,fields,nativeReadbacks);
         var view=new Stm32OfficialClockView(graph,parameters,fields,
             (action,focusId)=>_ = ApplyClockChangeAsync(action,focusId),
             (node,name,hz,focusId)=>_ = ResolveClockTargetAsync(graph,parameters,node,name,hz,focusId),
             ClockStatus,clockViewportOffset,offset=>clockViewportOffset=offset,profile?.SelectableModes??[],
-            device.Entry.ReferenceName,restoreFocusId:focus,confirmedSnapshot:IsVerified,nativeReadbacks:nativeReadbacks);
+            device.Entry.ReferenceName,restoreFocusId:focus,confirmedSnapshot:IsVerified,nativeReadbacks:nativeReadbacks,importedDerived:missingF103);
         _clockView=view;
         var main=new DockPanel();
         var bar=new DockPanel {Margin=new Avalonia.Thickness(8,4),LastChildFill=true};
@@ -58,8 +59,61 @@ internal sealed partial class Stm32OfficialWindow
         var note=Text(ClockNoteText());
         Avalonia.Automation.AutomationProperties.SetAutomationId(note,"stm32-clock-transaction-note");
         _clockNote=note;
-        note.VerticalAlignment=VerticalAlignment.Center;bar.Children.Add(note);
+        note.VerticalAlignment=VerticalAlignment.Center;
+        if(missingF103.Count==0)bar.Children.Add(note);
+        else
+        {
+            var provenance=new StackPanel{Spacing=2};provenance.Children.Add(note);
+            provenance.Children.Add(new TextBlock{Text="蓝字：本地推导，只读，当前 IOC 未提供该字段。",Foreground=Ui.Accent,FontSize=11});
+            bar.Children.Add(provenance);
+        }
         DockPanel.SetDock(bar,Dock.Top); main.Children.Add(bar); main.Children.Add(view); return main;
+    }
+
+    // The particular F103C8 official layout has VCO2output between PLLSource and
+    // PLLMUL (a main-PLL INPUT, not a second PLL) and FLITFCLK directly on HSIRC.
+    // Some original CubeMX IOC snapshots omit only these two outputs. Supplement
+    // them for display using one local evaluation without changing the snapshot.
+    private IReadOnlyDictionary<string,decimal> LocalF103Readbacks(Stm32OfficialClockGraph graph,string ioc,
+        IReadOnlyDictionary<string,string> fields,IReadOnlyDictionary<string,decimal?>? evaluated)
+    {
+        var result=new Dictionary<string,decimal>(StringComparer.OrdinalIgnoreCase);
+        if(device is null||!device.Entry.ReferenceName.StartsWith("STM32F103C8",StringComparison.OrdinalIgnoreCase))return result;
+        string? Explicit(string symbol)
+        {
+            var vals=new[]{"RCC."+symbol,"RCC."+symbol+".Ext"}.Where(fields.ContainsKey)
+                .Select(k=>fields[k]).Where(v=>!string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            return vals.Length==1?vals[0]:null;
+        }
+        bool HasRaw(string symbol)=>!string.IsNullOrWhiteSpace(Stm32ClockReadback.Raw(fields,symbol));
+        bool Exact(string id,string field,string from,string? signal=null)
+        {
+            var node=graph.Nodes.FirstOrDefault(n=>n.Id.Equals(id,StringComparison.OrdinalIgnoreCase));
+            var inputs=node?.Inputs.Where(i=>!string.IsNullOrWhiteSpace(i.From)).ToArray();
+            return node!=null&&node.Parameter.Equals(field,StringComparison.OrdinalIgnoreCase)&&inputs is {Length:1}&&
+                inputs[0].From.Equals(from,StringComparison.OrdinalIgnoreCase)&&
+                (signal==null||inputs[0].Signal.Equals(signal,StringComparison.OrdinalIgnoreCase))&&!HasRaw(field);
+        }
+        if(!decimal.TryParse(Explicit("HSI_VALUE"),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var hsi)||hsi!=8_000_000)return result;
+        bool flash=Exact("FLITFCLKoutput","FLITFCLKFreq_Value","HSIRC");
+        bool vco=Exact("VCO2output","VCOOutput2Freq_Value","PLLSource","VCOInput")&&
+            string.Equals(Explicit("PLLSource"),"RCC_PLLSOURCE_HSI_DIV2",StringComparison.OrdinalIgnoreCase);
+        if(!flash&&!vco)return result;
+        try
+        {
+            evaluated??=Stm32NativeClock.InspectNodes(database,device,ioc);
+            if(flash&&evaluated.TryGetValue("FLITFCLKoutput",out var fh)&&fh==hsi)result["FLITFCLKoutput"]=hsi;
+            if(vco&&evaluated.TryGetValue("VCO2output",out var vh)&&vh==hsi/2)
+            {
+                // A disagreement with an explicitly recorded intermediary is not
+                // proof; retain the unknown readback instead of inventing one.
+                if(!HasRaw("HSIPLLFreq_Value")||decimal.TryParse(Explicit("HSIPLLFreq_Value"),
+                    System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var intermediate)&&intermediate==vh)
+                    result["VCO2output"]=hsi/2;
+            }
+        }
+        catch(Exception ex) when(ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException){}
+        return result;
     }
 
     private IReadOnlyDictionary<string,bool> CurrentClockContext()
@@ -95,10 +149,10 @@ internal sealed partial class Stm32OfficialWindow
         var nameBox = new TextBox { Text = project.Name };
         panel.Children.Add(Field("工程名", nameBox));
 
-        var toolchain = new ComboBox { ItemsSource = Toolchains, SelectedItem = project.Toolchain };
+        var toolchain = new ComboBox { ItemsSource = Toolchains.Append(project.Toolchain).Distinct().ToArray(), SelectedItem = project.Toolchain };
         panel.Children.Add(Field("工具链", toolchain));
 
-        var compiler = new ComboBox { ItemsSource = Compilers, SelectedItem = project.Compiler };
+        var compiler = new ComboBox { ItemsSource = Compilers.Append(project.Compiler).Distinct().ToArray(), SelectedItem = project.Compiler };
         panel.Children.Add(Field("编译器", compiler));
 
         var firmwareBox = new TextBox { Text = project.FirmwarePath };
@@ -112,19 +166,23 @@ internal sealed partial class Stm32OfficialWindow
         var split = new CheckBox { Content = "拆分外设文件", IsChecked = project.SplitPeripheralFiles };
         panel.Children.Add(split);
 
-        var copy = new ComboBox { ItemsSource = CopyModes, SelectedItem = project.LibraryCopyMode };
+        var copy = new ComboBox { ItemsSource = CopyModes.Append(project.LibraryCopyMode).Distinct().ToArray(), SelectedItem = project.LibraryCopyMode };
         panel.Children.Add(Field("库复制模式", copy));
+        Avalonia.Automation.AutomationProperties.SetAutomationId(nameBox,"Stm32ManagementName");
+        Avalonia.Automation.AutomationProperties.SetAutomationId(toolchain,"Stm32ManagementToolchain");
+        Avalonia.Automation.AutomationProperties.SetAutomationId(compiler,"Stm32ManagementCompiler");
+        Avalonia.Automation.AutomationProperties.SetAutomationId(split,"Stm32ManagementSplit");
+        Avalonia.Automation.AutomationProperties.SetAutomationId(copy,"Stm32ManagementCopy");
 
+        if(!IsVerified){ panel.Children.Add(Text("当前为只读或尚未校验的工程：工程管理参数不可改写。")); nameBox.IsReadOnly=true; toolchain.IsEnabled=false; compiler.IsEnabled=false; firmwareBox.IsReadOnly=true; browse.IsEnabled=false; split.IsEnabled=false; copy.IsEnabled=false; return Scroll(panel); }
+        panel.Children.Add(Text("复制全部库仅复制 STM32 固件包中的 HAL/CMSIS 库；生成器仅编译工程实际启用的模块。其他工具链和编译器尚未支持时会阻止生成。"));
         panel.Children.Add(MakeButton("应用", () =>
         {
             EditProject(p =>
             {
-                p.Name = nameBox.Text ?? p.Name;
-                p.Toolchain = toolchain.SelectedItem as string ?? p.Toolchain;
-                p.Compiler = compiler.SelectedItem as string ?? p.Compiler;
-                p.FirmwarePath = firmwareBox.Text ?? p.FirmwarePath;
-                p.SplitPeripheralFiles = split.IsChecked == true;
-                p.LibraryCopyMode = copy.SelectedItem as string ?? p.LibraryCopyMode;
+                Stm32OfficialProjectStore.ApplyProjectManagement(p,nameBox.Text??p.Name,
+                    toolchain.SelectedItem as string??p.Toolchain,compiler.SelectedItem as string??p.Compiler,
+                    firmwareBox.Text??p.FirmwarePath,split.IsChecked==true,copy.SelectedItem as string??p.LibraryCopyMode);
             });
             return Task.CompletedTask;
         }, true));

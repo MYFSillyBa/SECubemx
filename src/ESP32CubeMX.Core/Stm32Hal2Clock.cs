@@ -13,7 +13,15 @@ public sealed record Stm32Hal2ClockAction(string Type, string Condition, string 
 public sealed record Stm32Hal2ClockEdge(string From, string To, string InputId, bool? DefaultSelected, bool InOutputTargets, bool InMuxInputs);
 public sealed record Stm32Hal2ClockRoutingPoint(double X, double Y, int? Index, string Kind);
 public sealed record Stm32Hal2ClockTransition(string Id, string SourceTaskId, string TargetTaskId, IReadOnlyList<Stm32Hal2ClockRoutingPoint> Points);
-public sealed record Stm32Hal2ClockDiagnostic(string NodeId, string Code, string Message);
+public sealed record Stm32Hal2ClockEvidence(decimal DeclaredHz,decimal DefaultRouteHz,decimal? RecordedRouteHz,string DefaultRoute,string? RecordedRoute)
+{
+    public string Status => RecordedRouteHz is not {} f ? "RecordedRouteUnavailable" :
+        Math.Abs(f-DeclaredHz)<=1m ? "RecordedRouteMatchesDeclaration" : "NeitherRouteMatchesDeclaration";
+}
+public sealed record Stm32Hal2ClockDiagnostic(string NodeId, string Code, string Message)
+{
+    public Stm32Hal2ClockEvidence? Evidence {get;init;}
+}
 
 public sealed record Stm32Hal2ClockNode(
     string Id, string Kind, string Label, string Description, string Role, string Block,
@@ -135,16 +143,29 @@ public static class Stm32Hal2Clock
                 foreach (var from in incoming) edges.Add(new(from, node.Id, "", null, true, false));
         }
 
-        var memo = new Dictionary<string, (decimal? Hz, decimal? Fraction, bool RequiresContext)>(Ids);
-        var visiting = new HashSet<string>(Ids);
-        (decimal? Hz, decimal? Fraction, bool RequiresContext) Eval(string id)
+        var primaryMemo = new Dictionary<string, (decimal? Hz, decimal? Fraction, bool RequiresContext)>(Ids);
+        var primaryVisiting = new HashSet<string>(Ids);
+        var secondaryMemo = new Dictionary<string, (decimal? Hz,decimal? Fraction,bool RequiresContext)>(Ids);
+        var secondaryVisiting = new HashSet<string>(Ids);
+        Stm32Hal2ClockInput? Selected(Stm32Hal2ClockNode node,bool recorded)
         {
+            string token=recorded?node.RawValue:node.RawDefault;
+            var match=node.MuxInputs.Where(i=>Ids.Equals(i.Id,token)).Take(2).ToArray();
+            if(match.Length==1)return match[0];
+            if(!recorded||match.Length!=0||!int.TryParse(token,NumberStyles.None,Invariant,out int index)||index<0||index>=node.MuxInputs.Count)return null;
+            return node.MuxInputs[index]; // diagnostic replay only, never a real register setting
+        }
+        (decimal? Hz, decimal? Fraction, bool RequiresContext) Eval(string id,bool recorded=false)
+        {
+            var memo=recorded?secondaryMemo:primaryMemo;
+            var visiting=recorded?secondaryVisiting:primaryVisiting;
+            void Mark(string id,string code,string text){if(!recorded) Note(id,code,text);}
             if (memo.TryGetValue(id, out var hit)) return hit;
             if (!nodes.TryGetValue(id, out var node)) return (null, null, true);
-            if (!visiting.Add(id)) { Note(id, "Cycle", "Default-selected graph contains a cycle."); return (null, null, true); }
+            if (!visiting.Add(id)) { Mark(id, "Cycle", "Default-selected graph contains a cycle."); return (null, null, true); }
             decimal? hz = null, fraction = null;
             bool context = node.RequiresContext || notes.Any(n => n.NodeId == id && n.Code == "DefaultValueConflict");
-            var raw = Number(node.RawDefault);
+            var raw = Number(recorded?node.RawValue:node.RawDefault);
             var parents = upstream[id];
             bool ValidChoice(decimal x) => node.Choices.Count == 0 ||
                 node.Choices.Any(c => !c.Removed && c.Number == x);
@@ -152,7 +173,7 @@ public static class Stm32Hal2Clock
             {
                 var list = sources.Distinct(Ids).ToArray();
                 if (list.Length != 1) return null;
-                var data = Eval(list[0]);
+                var data = Eval(list[0],recorded);
                 context |= data.RequiresContext;
                 return data.Hz;
             }
@@ -168,15 +189,15 @@ public static class Stm32Hal2Clock
                         break;
                     case "multiplexor":
                     {
-                        var selected = node.MuxInputs.Where(i => Ids.Equals(i.Id, node.RawDefault)).ToArray();
-                        if (selected.Length == 1 && parents.Contains(selected[0].From))
+                        var selected = Selected(node,recorded);
+                        if (selected != null && parents.Contains(selected.From))
                         {
                             // "available" is configured at runtime; retain the original
                             // flag but never interpret a false placeholder as a clock value.
-                            context |= selected[0].Available.HasValue;
-                            hz = Single([selected[0].From]);
+                            context |= selected.Available.HasValue;
+                            hz = Single([selected.From]);
                         }
-                        else Note(id, "UnresolvedMuxDefault", "No unique, connected input matching the declared default token.");
+                        else Mark(id, "UnresolvedMuxDefault", "No unique, connected input matching the declared default token.");
                         break;
                     }
                     case "divider":
@@ -205,7 +226,7 @@ public static class Stm32Hal2Clock
                             if (fractional.Length == 1)
                             {
                                 var fn = nodes[fractional[0]];
-                                var f = Eval(fn.Id);
+                                var f = Eval(fn.Id,recorded);
                                 context |= f.RequiresContext;
                                 correction = fn.FractionTargets.Count == 1 && Ids.Equals(fn.FractionTargets[0], id) ? f.Fraction : null;
                                 if (realParents.Length == 0 && upstream[fn.Id].Count == 1) source = f.Hz;
@@ -221,26 +242,26 @@ public static class Stm32Hal2Clock
                         hz = Single(parents);
                         break;
                     default:
-                        Note(id, "UnsupportedNodeType", "Unknown HAL2 clock node kind: " + node.Kind);
+                        Mark(id, "UnsupportedNodeType", "Unknown HAL2 clock node kind: " + node.Kind);
                         context = true;
                         break;
                 }
             }
-            catch (OverflowException) { Note(id, "NumericOverflow", "Default frequency arithmetic exceeded decimal range."); }
+            catch (OverflowException) { Mark(id, "NumericOverflow", "Default frequency arithmetic exceeded decimal range."); }
             finally { visiting.Remove(id); }
 
             if (!node.IsDecoration && node.Kind != "fractionalValue" && !hz.HasValue)
-                Note(id, "UnresolvedFrequency", "Default frequency is not derivable from the supplied graph.");
+                Mark(id, "UnresolvedFrequency", "Default frequency is not derivable from the supplied graph.");
             if (node.Kind == "fractionalValue" && !fraction.HasValue)
-                Note(id, "UnresolvedFraction", "Fractional numerator/divisor or binding is not verified.");
+                Mark(id, "UnresolvedFraction", "Fractional numerator/divisor or binding is not verified.");
             if (node.Kind != "fractionalValue" && hz is {} h && ((node.Minimum is {} min && h < min) || (node.Maximum is {} max && h > max)))
             {
-                Note(id, "DeclaredLimitConflict", "Nominal calculation is outside the descriptor's numeric bounds.");
+                Mark(id, "DeclaredLimitConflict", "Nominal calculation is outside the descriptor's numeric bounds.");
                 context = true;
             }
             if (hz is {} computed && node.DeclaredHz is {} declared && Math.Abs(computed - declared) > 1m)
             {
-                Note(id, "DeclaredFrequencyConflict", "Nominal calculation differs from the descriptor's declared frequency.");
+                Mark(id, "DeclaredFrequencyConflict", "Nominal calculation differs from the descriptor's declared frequency.");
                 context = true;
             }
             return memo[id] = (hz, fraction, context);
@@ -253,6 +274,41 @@ public static class Stm32Hal2Clock
         {
             var data = Eval(node.Id);
             results.Add(node with { ComputedHz = data.Hz, Fraction = data.Fraction, RequiresContext = data.RequiresContext });
+        }
+        // Explain a mismatch without converting an output placeholder into an input.
+        // Both runs use the same arithmetic, but independent controls/caches. "value" may
+        // be a mux index while "default" is a symbolic token; neither proves a running board.
+        string Route(string id,bool recorded)
+        {
+            var trail=new List<string>();var seen=new HashSet<string>(Ids);
+            while(nodes.TryGetValue(id,out var node)&&seen.Add(id)&&trail.Count<28){
+                string control=recorded?node.RawValue:node.RawDefault;
+                string label=node.Kind switch{"divider"=>id+" ÷"+control,"multiplier"=>id+" ×"+control,
+                    "fractionalValue"=>id+" FRAC="+control,"fixedSource" or "variableSource" or "distinctFrequencieOscillator"=>id+" "+control+" Hz",_=>id};
+                trail.Add(label);
+                if(node.Kind=="multiplexor"){var mux=Selected(node,recorded);if(mux is null||!upstream[id].Contains(mux.From))break;id=mux.From;continue;}
+                var parents=upstream[id];if(parents.Count==0)break;
+                if(node.Kind=="multiplier"&&parents.Count==2){
+                    var main=parents.Where(key=>nodes[key].Kind!="fractionalValue").ToArray();
+                    var fractions=parents.Where(key=>nodes[key].Kind=="fractionalValue").ToArray();
+                    if(main.Length==1&&fractions.Length==1){
+                        var part=nodes[fractions[0]];
+                        trail[^1]+=" (+"+(recorded?part.RawValue:part.RawDefault)+"/"+part.FractionDivisor?.ToString(Invariant)+")";
+                        id=main[0];continue;
+                    }
+                }
+                if(parents.Count!=1){trail.Add("("+string.Join(" + ",parents.Order(StringComparer.Ordinal).Take(4))+")");break;}
+                id=parents.Single();
+            }
+            trail.Reverse();return string.Join(" → ",trail);
+        }
+        for(int index=0;index<notes.Count;index++){
+            var d=notes[index];
+            if(d.Code!="DeclaredFrequencyConflict"||nodes[d.NodeId].DeclaredHz is not {} declaration
+                ||Eval(d.NodeId).Hz is not {} nominal)continue;
+            var alternative=Eval(d.NodeId,true).Hz;
+            notes[index]=d with {Evidence=new(declaration,nominal,alternative,Route(d.NodeId,false),
+                alternative.HasValue?Route(d.NodeId,true):null)};
         }
         var transitions = Items(tree, "transitions").Select(t => new Stm32Hal2ClockTransition(
             String(t, "id"), String(t, "sourceTaskId"), String(t, "targetTaskId"),

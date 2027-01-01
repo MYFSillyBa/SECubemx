@@ -33,7 +33,7 @@ export function showGuide(): void {
 		`连接状态：${stateText}`,
 		'',
 		'ESP32CubeMX 下载：',
-		'GitHub Releases: https://github.com/MYFSillyBa/esp32cubemx/releases/latest',
+		'GitHub Releases: https://github.com/MYFSillyBa/SECubemx/releases/latest',
 		'Gitee Releases: https://gitee.com/myfsillyb/esp32cubemx/releases',
 		'安装包文件名：ESP32CubeMX-Setup.exe',
 		'',

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Input;
 using Avalonia.Media;
 using ESP32CubeMX.Core;
 
@@ -173,7 +174,21 @@ internal sealed class ChipPickerPage : UserControl
         root.Children.Add(body);
         Content = root;
 
+        AutomationProperties.SetName(searchBox, "搜索芯片或封装");
         searchBox.TextChanged += (_, _) => RenderChipList();
+        searchBox.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter) return;
+            string query = searchBox.Text?.Trim() ?? "";
+            if (query.Length == 0) return;
+            var matches = MatchingChips(query);
+            var exact = matches.Where(chip => Same(chip.Name, query) || Same(chip.Target, query)
+                || PackageCatalog.ForTarget(chip.Target).Any(p => Same(p.Name, query))).ToArray();
+            ChipDefinition? chip = exact.Length == 1 ? exact[0] : matches.Length == 1 ? matches[0] : null;
+            if (chip is null) return; // Never silently pick from ambiguous results.
+            SelectChip(chip);
+            e.Handled = true;
+        };
         sdkChoices.SelectionChanged += (_, _) =>
         {
             if (updatingSdk) return;
@@ -204,11 +219,18 @@ internal sealed class ChipPickerPage : UserControl
         string query = searchBox.Text?.Trim() ?? "";
         chipList.Children.Clear();
         chipButtons.Clear();
-        var matches = ChipCatalog.All.Where(chip => query.Length == 0
-            || chip.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || chip.Target.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || chip.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || PackageCatalog.ForTarget(chip.Target).Any(p=>p.Name.Contains(query,StringComparison.OrdinalIgnoreCase))).ToArray();
+        var matches = MatchingChips(query);
+        if (selectedChip is not null && !matches.Any(chip => chip.Target == selectedChip.Target))
+        {
+            selectedChip = null;
+            selectedPackage = null;
+            SetNotice(null);
+            _ = packagePreview.ShowAsync(null);
+        }
+        // The result list, package editor and primary action must represent the same query.
+        // Otherwise an empty result or a different family can still start the previously selected chip.
+        SynchronizePackage(query);
+        UpdateEditor();
         resultCount.Text = $"{matches.Length} 个芯片";
         if (matches.Length == 0)
         {
@@ -249,12 +271,36 @@ internal sealed class ChipPickerPage : UserControl
         }
     }
 
+    private static bool Same(string left,string right) => left.Equals(right,StringComparison.OrdinalIgnoreCase);
+    private static bool Contains(string left,string right) => left.Contains(right,StringComparison.OrdinalIgnoreCase);
+    private static bool FamilyMatches(ChipDefinition chip,string query) =>
+        query.Length == 0 || Contains(chip.Name,query) || Contains(chip.Target,query) || Contains(chip.Description,query);
+    private static ChipDefinition[] MatchingChips(string query) =>
+        ChipCatalog.All.Where(chip => FamilyMatches(chip,query)
+            || PackageCatalog.ForTarget(chip.Target).Any(p => Contains(p.Name,query))).ToArray();
+    private static DevicePackage[] MatchingPackages(ChipDefinition chip,string query) =>
+        PackageCatalog.ForTarget(chip.Target)
+            .Where(p => FamilyMatches(chip,query) || Contains(p.Name,query))
+            .OrderByDescending(p => query.Length > 0 && Same(p.Name,query))
+            .ThenByDescending(p => query.Length > 0 && Contains(p.Name,query))
+            .ToArray();
+
+    private void SynchronizePackage(string query)
+    {
+        if (selectedChip is null) return;
+        var visible = MatchingPackages(selectedChip, query);
+        var exact = visible.Where(p => query.Length > 0 && Same(p.Name, query)).ToArray();
+        if (exact.Length == 1) selectedPackage = exact[0].Id;
+        else if (!visible.Any(p => p.Id == selectedPackage)) selectedPackage = null;
+    }
+
     private void SelectChip(ChipDefinition chip)
     {
         if (selectedChip?.Target == chip.Target) return;
         selectedChip = chip;
         var packages = PackageCatalog.ForTarget(chip.Target);
         selectedPackage = packages.Count == 1 ? packages[0].Id : null;
+        SynchronizePackage(searchBox.Text?.Trim() ?? "");
         if (framework == ProjectFrameworks.PlatformIO && !ProjectFrameworks.SupportsPlatformIO(chip.Target))
             framework = ProjectFrameworks.EspIdf;
         SetNotice(null);
@@ -287,7 +333,8 @@ internal sealed class ChipPickerPage : UserControl
         packageList.Children.Clear();
         if (selectedChip is null) return;
         string query=searchBox.Text?.Trim()??"";
-        foreach (DevicePackage package in PackageCatalog.ForTarget(selectedChip.Target).OrderByDescending(p=>query.Length>0&&p.Name.Contains(query,StringComparison.OrdinalIgnoreCase)))
+        Button? previousButton = null;
+        foreach (DevicePackage package in MatchingPackages(selectedChip,query))
         {
             bool selected = package.Id == selectedPackage;
             var geometry = package.Geometry;
@@ -312,10 +359,20 @@ internal sealed class ChipPickerPage : UserControl
                 Background = selected ? Brush.Parse("#E8F4F6") : Panel, BorderBrush = selected ? Accent : Edge
             };
             AutomationProperties.SetName(button, "选择封装 " + package.Name);
+            if (selected) previousButton = button;
             button.Click += (_, _) =>
             {
+                if (previousButton is not null && !ReferenceEquals(previousButton,button))
+                {
+                    previousButton.Background = Panel;
+                    previousButton.BorderBrush = Edge;
+                }
+                // Keep the activated control alive. Rebuilding the list on each click loses
+                // keyboard focus and makes the next Tab restart from the window header.
+                previousButton = button;
+                button.Background = Brush.Parse("#E8F4F6");
+                button.BorderBrush = Accent;
                 selectedPackage = package.Id;
-                RenderPackages();
                 _=packagePreview.ShowAsync(package);
                 UpdateStartState();
             };
@@ -402,7 +459,7 @@ internal sealed class ChipPickerPage : UserControl
 
     private void StartConfiguration()
     {
-        if (selectedChip is null || selectedPackage is null) return;
+        if (!startButton.IsEnabled || selectedChip is null || selectedPackage is null) return;
         string sdkPathValue = framework == ProjectFrameworks.EspIdf ? selectedSdk?.Path ?? "" : "";
         StartRequested?.Invoke(new NewProjectSelection(selectedChip.Target, selectedPackage, framework, sdkPathValue));
     }
