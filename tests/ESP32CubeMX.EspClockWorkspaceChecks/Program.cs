@@ -29,6 +29,7 @@ internal static class Program
     {
         try
         {
+            if(args.Length>0&&args[0]=="--update-dialog")return UpdateDialogChecks.Run(args[1]);
             if(args.Length>0&&args[0]=="--stm-visual")return StmClockVisual.Run(args[1],args.Length>2?args[2]:null);
             var dir=args.Length>0?args[0]:Path.Combine(Path.GetTempPath(),"espclock-tree-ui-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
             AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).SetupWithoutStarting();

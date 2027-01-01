@@ -85,7 +85,7 @@ internal static partial class Program
                 ClickButton(s,"查看更新");
                 Window? popup=null;
                 Wait(()=>(popup=s.OwnedWindows.OfType<Window>().SingleOrDefault(w=>w.Title=="软件更新")) is not null,"real update dialog opens");
-                Stable(popup!,"update dialog");Check(Shows(popup!,"SECubemx "+fake.Tag[1..])&&Button(popup!,"立即更新")?.IsEffectivelyEnabled==true&&Button(popup!,"下次启动安装")?.IsEffectivelyEnabled==true,"update dialog offers verified installer options");
+                Stable(popup!,"update dialog");Check(Shows(popup!,"SECubemx "+fake.Tag[1..])&&Button(popup!,"下载并校验")?.IsEffectivelyEnabled==true&&Button(popup!,"稍后")?.IsEffectivelyEnabled==true&&Button(popup!,"重启并更新")==null,"update dialog separates download from install confirmation");
                 Capture(popup!,"update-stable");
                 ClickButton(popup!,"取消");Wait(()=>popup!.IsVisible==false&&Button(s,"检查更新")?.IsEffectivelyEnabled==true,"cancel update without download");
                 Check(fake.Requests==4&&updater.Scheduled is null,"view/cancel neither downloads nor schedules");

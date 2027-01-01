@@ -42,12 +42,29 @@ public sealed class UpdateManager : IDisposable
         client.DefaultRequestHeaders.UserAgent.ParseAdd("ESP32CubeMX/"+installed);
         try { settings=File.Exists(SettingsPath)?JsonSerializer.Deserialize<Settings>(File.ReadAllText(SettingsPath))??new():new(); }
         catch (JsonException) { settings=new(); }
-        if(settings.Scheduled is { } scheduled && (scheduled.Version<=installed || !IsValid(scheduled))) { settings.Scheduled=null;Save(); }
+        var changed=false;
+        if(settings.Scheduled is { } scheduled && (scheduled.Version<=installed || !IsValid(scheduled))) { settings.Scheduled=null;changed=true; }
+        // A new instance still running the old version means the previous
+        // restart/install did not finish. Keep the verified download and let
+        // the person decide when to retry, never enter an automatic launch loop.
+        if(settings.Installing is { } pending)
+        {
+            if(!IsValid(pending)){settings.Installing=null;changed=true;}
+            else if(pending.Version>installed)
+            {
+                if(settings.Scheduled is null||settings.Scheduled.Version<pending.Version)settings.Scheduled=pending;
+                settings.Installing=null;
+                RecoveredInterruptedInstall=true;
+                changed=true;
+            }
+        }
+        if(changed)Save();
     }
 
     private string SettingsPath => Path.Combine(home,"state.json");
     public bool StartupCheckEnabled { get=>settings.StartupCheckEnabled; set {settings.StartupCheckEnabled=value;Save();} }
     public ReleaseUpdate? Scheduled => settings.Scheduled;
+    public bool RecoveredInterruptedInstall { get; }
     public bool HasCompletedUpdate => settings.Installing is { } pending && installed>=pending.Version;
     public string? CompletedUpdateNotes => HasCompletedUpdate?settings.Installing?.Notes:null;
     public void AcknowledgeCompletedUpdate(){settings.Installing=null;Save();}
@@ -146,12 +163,38 @@ public sealed class UpdateManager : IDisposable
         catch(UnauthorizedAccessException){return false;}
     }
 
+    public string? CachedInstaller(ReleaseUpdate release)
+    {
+        if(!IsValid(release)||release.Version<=installed)return null;
+        var path=Path.Combine(home,release.Version.ToString(3),InstallerAsset);
+        return Verify(release,path)?path:null;
+    }
+    public static InstallerInspection InspectInstaller(ReleaseUpdate release,string path)
+    {
+        if(!Verify(release,path))
+            return new(false,InstallerSignatureStatus.Unavailable,null,"安装包大小或 SHA-256 与发布记录不符。");
+        return InstallerTrust.VerifyWindows(path);
+    }
+
+    // The downloaded file must retain its Internet zone. If a previous cache
+    // entry lacks the mark, repair it; do not overwrite a stronger zone.
+    private static void EnsureInternetMark(string path)
+    {
+        if(!OperatingSystem.IsWindows())return;
+        string mark=path+":Zone.Identifier";
+        string prior;
+        try { prior=File.ReadAllText(mark); }
+        catch(FileNotFoundException){ prior=""; }
+        if(Regex.IsMatch(prior,@"(?mi)^ZoneId\s*=\s*[34]\s*$"))return;
+        File.WriteAllText(mark,"[ZoneTransfer]\r\nZoneId=3\r\n");
+    }
+
     public async Task<string> DownloadAsync(ReleaseUpdate release,IProgress<long>? progress=null,CancellationToken token=default)
     {
         if(!IsValid(release)||release.Version<=installed)throw new ArgumentException("更新安装包信息不完整。");
         string folder=Path.Combine(home,release.Version.ToString(3));Directory.CreateDirectory(folder);
         string path=Path.Combine(folder,InstallerAsset);
-        if(Verify(release,path)){progress?.Report(release.Size);return path;}
+        if(Verify(release,path)){EnsureInternetMark(path);progress?.Report(release.Size);return path;}
         var sites=release.PreferMirror?new[]{Gitee,GitHub}:new[]{GitHub,Gitee};
         Exception? last=null;
         foreach(var site in sites)
@@ -175,7 +218,7 @@ public sealed class UpdateManager : IDisposable
                 }
                 if(!Verify(release,temporary))throw new IOException("更新 SHA-256 或大小校验失败。");
                 File.Move(temporary,path,true);
-                if(OperatingSystem.IsWindows())try{File.WriteAllText(path+":Zone.Identifier","[ZoneTransfer]\r\nZoneId=3\r\n");}catch(IOException){}
+                EnsureInternetMark(path);
                 return path;
             }
             catch(Exception ex) when(ex is HttpRequestException or OperationCanceledException or IOException){token.ThrowIfCancellationRequested();last=ex;progress?.Report(0);}
@@ -184,17 +227,24 @@ public sealed class UpdateManager : IDisposable
         throw new IOException("更新下载失败，两个平台均不可用。",last);
     }
 
-    public void Install(ReleaseUpdate release,string installerPath)
+    public void Install(ReleaseUpdate release,string installerPath,bool confirmUnsigned=false)
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("当前更新安装包适用于 Windows。");
-        if(!Verify(release,installerPath))throw new IOException("安装前校验失败。");
+        if(release.Version<=installed||!Verify(release,installerPath))throw new IOException("安装前校验失败。");
+        var inspection=InspectInstaller(release,installerPath);
+        if(!inspection.IntegrityVerified)throw new IOException("安装前校验失败。");
+        if(inspection.Signature==InstallerSignatureStatus.Unsigned&&!confirmUnsigned)
+            throw new InvalidOperationException("安装包没有数字签名，需要用户明确确认后交给 Windows 安装。");
+        if(inspection.Signature is not (InstallerSignatureStatus.Trusted or InstallerSignatureStatus.Unsigned))
+            throw new IOException(inspection.Detail??"Windows 未能验证安装包签名。");
+        EnsureInternetMark(installerPath);
         string current=AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
         if(!File.Exists(Path.Combine(current,"ESP32CubeMX.exe")))throw new IOException("当前安装位置无有效程序。");
         settings.Installing=release;settings.Scheduled=null;Save();
         try
         {
             var psi=new ProcessStartInfo(installerPath){UseShellExecute=true,Arguments="/S /UPDATEPID="+Environment.ProcessId+" /D="+current};
-            Process.Start(psi);
+            using var process=Process.Start(psi)??throw new IOException("未能启动 Windows 安装程序。");
         }
         catch{settings.Installing=null;settings.Scheduled=release;Save();throw;}
     }

@@ -1,0 +1,129 @@
+using System.Reflection.PortableExecutable;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+
+namespace ESP32CubeMX.Updater;
+
+public enum InstallerSignatureStatus { Unsigned, Trusted, Invalid, Unavailable }
+
+// SHA-256 answers whether the file matches the release metadata. Authenticode
+// answers whether Windows validates a publisher signature. Neither bypasses
+// Attachment Manager, reputation, UAC or the final normal shell invocation.
+public sealed record InstallerInspection(bool IntegrityVerified, InstallerSignatureStatus Signature, string? Publisher, string? Detail);
+
+internal static class InstallerTrust
+{
+    // Microsoft WINTRUST_ACTION_GENERIC_VERIFY_V2.
+    private static readonly Guid GenericVerifyV2 = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
+    private const uint NoSignature = 0x800B0100;
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileInfo
+    {
+        public uint Size;
+        public IntPtr FilePath, FileHandle, KnownSubject;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TrustData
+    {
+        public uint Size;
+        public IntPtr PolicyData, SIPClientData;
+        public uint UIChoice, RevocationChecks, UnionChoice;
+        public IntPtr File;
+        public uint StateAction;
+        public IntPtr StateData, URLReference;
+        public uint ProviderFlags, UIContext;
+        public IntPtr SignatureSettings;
+    }
+    [DllImport("wintrust.dll", ExactSpelling = true)]
+    private static extern int WinVerifyTrust(IntPtr hwnd, ref Guid action, ref TrustData data);
+    [DllImport("wintrust.dll", ExactSpelling=true)]
+    private static extern IntPtr WTHelperProvDataFromStateData(IntPtr state);
+    [DllImport("wintrust.dll", ExactSpelling=true)]
+    private static extern IntPtr WTHelperGetProvSignerFromChain(IntPtr provider,uint signer,int counterSigner,uint counterSignerIndex);
+    [DllImport("wintrust.dll", ExactSpelling=true)]
+    private static extern IntPtr WTHelperGetProvCertFromChain(IntPtr signer,uint index);
+    // Prefix layouts from the Windows SDK headers, sufficient for the verified
+    // signer's certificate pointer and DER data.
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProviderCertPrefix { public uint Size; public IntPtr Certificate; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CertContextPrefix { public uint Encoding; public IntPtr Der; public uint Length; }
+    private static string? VerifiedPublisher(IntPtr state)
+    {
+        if(state==IntPtr.Zero)return null;
+        IntPtr provider=WTHelperProvDataFromStateData(state);
+        if(provider==IntPtr.Zero)return null;
+        IntPtr signer=WTHelperGetProvSignerFromChain(provider,0,0,0);
+        if(signer==IntPtr.Zero)return null;
+        IntPtr certificate=WTHelperGetProvCertFromChain(signer,0);
+        if(certificate==IntPtr.Zero)return null;
+        var verified=Marshal.PtrToStructure<ProviderCertPrefix>(certificate);
+        if(verified.Certificate==IntPtr.Zero)return null;
+        var context=Marshal.PtrToStructure<CertContextPrefix>(verified.Certificate);
+        if(context.Der==IntPtr.Zero||context.Length==0||context.Length>4*1024*1024)return null;
+        var bytes=new byte[(int)context.Length];
+        Marshal.Copy(context.Der,bytes,0,bytes.Length);
+        using var cert=X509CertificateLoader.LoadCertificate(bytes);
+        return cert.Subject;
+    }
+
+    public static InstallerInspection VerifyWindows(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+            return new(true, InstallerSignatureStatus.Unavailable, null, "Authenticode verification requires Windows.");
+        IntPtr name=IntPtr.Zero, file=IntPtr.Zero;
+        try
+        {
+            // Require a real PE. A broken signature table or corrupt file is not
+            // transformed into the explicitly supported 'unsigned' case.
+            bool unsignedPe;
+            using (var stream=System.IO.File.OpenRead(path))
+            using (var pe=new PEReader(stream))
+            {
+                var header=pe.PEHeaders.PEHeader;
+                if(header is null || pe.PEHeaders.IsDll) return new(true,InstallerSignatureStatus.Invalid,null,"安装包不是有效的可执行文件。");
+                var certificates=header.CertificateTableDirectory;
+                unsignedPe=certificates.Size==0&&certificates.RelativeVirtualAddress==0;
+            }
+            name=Marshal.StringToCoTaskMemUni(System.IO.Path.GetFullPath(path));
+            var info=new FileInfo { Size=(uint)Marshal.SizeOf<FileInfo>(), FilePath=name };
+            file=Marshal.AllocHGlobal(Marshal.SizeOf<FileInfo>());
+            Marshal.StructureToPtr(info,file,false);
+            // No UI during inspection only. Check revocation and MOTW policy;
+            // execution subsequently goes through ShellExecute as usual.
+            var data=new TrustData { Size=(uint)Marshal.SizeOf<TrustData>(), UIChoice=2,
+                RevocationChecks=1, UnionChoice=1, File=file, StateAction=1,
+                ProviderFlags=0x80|0x2000|0x4000 };
+            var action=GenericVerifyV2;
+            int status;
+            string? publisher=null;
+            try
+            {
+                status=WinVerifyTrust(new IntPtr(-1),ref action,ref data);
+                if(status==0)publisher=VerifiedPublisher(data.StateData);
+            }
+            finally { data.StateAction=2; WinVerifyTrust(new IntPtr(-1),ref action,ref data); }
+            if(status==0)
+                return string.IsNullOrWhiteSpace(publisher)
+                    ? new(true,InstallerSignatureStatus.Unavailable,null,"Windows 未返回可识别的发布者。")
+                    : new(true,InstallerSignatureStatus.Trusted,publisher,null);
+            if(unchecked((uint)status)==NoSignature&&unsignedPe)
+                return new(true,InstallerSignatureStatus.Unsigned,null,"安装包未作 Authenticode 数字签名。");
+            return new(true,InstallerSignatureStatus.Invalid,null,$"Windows 无法验证安装包的发布者签名 (0x{unchecked((uint)status):X8})。");
+        }
+        catch(BadImageFormatException)
+        {
+            return new(true,InstallerSignatureStatus.Invalid,null,"安装包不是有效的 Windows 可执行文件。");
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or CryptographicException or DllNotFoundException or EntryPointNotFoundException or ArgumentException)
+        {
+            return new(true,InstallerSignatureStatus.Unavailable,null,"无法完成 Windows 发布者验证。");
+        }
+        finally
+        {
+            if(file!=IntPtr.Zero)Marshal.FreeHGlobal(file);
+            if(name!=IntPtr.Zero)Marshal.FreeCoTaskMem(name);
+        }
+    }
+}

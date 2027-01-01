@@ -31,7 +31,7 @@ internal static class AppIntegration
             {
                 var dialog=new SettingsDialog(updater,version,w,CheckManualUpdate,lifetimeToken,openAi);
                 var request=await dialog.ShowForResultAsync(w);
-                if(request is not null)await InstallDownloadedUpdate(w,request.Release,request.InstallerPath);
+                if(request is not null)await InstallDownloadedUpdate(w,request.Release,request.InstallerPath,request.ConfirmUnsigned);
             }
             catch(Exception error)
             {
@@ -53,11 +53,11 @@ internal static class AppIntegration
             finally{updateGate.Release();}
         }
 
-        async Task InstallDownloadedUpdate(MainWindow w,ReleaseUpdate release,string installerPath)
+        async Task InstallDownloadedUpdate(MainWindow w,ReleaseUpdate release,string installerPath,bool confirmUnsigned)
         {
 
             if(!await w.PrepareForCloseAsync("更新软件"))return;
-            updater.Install(release,installerPath);w.CloseAfterPreparation();
+            await Task.Run(()=>updater.Install(release,installerPath,confirmUnsigned),lifetimeToken);w.CloseAfterPreparation();
         }
 
         async Task CheckAutomaticUpdate(MainWindow w,bool startup)
@@ -76,19 +76,23 @@ internal static class AppIntegration
                 bool scheduled=startup&&updater.Scheduled is not null;
                 var release=startup?await updater.CheckStartupAsync(lifetimeToken):await updater.CheckAsync(lifetimeToken);
                 if(release is null||lifetimeToken.IsCancellationRequested||settingsOpen||!w.IsEnabled)return;
-                if(!startup&&!release.ForceUpdate&&notifiedTag==release.Tag)return;
+                if(!startup&&notifiedTag==release.Tag)return; // no repeated offers after Later/Cancel
                 notifiedTag=release.Tag;
                 presented=true;
                 var dialog=new UpdateDialog(updater,release,version,lifetimeToken,scheduled);
                 var result=await dialog.ShowForResultAsync(w);
-                if(result.Choice==UpdateChoice.Cancel)return;
+                if(result.Choice==UpdateChoice.Cancel)
+                {
+                    if(updater.Scheduled?.Version==release.Version)updater.ClearScheduled();
+                    return;
+                }
                 if(result.InstallerPath is null){await w.ConfirmAsync("更新失败","安装包未下载完成。");return;}
                 if(result.Choice==UpdateChoice.InstallLater)
                 {
                     updater.Schedule(release);
                     return;
                 }
-                await InstallDownloadedUpdate(w,release,result.InstallerPath);
+                await InstallDownloadedUpdate(w,release,result.InstallerPath,result.ConfirmUnsigned);
             }
             catch(OperationCanceledException) when(lifetimeToken.IsCancellationRequested){}
             catch(Exception e){if(!lifetimeToken.IsCancellationRequested&&!settingsOpen&&(presented||startup&&updater.Scheduled is not null))await w.ConfirmAsync("更新失败",e.Message);}

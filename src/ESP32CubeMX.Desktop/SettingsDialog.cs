@@ -7,7 +7,7 @@ using ESP32CubeMX.Core;
 
 namespace ESP32CubeMX.Desktop;
 
-internal sealed record SettingsInstallRequest(ReleaseUpdate Release,string InstallerPath);
+internal sealed record SettingsInstallRequest(ReleaseUpdate Release,string InstallerPath,bool ConfirmUnsigned=false);
 
 internal sealed class SettingsDialog : Window
 {
@@ -91,12 +91,19 @@ internal sealed class SettingsDialog : Window
         if (updater.Scheduled is { } queued)
         {
             var scheduled = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
-            var note = new TextBlock { Text = $"已安排 v{queued.Version.ToString(3)} 在下次启动时安装。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            var note = new TextBlock { Text = $"已准备 v{queued.Version.ToString(3)}，等待你确认安装。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             var cancelScheduled = SecondaryButton("取消安排");
-            cancelScheduled.Click += (_, _) => { updater.ClearScheduled(); note.Text = "已取消下次启动安装。"; cancelScheduled.IsEnabled = false; };
+            var reopen=SecondaryButton("查看已准备更新");
+            Avalonia.Automation.AutomationProperties.SetAutomationId(reopen,"UpdateReviewPrepared");
+            reopen.Click+=async(_,_)=>{
+                reopen.IsEnabled=false;
+                try{await ShowAvailableUpdateAsync(queued,true);}
+                finally{if(!closed){bool pending=updater.Scheduled?.Version==queued.Version;reopen.IsEnabled=pending;cancelScheduled.IsEnabled=pending;note.Text=pending?$"已准备 v{queued.Version.ToString(3)}，等待确认安装。":"当前更新已取消；不自动安装。";}}
+            };
+            cancelScheduled.Click += (_, _) => { updater.ClearScheduled(); note.Text = "已取消安装安排；不会自动安装。"; cancelScheduled.IsEnabled = false;reopen.IsEnabled=false; };
             scheduled.Children.Add(note);
-            Grid.SetColumn(cancelScheduled, 1);
-            scheduled.Children.Add(cancelScheduled);
+            var row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6,Children={reopen,cancelScheduled}};
+            Grid.SetColumn(row, 1);scheduled.Children.Add(row);
             update.Children.Add(scheduled);
         }
         root.Children.Add(Card(update));
@@ -183,30 +190,31 @@ internal sealed class SettingsDialog : Window
         }
     }
 
-    private async Task ShowAvailableUpdateAsync()
+    private async Task ShowAvailableUpdateAsync(ReleaseUpdate? prepared=null,bool recoverPrepared=false)
     {
-        var release=availableRelease;
+        var release=prepared??availableRelease;
         if(release is null||checking||closed)return;
-        checkButton.IsEnabled=false;viewUpdateButton.IsEnabled=false;
+        checkFeedback.IsVisible=true;checkButton.IsEnabled=false;viewUpdateButton.IsEnabled=false;
         try
         {
-            var dialog=new UpdateDialog(updater,release,version,dialogLifetime.Token,false);
+            var dialog=new UpdateDialog(updater,release,version,dialogLifetime.Token,recoverPrepared||updater.Scheduled?.Version==release.Version);
             var result=await dialog.ShowForResultAsync(this);
             if(closed)return;
             if(result.Choice==UpdateChoice.Cancel)
             {
+                if(updater.Scheduled?.Version==release.Version)updater.ClearScheduled();
                 if(result.Error is not null)ShowCheckFailure("下载更新失败",result.Error);
-                else if(result.DownloadStarted)checkMessage.Text="已取消下载，可以重新查看更新。";
+                else if(result.DownloadStarted||recoverPrepared)checkMessage.Text="已取消本次更新。不会自动安装，可以重新查看。";
                 return;
             }
             if(result.InstallerPath is null){ShowCheckFailure("更新失败","安装包未下载完成。");return;}
             if(result.Choice==UpdateChoice.InstallLater)
             {
                 updater.Schedule(release);checkTitle.Text="更新已准备完成";checkTitle.Foreground=Brush.Parse("#176D55");
-                checkProgress.Foreground=Brush.Parse("#218467");checkMessage.Text=$"{release.Tag} 将在下次启动时安装。";
+                checkProgress.Foreground=Brush.Parse("#218467");checkMessage.Text=$"{release.Tag} 已下载并校验，将在下次打开时等待你的确认；不会自动安装。";
                 return;
             }
-            Close(new SettingsInstallRequest(release,result.InstallerPath));
+            Close(new SettingsInstallRequest(release,result.InstallerPath,result.ConfirmUnsigned));
         }
         catch(Exception error){if(!closed)ShowCheckFailure("更新失败",error.Message);}
         finally{if(!closed){checkButton.IsEnabled=true;viewUpdateButton.IsEnabled=true;}}
