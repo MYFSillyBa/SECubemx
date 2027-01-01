@@ -48,11 +48,51 @@ internal static class UpdateDialogChecks
         var t=(Task)type.GetMethod("ShowForResultAsync")!.Invoke(w,[owner])!;
         Wait(()=>w.IsVisible,"update dialog mounted");return(w,t);
     }
+    static void Constrain(Window w,int width,int height,double scaling)
+    {
+        var layout=typeof(MainWindow).Assembly.GetType("ESP32CubeMX.Desktop.UpdateWindowLayout",true)!;
+        layout.GetMethod("LimitToWorkArea",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(null,[w,new PixelSize(width,height),scaling,600d]);Pump();
+    }
+    static bool Fits(Window w,Control c){
+        var p=c.TranslatePoint(new Point(0,0),w);
+        return p.HasValue&&p.Value.X>=-1&&p.Value.Y>=-1&&p.Value.X+c.Bounds.Width<=w.ClientSize.Width+1&&p.Value.Y+c.Bounds.Height<=w.ClientSize.Height+1;
+    }
+    static void CheckNoticeLayout(Window owner,string output)
+    {
+        var type=typeof(MainWindow).Assembly.GetType("ESP32CubeMX.Desktop.UpdateNotesDialog",true)!;
+        string notes="# 更新说明\n"+string.Join("\n",Enumerable.Range(1,300).Select(i=>"- **修复**"+i+" [文档](https://untrusted.invalid/) "+new string('测',240)));
+        foreach(var (width,height,scale) in new[]{(1920,1040,1d),(1366,720,1.5),(1280,680,2d),(960,640,2d)})
+        {
+            var w=(Window)Activator.CreateInstance(type,"更新完成","SECubemx 已升级至 1.6.1",notes,"v1.6.1",true)!;
+            var t=(Task)type.GetMethod("ShowForOwnerAsync")!.Invoke(w,[owner])!;
+            Wait(()=>w.IsVisible&&Find<Button>(w,"UpdateComplete")!=null,"visible completed modal");
+            Constrain(w,width,height,scale);Pump();
+            var footer=Find<StackPanel>(w,"UpdateFooter")!;var close=Find<Button>(w,"UpdateComplete")!;
+            var scroll=Find<ScrollViewer>(w,"UpdateBodyScroll")!;var rows=Find<StackPanel>(w,"UpdateNotesSummary")!;
+            Check(w.ClientSize.Width<=width/scale-20+1&&w.ClientSize.Height<=height/scale-45+1&&Fits(w,footer)&&Fits(w,close),
+                $"completion bounded and confirmation visible {width}x{height} @ {scale:P0}");
+            Check(rows.Children.Count==5&&rows.GetVisualDescendants().OfType<TextBlock>().All(x=>!(x.Text??"").Contains("**")&&!(x.Text??"").Contains("https://untrusted")),
+                "long release Markdown summary limited to five formatted points");
+            var link=Find<Button>(w,"UpdateFullNotes")!;
+            Check((string?)ToolTip.GetTip(link)==UpdateManager.GitHub+"/releases/tag/v1.6.1","complete release link uses fixed repository+validated tag");
+            if(scale>1)
+            {
+                Check(scroll.Extent.Height>scroll.Viewport.Height,"long content is scrollable at reduced logical screen height");
+                var before=close.TranslatePoint(default,w);
+                scroll.Offset=new Vector(0,scroll.Extent.Height-scroll.Viewport.Height);Pump();
+                Check(before==close.TranslatePoint(default,w)&&Fits(w,close)&&Fits(w,link),"scrolling reaches official notes while footer stays fixed");
+                using(var frame=w.CaptureRenderedFrame()!)frame.Save(Path.Combine(output,$"complete-{width}x{height}-{scale*100:0}pct.png"));
+            }
+            Click(w,close);Wait(()=>t.IsCompleted,"actually dismiss completed modal at reduced size");
+        }
+    }
     internal static int Run(string output)
     {
         Directory.CreateDirectory(output);
         AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions{UseHeadlessDrawing=false}).SetupWithoutStarting();
         var owner=new Window{Width=1024,Height=800};owner.Show();Pump();
+        if(typeof(MainWindow).Assembly.GetType("ESP32CubeMX.Desktop.UpdateNotesDialog")!=null)CheckNoticeLayout(owner,output);
         // An isolated test apphost provides genuine PE headers for Authenticode inspection.
         // Do not invoke this file, any shell, or updater.Install in this GUI test.
         var bytes=File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,"ESP32CubeMX.EspClockWorkspaceChecks.exe"));
@@ -69,6 +109,10 @@ internal static class UpdateDialogChecks
         Check(signature!.Contains("未签名")&&!Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,"unsigned PE explicit consent required; install disabled");
         Check(w.GetVisualDescendants().OfType<TextBlock>().Any(x=>(x.Text??"").Contains("不能证明发布者可信")),"SHA and genuine publisher trust distinguished");
         using(var image=w.CaptureRenderedFrame()!)image.Save(Path.Combine(output,"unsigned-ready.png"));
+        Constrain(w,960,640,2);Pump();
+        var footerSmall=Find<StackPanel>(w,"UpdateFooter")!;
+        Check(Fits(w,footerSmall)&&Fits(w,Find<Button>(w,"UpdateRestart")!)&&Fits(w,Find<CheckBox>(w,"UpdateUnsignedConsent")!),"small 200% unsigned stage retains visible warning/consent/actions");
+        using(var image=w.CaptureRenderedFrame()!)image.Save(Path.Combine(output,"unsigned-ready-200pct.png"));
         Click(w,Find<Button>(w,"UpdateDeferPrepared")!);Wait(()=>t.IsCompleted,"defer prepared");
         var prepared=Result(t);var path=(string)Get(prepared,"InstallerPath")!;
         Check(Get(prepared,"Choice")?.ToString()=="InstallLater"&&UpdateManager.Verify(release,path),"later retains verified package only");

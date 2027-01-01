@@ -35,7 +35,7 @@ internal static class AppIntegration
             }
             catch(Exception error)
             {
-                if(!lifetimeToken.IsCancellationRequested)await w.ConfirmAsync("更新失败",error.Message);
+                if(!lifetimeToken.IsCancellationRequested)await new UpdateNotesDialog("更新失败","更新未完成",error.Message,null,false).ShowForOwnerAsync(w);
             }
             finally{settingsOpen=false;}
         }
@@ -70,7 +70,7 @@ internal static class AppIntegration
             {
                 if(startup&&updater.HasCompletedUpdate)
                 {
-                    await w.ConfirmAsync("更新完成", "SECubemx 已升级至 "+version+"\n\n"+(updater.CompletedUpdateNotes??""));
+                    await new UpdateNotesDialog("更新完成","SECubemx 已升级至 "+version.ToString(3),updater.CompletedUpdateNotes??"",updater.CompletedUpdateTag,true).ShowForOwnerAsync(w);
                     updater.AcknowledgeCompletedUpdate();
                 }
                 bool scheduled=startup&&updater.Scheduled is not null;
@@ -86,7 +86,7 @@ internal static class AppIntegration
                     if(updater.Scheduled?.Version==release.Version)updater.ClearScheduled();
                     return;
                 }
-                if(result.InstallerPath is null){await w.ConfirmAsync("更新失败","安装包未下载完成。");return;}
+                if(result.InstallerPath is null){await new UpdateNotesDialog("更新失败","更新未完成","安装包未下载完成。",null,false).ShowForOwnerAsync(w);return;}
                 if(result.Choice==UpdateChoice.InstallLater)
                 {
                     updater.Schedule(release);
@@ -95,7 +95,7 @@ internal static class AppIntegration
                 await InstallDownloadedUpdate(w,release,result.InstallerPath,result.ConfirmUnsigned);
             }
             catch(OperationCanceledException) when(lifetimeToken.IsCancellationRequested){}
-            catch(Exception e){if(!lifetimeToken.IsCancellationRequested&&!settingsOpen&&(presented||startup&&updater.Scheduled is not null))await w.ConfirmAsync("更新失败",e.Message);}
+            catch(Exception e){if(!lifetimeToken.IsCancellationRequested&&!settingsOpen&&(presented||startup&&updater.Scheduled is not null))await new UpdateNotesDialog("更新失败","更新未完成",e.Message,null,false).ShowForOwnerAsync(w);}
             finally{updateGate.Release();}
         }
     }

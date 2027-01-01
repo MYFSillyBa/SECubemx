@@ -67,6 +67,7 @@ public sealed class UpdateManager : IDisposable
     public bool RecoveredInterruptedInstall { get; }
     public bool HasCompletedUpdate => settings.Installing is { } pending && installed>=pending.Version;
     public string? CompletedUpdateNotes => HasCompletedUpdate?settings.Installing?.Notes:null;
+    public string? CompletedUpdateTag => HasCompletedUpdate?settings.Installing?.Tag:null;
     public void AcknowledgeCompletedUpdate(){settings.Installing=null;Save();}
     public void Schedule(ReleaseUpdate release){if(!IsValid(release)||release.Version<=installed)throw new ArgumentException("无效的更新。");settings.Scheduled=release;Save();}
     public void ClearScheduled(){settings.Scheduled=null;Save();}

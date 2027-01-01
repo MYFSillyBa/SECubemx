@@ -54,6 +54,7 @@ var pendingHome=Path.Combine(root,"interrupted");
 WriteState(pendingHome,null,original);
 using(var u=new UpdateManager(new Version(1,5,0),pendingHome,new Fake([]))){
     Check(u.RecoveredInterruptedInstall&&!u.HasCompletedUpdate&&u.Scheduled?.Tag==original.Tag,"interrupted install returns to Scheduled, not complete");
+    Check(u.CompletedUpdateTag is null,"interrupted install must not expose a completed release notes tag");
     var next=await u.CheckStartupAsync();
     Check(next?.Tag==original.Tag,"startup exposes Scheduled for choice; not execution");
 }
@@ -71,9 +72,10 @@ using(var u=new UpdateManager(new Version(1,5,0),mergeHome,new Fake([])))
 var completeHome=Path.Combine(root,"completed");WriteState(completeHome,original,original);
 using(var u=new UpdateManager(new Version(1,6,0),completeHome,new Fake([]))){
     Check(u.HasCompletedUpdate&&u.CompletedUpdateNotes=="QA"&&u.Scheduled is null,"actual newer version satisfies completion; stale Scheduled removed");
+    Check(u.CompletedUpdateTag==original.Tag,"actual completed release exposes exact tag for trusted full notes link");
     u.AcknowledgeCompletedUpdate();
 }
-using(var u=new UpdateManager(new Version(1,6,0),completeHome,new Fake([])))Check(!u.HasCompletedUpdate,"completion acknowledgement persisted");
+using(var u=new UpdateManager(new Version(1,6,0),completeHome,new Fake([])))Check(!u.HasCompletedUpdate&&u.CompletedUpdateTag is null,"completion acknowledgement persisted and completed notes tag cleared");
 var fixture=Path.Combine(root,"fake-network-bytes.bin");File.WriteAllBytes(fixture,[1,9,2,4,8]);var goodBytes=File.ReadAllBytes(fixture);
 var fakeRelease=Release(fixture);
 var cacheHome=Path.Combine(root,"cache-live");

@@ -75,6 +75,7 @@ internal sealed class UpdateDialog : Window
     {
         try
         {
+            UpdateWindowLayout.Attach(this,owner);
             await ShowDialog(owner);
         }
         catch (Exception e)
@@ -88,7 +89,7 @@ internal sealed class UpdateDialog : Window
 
     private Control BuildPrompt()
     {
-        var panel = new StackPanel { Margin = new Thickness(26, 24, 26, 22), Spacing = 16 };
+        var panel = new StackPanel { Spacing = 10 };
         var heading = new StackPanel { Spacing = 6 };
         heading.Children.Add(new Border
         {
@@ -100,25 +101,14 @@ internal sealed class UpdateDialog : Window
         heading.Children.Add(new TextBlock { Text = $"当前版本 {current.ToString(3)}   →   最新版本 {release.Version.ToString(3)}", FontSize = 12, Foreground = Muted });
         panel.Children.Add(heading);
 
-        var noteText = new StackPanel { Spacing = 6 };
-        AddNotes(noteText, release.Notes);
-        panel.Children.Add(new Border
-        {
-            Background = Subtle, BorderBrush = Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(16, 14),
-            Child = new ScrollViewer { MaxHeight = 230, Content = noteText }
-        });
-
-        panel.Children.Add(new TextBlock{Text="先下载并校验更新包；准备完成后由你确认重启和安装。软件不会自动执行下载的安装程序。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12.5});
+        panel.Children.Add(UpdateReleaseSummary.SummaryCard(release.Notes,release.Tag));
         if(error is not null)panel.Children.Add(new TextBlock{Text=error,TextWrapping=TextWrapping.Wrap,Foreground=Brush.Parse("#B4402F"),FontSize=12});
         var startup = new CheckBox { Content = "每 1 分钟自动检测更新", IsChecked = updater.StartupCheckEnabled, FontSize = 12.5, Foreground = Ink };
         startup.IsCheckedChanged += (_, _) => updater.StartupCheckEnabled = startup.IsChecked == true;
         panel.Children.Add(startup);
 
-        var footer = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 16 };
         if (!release.HasInstaller)
-            footer.Children.Add(new TextBlock { Text = "该版本暂未提供可用安装包。", FontSize = 12, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+            panel.Children.Add(new TextBlock { Text = "该版本暂未提供可用安装包。", FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap });
         var cancel = SecondaryButton("取消");
         cancel.IsCancel = true;
         cancel.Click += (_, _) => Finish(new UpdateDialogResult(UpdateChoice.Cancel));
@@ -129,18 +119,13 @@ internal sealed class UpdateDialog : Window
         AutomationProperties.SetAutomationId(now,"UpdateDownload");
         now.IsEnabled = release.HasInstaller;
         now.Click += (_, _) => StartDownload();
-        actions.Children.Add(cancel);
-        actions.Children.Add(later);
-        actions.Children.Add(now);
-        Grid.SetColumn(actions, 1);
-        footer.Children.Add(actions);
-        panel.Children.Add(footer);
-        return panel;
+        var safety=new TextBlock{Text="下载校验后需确认重启；不会自动安装。首次升级仍可能显示 Windows 安全提示。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12};
+        return UpdateWindowLayout.Compose(panel,UpdateWindowLayout.Actions(cancel,later,now),safety);
     }
 
     private Control BuildProgress(bool recovering=false)
     {
-        var panel = new StackPanel { Margin = new Thickness(26, 24, 26, 22), Spacing = 14 };
+        var panel = new StackPanel { Spacing = 10 };
         panel.Children.Add(new TextBlock { Text = recovering?"检查已准备的更新":"正在下载更新", FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Ink });
         panel.Children.Add(new TextBlock { Text = $"SECubemx {release.Version.ToString(3)}   ·   当前版本 {current.ToString(3)}", FontSize = 12, Foreground = Muted });
         progressDetail = new TextBlock { Text = recovering?"正在检查本地缓存…":"正在连接更新服务器…", FontSize = 13, Foreground = Ink };
@@ -160,12 +145,9 @@ internal sealed class UpdateDialog : Window
         panel.Children.Add(progressHint);
         errorText = new TextBlock { Text = "", FontSize = 12, Foreground = Brush.Parse("#B4402F"), TextWrapping = TextWrapping.Wrap, IsVisible = false };
         panel.Children.Add(errorText);
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         progressButton = SecondaryButton(recovering?"取消":"取消下载");
         progressButton.Click += (_, _) => OnProgressButtonClick();
-        actions.Children.Add(progressButton);
-        panel.Children.Add(actions);
-        return panel;
+        return UpdateWindowLayout.Compose(panel,UpdateWindowLayout.Actions(progressButton));
     }
 
     // "Later" never triggers a download. Even a scheduled startup recovery checks
@@ -212,7 +194,7 @@ internal sealed class UpdateDialog : Window
 
     private Control BuildReady(string path,InstallerInspection inspection)
     {
-        var panel=new StackPanel{Margin=new Thickness(26,24,26,22),Spacing=15};
+        var panel=new StackPanel{Spacing=10};
         var heading=new TextBlock{Text="更新已下载",FontSize=22,FontWeight=FontWeight.SemiBold,Foreground=Ink};
         AutomationProperties.SetAutomationId(heading,"UpdateReady");
         panel.Children.Add(heading);
@@ -235,32 +217,35 @@ internal sealed class UpdateDialog : Window
             status.Children.Add(new TextBlock{Text=inspection.Detail,TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=11});
         panel.Children.Add(new Border{Child=status,Background=Subtle,BorderBrush=Edge,BorderThickness=new Thickness(1),Padding=new Thickness(15),CornerRadius=new CornerRadius(8)});
         panel.Children.Add(new TextBlock{Text=trusted||unsigned?"确认后将先请求保存当前工程并启动 Windows 安装程序；完成后重新打开 SECubemx。选择稍后将保留已校验的更新包，软件可继续使用；下次打开时仍需确认。":"请从项目发布渠道获取可验证的有效安装包。软件不会运行此文件。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
-        var actions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8,HorizontalAlignment=HorizontalAlignment.Right};
+        var safety=new StackPanel{Spacing=5};
+        safety.Children.Add(new TextBlock{Text=unsigned?"未签名：发布者无法验证。SHA-256 通过不代表签名可信，Windows 安全提示仍可能出现。":trusted?"数字签名已验证；Windows 仍将执行正常安全检查。":"数字签名不可用或无效；即使 SHA-256 一致也阻止安装。",TextWrapping=TextWrapping.Wrap,
+            Foreground=trusted?Muted:Brush.Parse("#9D4D20"),FontSize=12,FontWeight=FontWeight.SemiBold});
+        var footerSafety=(Control)safety;
         var cancel=SecondaryButton("取消");cancel.IsCancel=true;
         cancel.Click+=(_,_)=>Finish(new UpdateDialogResult(UpdateChoice.Cancel,null,null,downloadStarted));
-        actions.Children.Add(cancel);
+
         var later=SecondaryButton("稍后");
         AutomationProperties.SetAutomationId(later,"UpdateDeferPrepared");
         later.IsEnabled=trusted||unsigned;
         later.Click+=(_,_)=>Finish(new UpdateDialogResult(UpdateChoice.InstallLater,path,null,downloadStarted));
-        actions.Children.Add(later);
+
         var install=PrimaryButton("重启并更新");
         AutomationProperties.SetAutomationId(install,"UpdateRestart");
         install.IsEnabled=trusted;
         CheckBox? consent=null;
         if(unsigned)
         {
-            consent=new CheckBox{Content="我已了解未签名文件的发布者无法验证，仍要继续。",FontSize=12,IsChecked=false};
+            consent=new CheckBox{Content=new TextBlock{Text="我已了解未签名文件的发布者无法验证，仍要继续。",TextWrapping=TextWrapping.Wrap,FontSize=12},IsChecked=false,Padding=new Thickness(1,0)};
             AutomationProperties.SetAutomationId(consent,"UpdateUnsignedConsent");
             consent.IsCheckedChanged+=(_,_)=>install.IsEnabled=consent.IsChecked==true;
-            panel.Children.Add(consent);
+            safety.Children.Add(consent);
         }
         install.Click+=(_,_)=>{
             bool confirmUnsigned=unsigned&&consent?.IsChecked==true;
             if(!trusted&&!confirmUnsigned)return;
             Finish(new UpdateDialogResult(UpdateChoice.InstallNow,path,null,downloadStarted,confirmUnsigned));
         };
-        actions.Children.Add(install);panel.Children.Add(actions);return panel;
+        return UpdateWindowLayout.Compose(panel,UpdateWindowLayout.Actions(cancel,later,install),footerSafety);
     }
 
     private void UpdateProgress(long bytes)

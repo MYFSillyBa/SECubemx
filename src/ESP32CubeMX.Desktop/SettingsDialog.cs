@@ -50,7 +50,10 @@ internal sealed class SettingsDialog : Window
         Closed+=(_,_)=>{closed=true;dialogLifetime.Cancel();dialogLifetime.Dispose();};
     }
 
-    public Task<SettingsInstallRequest?> ShowForResultAsync(Window owner) => ShowDialog<SettingsInstallRequest?>(owner);
+    public Task<SettingsInstallRequest?> ShowForResultAsync(Window owner)
+    {
+        UpdateWindowLayout.Attach(this,owner,620);return ShowDialog<SettingsInstallRequest?>(owner);
+    }
 
     private Control BuildContent(Version version)
     {
