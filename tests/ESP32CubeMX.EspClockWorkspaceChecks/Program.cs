@@ -29,6 +29,7 @@ internal static class Program
     {
         try
         {
+            if(args.Length>0&&args[0]=="--clock-comparison")return EspClockComparisonChecks.Run(args[1],args.Length>2?args[2]:"");
             if(args.Length>0&&args[0]=="--project-routing")return ProjectRoutingChecks.Run(args[1]);
             if(args.Length>0&&args[0]=="--workspace-dialogs")return WorkspaceDialogChecks.Run(args[1]);
             if(args.Length>0&&args[0]=="--update-dialog")return UpdateDialogChecks.Run(args[1]);

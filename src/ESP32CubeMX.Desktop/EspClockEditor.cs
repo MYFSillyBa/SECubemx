@@ -132,10 +132,15 @@ public sealed partial class MainWindow
     {
         clockPreviewTimer?.Stop();if(clockDraft.Count==0)return true;
         if(!csszhxx(out var xiayiXiang,out var cuowu,out var invalid)){ClockError(cuowu,invalid);return false;}
-        // The candidate was validated as one batch. Commit only clock-owned state and refresh all dependent views.
-        project.CpuFrequencyMHz=xiayiXiang.CpuFrequencyMHz;project.Kconfig=xiayiXiang.Kconfig;
-        project.Pins=xiayiXiang.Pins;project.Peripherals=xiayiXiang.Peripherals;project.Power=xiayiXiang.Power;
-        clockDraft.Clear();_shizhongTishi="时钟设置已应用。";bjybg();sxqb();SetStatus(_shizhongTishi);return true;
+        CommitClockCandidate(xiayiXiang);return true;
+    }
+    private void CommitClockCandidate(ProjectConfig next)
+    {
+        // Both explicit Apply and successful generation commit the same validated candidate.
+        clockPreviewTimer?.Stop();
+        project.CpuFrequencyMHz=next.CpuFrequencyMHz;project.Kconfig=next.Kconfig;
+        project.Pins=next.Pins;project.Peripherals=next.Peripherals;project.Power=next.Power;
+        clockDraft.Clear();_shizhongTishi="时钟设置已应用。";bjybg();sxqb();SetStatus(_shizhongTishi);
     }
     private void ClockError(string message,TextBox? input)
     {

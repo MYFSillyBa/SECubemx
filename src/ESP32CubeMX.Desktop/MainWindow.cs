@@ -231,6 +231,7 @@ public sealed partial class MainWindow : Window
 
     private void ShowWelcome()
     {
+        ClearEspClockComparison();
         hasProject = false;
         dirty = false;
         projectFile = null;
@@ -293,6 +294,7 @@ public sealed partial class MainWindow : Window
 
     private void qdgcpz(ProjectConfig config)
     {
+        ClearEspClockComparison();
         project=config;
         yyxzccq(PackageCatalog.ForProject(project));
         projectFile=null;
@@ -423,11 +425,7 @@ public sealed partial class MainWindow : Window
         diagram.SetProject(project,selectedPhysical,search.Text??"");
         resourceList.Children.Clear();
         resourceList.Children.Add(Heading("外设资源"));
-        resourceList.Children.Add(QuietButton("自动分配全部外设",()=>
-        {
-            if(!PinAllocator.TryReassign(project,out string yuanyin)){SetStatus(yuanyin);return Task.CompletedTask;}
-            bjybg();hzyjjh();bjyj();hzws();Validate();SetStatus("自动分配完成，保留了锁定引脚。既有 GPIO 配置仍可编辑。");return Task.CompletedTask;
-        }));
+        resourceList.Children.Add(QuietButton("自动分配全部外设",PreviewPinReassignmentAsync));
         var dingyiJi=PeripheralCatalog.Instances(chip.Target).Keys.Where(k=>k!="DMA").Select(k=>PeripheralCatalog.Definitions[k]);
         var families=new[]{("系统",new[]{"GPIO","FreeRTOS"}),("无线",new[]{chip.Wifi?"Wi-Fi":"",chip.Bluetooth?"Bluetooth":""}.Where(p=>p.Length>0).ToArray())}
             .Concat(dingyiJi.GroupBy(d=>d.Category).Select(g=>(g.Key,g.Select(d=>d.Kind).ToArray())));
@@ -1095,6 +1093,7 @@ public sealed partial class MainWindow : Window
     {
         string lujing=Path.GetFullPath(path);
         var loaded=ProjectStore.LoadVersioned(lujing);
+        ClearEspClockComparison();
         project=loaded.Project;projectFile=lujing;_savedProjectFingerprint=loaded.Fingerprint;
         generatedDirectory=Path.GetFileName(lujing)=="project.espmx"&&File.Exists(Path.Combine(Path.GetDirectoryName(lujing)!,"CMakeLists.txt"))?Path.GetDirectoryName(lujing):null;
         dirty=false;selectedPin=-1;selectedPhysical=null;xsgzq();SetStatus("工程已打开");
@@ -1200,9 +1199,21 @@ public sealed partial class MainWindow : Window
         generatingProject=true;
         try
         {
-            if(!ApplyClockEdits()){xzgzq(1);return false;}
-            var cuowuJi=ConfigValidator.Validate(project).Where(d=>d.Severity=="错误").ToArray();
-            if(cuowuJi.Length!=0){SetStatus("请先解决配置检查中的错误。");toolTabs.SelectedIndex=1;xzgzq(3);return false;}
+            // Preview valid clock input on a detached candidate. Cancel or an expired plan
+            // must not implicitly commit the clock draft or touch the generated directory.
+            if(!csszhxx(out var candidate,out var clockError,out var invalid))
+            {ClockError(clockError,invalid);xzgzq(1);return false;}
+            bool pendingClock=clockDraft.Count>0;
+            var original=project;
+            string expected=xlhgc();
+            string expectedDraft=System.Text.Json.JsonSerializer.Serialize(clockDraft);
+            string? originalPath=projectFile,originalOutput=generatedDirectory,originalFingerprint=_savedProjectFingerprint;
+            bool StillCurrent()=>hasProject&&ReferenceEquals(original,project)&&expected==xlhgc()&&
+                expectedDraft==System.Text.Json.JsonSerializer.Serialize(clockDraft)&&originalPath==projectFile&&
+                originalOutput==generatedDirectory&&originalFingerprint==_savedProjectFingerprint;
+
+            var cuowuJi=ConfigValidator.Validate(candidate).Where(d=>d.Severity=="错误").ToArray();
+            if(cuowuJi.Length!=0){SetStatus("请先解决本次配置中的错误："+cuowuJi[0].Message);toolTabs.SelectedIndex=1;xzgzq(3);return false;}
             string? mulu=chooseDirectory?null:generatedDirectory;
             if(mulu is null)
             {
@@ -1210,6 +1221,7 @@ public sealed partial class MainWindow : Window
                 mulu=dirs.FirstOrDefault()?.TryGetLocalPath();
                 if(mulu is null)return false;
             }
+            if(!StillCurrent()){SetStatus("工程或时钟输入已变化，请重新生成预检。");return false;}
             mulu=Path.GetFullPath(mulu);
             string targetFile=Path.Combine(mulu,"project.espmx");
             if(SameProjectPath(projectFile,targetFile))
@@ -1219,8 +1231,17 @@ public sealed partial class MainWindow : Window
             }
             else if(File.Exists(targetFile)&&!await ConfirmAsync("输出目录已有工程","此目录已包含配置文件。确认后将按已有生成文件保护规则更新工程；也可取消并选择其他目录。"))
                 return false;
+            if(!StillCurrent()){SetStatus("工程或时钟输入已变化，请重新生成预检。");return false;}
 
-            ProjectGenerator.Generate(project,mulu);
+            var plan=ProjectGenerator.Plan(candidate,mulu);
+            if(!await GenerationPlanWindow.ConfirmAsync(this,plan)||!plan.CanExecute)
+            {SetStatus(plan.CanExecute?"已取消生成，未写入文件。":"生成预检存在冲突，未写入文件。");return false;}
+            if(!StillCurrent()){SetStatus("预检期间工程或时钟输入已变化，请重新预检。未写入文件。");return false;}
+            try{ProjectGenerator.ExecutePlan(candidate,plan);}
+            catch(Exception error) when(error is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {SetStatus(error.Message);return false;}
+
+            if(pendingClock)CommitClockCandidate(candidate);
             generatedDirectory=mulu;projectFile=targetFile;_savedProjectFingerprint=ProjectStore.Fingerprint(targetFile);dirty=false;
             savedSnapshot=xlhgc();Title=$"SECubemx — {project.Name}";
             RecentProjectStore.Default.Remember(targetFile,ProjectHistoryKind.Esp32,project.Name);

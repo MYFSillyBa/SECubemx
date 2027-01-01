@@ -55,6 +55,12 @@ internal sealed partial class Stm32OfficialWindow
         _shizhongJiaoyanAnniu=cjan("校验",async()=>{if(!busy)await ybjy();},true);
         _shizhongJiexiAnniu=cjan("解析时钟",()=>ybyyszbg(new(Stm32OfficialActionKind.ClockResolve)));
         gongjuJi.Children.Add(_shizhongJiaoyanAnniu);gongjuJi.Children.Add(_shizhongJiexiAnniu);
+        if(kyszdB())
+        {
+            var duibi=cjan("A/B 方案对比",ybxsSzdB);
+            Avalonia.Automation.AutomationProperties.SetAutomationId(duibi,"Stm32ClockCompare");
+            gongjuJi.Children.Add(duibi);
+        }
         DockPanel.SetDock(gongjuJi,Dock.Right); bar.Children.Add(gongjuJi);
         var shuoming=Text(ClockNoteText());
         Avalonia.Automation.AutomationProperties.SetAutomationId(shuoming,"stm32-clock-transaction-note");

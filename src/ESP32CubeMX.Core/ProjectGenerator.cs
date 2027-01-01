@@ -7,93 +7,268 @@ namespace ESP32CubeMX.Core;
 public static class ProjectGenerator
 {
     public static void Generate(ProjectConfig project, string directory)
+        => ExecutePlan(project,Plan(project,directory));
+
+    /// <summary>Inspect proposed writes, retained user code, removals and conflicts without writing anything.</summary>
+    public static GenerationPlan Plan(ProjectConfig project,string directory)
     {
-        var cuowuJi = ConfigValidator.Validate(project).Where(d => d.Severity == "错误").ToArray();
-        if (cuowuJi.Length > 0) throw new InvalidOperationException(string.Join("\n", cuowuJi.Select(d => d.Message)));
-        directory = Path.GetFullPath(directory);
-        Directory.CreateDirectory(directory);
-        string manifestPath = Path.Combine(directory, ".esp32mx-generated.json");
-        string gongchengLujing = Path.Combine(directory, "project.espmx");
-        if (File.Exists(gongchengLujing))
+        ArgumentNullException.ThrowIfNull(project);
+        string json=JsonSerializer.Serialize(project,ProjectStore.Json);
+        GenerationPlan plan;
+        try{plan=new(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)),json);}
+        catch(Exception error) when(ExpectedGenerationError(error)){plan=new(directory,json);plan.Conflict("输出目录",error);return plan;}
+        // Work on a detached configuration so preview cannot commit a change to the caller's project.
+        try { BuildPlan(JsonSerializer.Deserialize<ProjectConfig>(json,ProjectStore.Json)!,plan); }
+        catch(Exception error) when(ExpectedGenerationError(error)){plan.Conflict("工程 / 输出目录",error);}
+        return plan;
+    }
+
+    private static bool ExpectedGenerationError(Exception error)
+        =>error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or JsonException or InvalidOperationException or NotSupportedException;
+
+    private static byte[]? ReadOriginal(string root,string relative)
+    {
+        string path=OutputPath(root,relative);
+        try
         {
-            if (!File.Exists(manifestPath)) throw new IOException("目录中存在其他工程的 project.espmx，请选择新的输出目录。");
-            if (ProjectStore.Load(gongchengLujing).Target != project.Target) throw new IOException("目标芯片已更换，请选择新的输出目录，避免旧目标构建缓存冲突。");
+            var shuxing=File.GetAttributes(path);
+            if(shuxing.HasFlag(FileAttributes.Directory))throw new IOException($"目标路径是目录而不是文件：{relative}");
+            if(shuxing.HasFlag(FileAttributes.ReparsePoint))throw new IOException($"生成路径含有文件链接：{relative}");
+            return File.ReadAllBytes(path);
         }
-        var shangyiZhi = File.Exists(manifestPath)
-            ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(manifestPath)) ?? []
-            : new Dictionary<string, string>();
-        var wenjianJi = Render(project);
-        string morenzhijiheLujing=Path.Combine(directory,"sdkconfig.defaults");
-        bool morenzhijiheYibiangeng=shangyiZhi.TryGetValue("sdkconfig.defaults",out string? jiuMorenzhijihe)&&jiuMorenzhijihe!=Hash(wenjianJi["sdkconfig.defaults"])&&
-            (!File.Exists(morenzhijiheLujing)||DefaultsValues(File.ReadAllText(morenzhijiheLujing))!=DefaultsValues(wenjianJi["sdkconfig.defaults"]));
-        var writes=new Dictionary<string,string>();
-        var deletes=new List<string>();
-        var xiayiXiang=new Dictionary<string,string>();
-        foreach (var (relative, contents) in wenjianJi)
+        catch(Exception error) when(error is FileNotFoundException or DirectoryNotFoundException){return null;}
+    }
+
+    private static string? Decode(byte[]? original)
+    {
+        if(original is null)return null;
+        using var reader=new StreamReader(new MemoryStream(original,writable:false),Encoding.UTF8,detectEncodingFromByteOrderMarks:true);
+        return reader.ReadToEnd();
+    }
+
+    private static void BuildPlan(ProjectConfig project,GenerationPlan plan)
+    {
+        var cuowuJi=ConfigValidator.Validate(project).Where(d=>d.Severity=="错误").ToArray();
+        if(cuowuJi.Length>0)throw new InvalidOperationException(string.Join("\n",cuowuJi.Select(d=>d.Message)));
+        string directory=plan.Directory;
+        CheckRoot(directory);
+        const string manifestPath=".esp32mx-generated.json", projectPath="project.espmx";
+        const string cachePath=".esp32mx/sdkconfig", defaultsPath="sdkconfig.defaults";
+        byte[]? Read(string relative)
         {
-            string path=OutputPath(directory,relative);
-            string? old=File.Exists(path)?File.ReadAllText(path):null;
-            string generated=contents;
-            var muban=new UserCodeMerger(contents);
-            shangyiZhi.TryGetValue(relative,out string? known);
-            if(old is not null&&old!=contents)
+            if(plan.Originals.TryGetValue(relative,out var original))return original;
+            original=ReadOriginal(directory,relative);plan.Originals.Add(relative,original);return original;
+        }
+        void Retain(string relative,string reason,byte[]? old,GenerationOperation operation=GenerationOperation.Preserve)
+            =>plan.Add(relative,operation,reason,old?.LongLength,old?.LongLength);
+        void Write(string relative,string text,byte[]? old,string reason,GenerationOperation operation=GenerationOperation.Update)
+        {
+            plan.Writes.Add(relative,text);
+            plan.Add(relative,old is null?GenerationOperation.Create:operation,reason,old?.LongLength,Encoding.UTF8.GetByteCount(text));
+        }
+        void Delete(string relative,byte[] old,string reason)
+        {
+            plan.Deletes.Add(relative);plan.Add(relative,GenerationOperation.Delete,reason,old.LongLength,null);
+        }
+        var oldManifest=Read(manifestPath);
+        var oldProject=Read(projectPath);
+        if(oldProject is not null)
+        {
+            if(oldManifest is null){plan.Conflict(projectPath,new IOException("目录中存在其他工程的 project.espmx，请选择新的输出目录。"));return;}
+            // Read the same bytes we record; do not make a second disk read of project.espmx.
+            var versionedProject=ProjectStore.LoadVersioned(Path.Combine(directory,projectPath));
+            if(versionedProject.Fingerprint!=Convert.ToHexString(SHA256.HashData(oldProject)))
+                throw new IOException("预检期间原工程发生变化，请重新预检。");
+            if(versionedProject.Project.Target!=project.Target)
+            {plan.Conflict(projectPath,new IOException("目标芯片已更换，请选择新的输出目录，避免旧目标构建缓存冲突。"));return;}
+        }
+        var shangyiZhi=oldManifest is not null
+            ?JsonSerializer.Deserialize<Dictionary<string,string>>(Decode(oldManifest)!)??[]
+            :new Dictionary<string,string>();
+        var wenjianJi=Render(project);
+        var comparer=OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal;
+        var canon=new HashSet<string>(comparer);
+        foreach(var relative in shangyiZhi.Keys)
+        {
+            try
             {
-                var yiyouXiang=new UserCodeMerger(old);
-                bool owned=known is not null&&Matches(old,yiyouXiang,known);
-                bool sameSkeleton=File.Exists(manifestPath)&&muban.HasBlocks&&yiyouXiang.HasBlocks&&muban.Skeleton==yiyouXiang.Skeleton;
-                if(muban.HasBlocks&&(owned||sameSkeleton))generated=muban.Merge(yiyouXiang);
-                else if(owned||File.Exists(manifestPath)&&sfjbmb(relative,old))generated=contents;
-                else if(IsEditableFile(relative))
-                {
-                    if(known is not null)xiayiXiang[relative]=known;
-                    continue;
-                }
-                else throw new IOException($"文件已存在或生成区被手动修改，已保留：{relative}");
+                string path=OutputPath(directory,relative);
+                string normal=Path.GetRelativePath(directory,path).Replace(Path.DirectorySeparatorChar,'/');
+                if(relative!=normal||!canon.Add(path)||new[]{manifestPath,projectPath,cachePath}.Contains(relative,comparer)||
+                    wenjianJi.Keys.Any(name=>comparer.Equals(name,relative)&&name!=relative))
+                    throw new IOException("生成清单含有重复、保留或非标准路径，请检查原清单或选择新目录。");
+                if(shangyiZhi[relative] is null)throw new IOException("生成清单中文件指纹无效。");
             }
-            if(!IsEditableFile(relative)||muban.HasBlocks)xiayiXiang[relative]=muban.HasBlocks?"user-v1:"+Hash(muban.Skeleton):Hash(contents);
-            if(old!=generated)writes[path]=generated;
+            catch(Exception error) when(ExpectedGenerationError(error)){plan.Conflict(relative,error);}
         }
-        foreach (var (relative, known) in shangyiZhi.Where(pair => !wenjianJi.ContainsKey(pair.Key) && !IsEditableFile(pair.Key)))
+        if(!plan.CanExecute)return;
+        byte[]? defaultsBytes=Read(defaultsPath);
+        bool defaultsChanged=shangyiZhi.TryGetValue(defaultsPath,out string? oldDefaults)&&oldDefaults!=Hash(wenjianJi[defaultsPath])&&
+            (defaultsBytes is null||DefaultsValues(Decode(defaultsBytes)!)!=DefaultsValues(wenjianJi[defaultsPath]));
+        var xiayiXiang=new Dictionary<string,string>();
+        foreach(var (relative,contents) in wenjianJi)
         {
-            string path=OutputPath(directory,relative);
-            if(!File.Exists(path))continue;
-            string old=File.ReadAllText(path);
-            var sections=new UserCodeMerger(old);
-            if(Matches(old,sections,known)&&!sections.HasContent)deletes.Add(path);
-            else xiayiXiang[relative]=known;
+            try
+            {
+                byte[]? bytes=Read(relative);string? old=Decode(bytes);string generated=contents;
+                var muban=new UserCodeMerger(contents);
+                shangyiZhi.TryGetValue(relative,out string? known);
+                bool merged=false;
+                if(old is not null&&old!=contents)
+                {
+                    var yiyouXiang=new UserCodeMerger(old);
+                    bool owned=known is not null&&Matches(old,yiyouXiang,known);
+                    bool sameSkeleton=oldManifest is not null&&muban.HasBlocks&&yiyouXiang.HasBlocks&&muban.Skeleton==yiyouXiang.Skeleton;
+                    if(muban.HasBlocks&&(owned||sameSkeleton)){generated=muban.Merge(yiyouXiang);merged=yiyouXiang.HasBlocks;}
+                    else if(owned||oldManifest is not null&&sfjbmb(relative,old))generated=contents;
+                    else if(IsEditableFile(relative))
+                    {
+                        if(known is not null)xiayiXiang[relative]=known;
+                        Retain(relative,"用户文件有自定义修改，整份原文件保留。",bytes);continue;
+                    }
+                    else throw new IOException($"文件已存在或生成区被手动修改，已保留：{relative}。请迁移自定义代码到 USER CODE 区块或使用新目录。");
+                }
+                if(!IsEditableFile(relative)||muban.HasBlocks)xiayiXiang[relative]=muban.HasBlocks?"user-v1:"+Hash(muban.Skeleton):Hash(contents);
+                if(old!=generated)Write(relative,generated,bytes,merged?"更新生成区，合并并保留原 USER CODE。":"按当前工程配置输出。",merged?GenerationOperation.MergeUserCode:GenerationOperation.Update);
+                else Retain(relative,merged?"保留原 USER CODE，文件无需改写。":"文件内容一致，无需改写。",bytes,merged?GenerationOperation.Preserve:GenerationOperation.Unchanged);
+            }
+            catch(Exception error) when(ExpectedGenerationError(error)){plan.Conflict(relative,error);}
+        }
+        foreach(var (relative,known) in shangyiZhi.Where(pair=>!wenjianJi.ContainsKey(pair.Key)))
+        {
+            try
+            {
+                byte[]? bytes=Read(relative);if(bytes is null)continue;
+                if(IsEditableFile(relative)){Retain(relative,"配置不再使用此用户文件，原文件保留。",bytes);continue;}
+                string old=Decode(bytes)!;var sections=new UserCodeMerger(old);
+                if(Matches(old,sections,known)&&!sections.HasContent)Delete(relative,bytes,"当前配置不再生成此文件，且原生成文件未被用户修改。");
+                else {xiayiXiang[relative]=known;Retain(relative,"当前配置不再生成此文件，但存在用户修改，保留原文件。",bytes);}
+            }
+            catch(Exception error) when(ExpectedGenerationError(error)){plan.Conflict(relative,error);}
         }
         // ESP-IDF defaults are re-evaluated by the next build using an app-owned config.
         // Delete only when our managed defaults changed, keeping external sdkconfig files untouched.
-        string peizhiWenjian = Path.Combine(directory, ".esp32mx", "sdkconfig");
-        if(morenzhijiheYibiangeng&&File.Exists(peizhiWenjian))deletes.Add(peizhiWenjian);
-        writes[manifestPath]=JsonSerializer.Serialize(xiayiXiang,ProjectStore.Json);
-        writes[gongchengLujing]=JsonSerializer.Serialize(project,ProjectStore.Json);
-        var originals=writes.Keys.Concat(deletes).Distinct().ToDictionary(p=>p,p=>File.Exists(p)?File.ReadAllBytes(p):null);
-        var changed=new List<string>();
         try
         {
-            foreach(var (path,neirong) in writes){ProjectStore.WriteAtomically(path,neirong);changed.Add(path);}
-            foreach(string path in deletes){File.Delete(path);changed.Add(path);}
+            if(defaultsChanged&&Read(cachePath) is byte[] cache)
+                Delete(cachePath,cache,"受管理的默认配置已变化；仅清理 SECubemx 的内部 SDK 配置缓存。");
+        }
+        catch(Exception error) when(ExpectedGenerationError(error)){plan.Conflict(cachePath,error);}
+        void Metadata(string relative,string contents,byte[]? original,string reason)
+        {
+            if(original is not null&&original.AsSpan().SequenceEqual(Encoding.UTF8.GetBytes(contents)))
+                Retain(relative,"内容一致，无需改写。",original,GenerationOperation.Unchanged);
+            else Write(relative,contents,original,reason);
+        }
+        Metadata(manifestPath,JsonSerializer.Serialize(xiayiXiang,ProjectStore.Json),oldManifest,"更新本次生成文件的所有权及内容校验记录。");
+        Metadata(projectPath,JsonSerializer.Serialize(project,ProjectStore.Json),oldProject,"保存本次生成所用的工程配置。");
+    }
+
+    private static void CheckRoot(string root)
+    {
+        // A selected root must not be redirected after a plan was inspected.
+        for(string? path=root;path is not null;path=Path.GetDirectoryName(path))
+        {
+            try
+            {
+                var attributes=File.GetAttributes(path);
+                if(attributes.HasFlag(FileAttributes.ReparsePoint))
+                    throw new IOException("输出目录或上级路径含有文件链接，请选择实际目录。");
+                if(!attributes.HasFlag(FileAttributes.Directory))
+                    throw new IOException("输出目录或上级路径是文件，请选择其他目录。");
+            }
+            catch(Exception error) when(error is FileNotFoundException or DirectoryNotFoundException){}
+        }
+    }
+
+    private static bool SameBytes(byte[]? a,byte[]? b)=>a is null?b is null:b is not null&&a.AsSpan().SequenceEqual(b);
+
+    /// <summary>Execute exactly the confirmed proposal, rejecting stale inputs and never writing a conflicted plan.</summary>
+    public static void ExecutePlan(ProjectConfig project,GenerationPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        if(plan.Failure is not null)throw plan.Failure;
+        if(JsonSerializer.Serialize(project,ProjectStore.Json)!=plan.ProjectJson)
+            throw new IOException("工程配置已变化，请重新预检。未写入文件。");
+        CheckRoot(plan.Directory);
+        // Recheck SDK-derived rendering as well as every file read by the plan before the first write.
+        var fresh=Plan(project,plan.Directory);
+        if(!fresh.CanExecute||fresh.Originals.Count!=plan.Originals.Count||fresh.Writes.Count!=plan.Writes.Count||
+            !fresh.Writes.All(pair=>plan.Writes.TryGetValue(pair.Key,out var text)&&text==pair.Value)||
+            !fresh.Deletes.SequenceEqual(plan.Deletes)||
+            !fresh.Originals.All(pair=>plan.Originals.TryGetValue(pair.Key,out var bytes)&&SameBytes(pair.Value,bytes)))
+            throw new IOException("预检所依赖的文件或 SDK 配置已变化，请重新预检。未写入文件。");
+        var changed=new List<(string relative,byte[]? now)>();
+        void Verify(string relative)
+        {
+            if(!SameBytes(plan.Originals[relative],ReadOriginal(plan.Directory,relative)))
+                throw new IOException($"生成前文件又发生变化：{relative}。请重新预检。");
+        }
+        try
+        {
+            foreach(var (relative,text) in plan.Writes)
+            {
+                Verify(relative);
+                string path=OutputPath(plan.Directory,relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+                try
+                {
+                    File.WriteAllText(tmp,text);
+                    Verify(relative);
+                    File.Move(tmp,path,overwrite:plan.Originals[relative] is not null);
+                    changed.Add((relative,Encoding.UTF8.GetBytes(text)));
+                }
+                finally{if(File.Exists(tmp))File.Delete(tmp);}
+            }
+            foreach(string relative in plan.Deletes)
+            {
+                Verify(relative);File.Delete(OutputPath(plan.Directory,relative));changed.Add((relative,null));
+            }
         }
         catch
         {
-            foreach(string path in changed.AsEnumerable().Reverse())
-                if(originals[path] is byte[] zijie)File.WriteAllBytes(path,zijie);else File.Delete(path);
+            // Do not revert a later external edit while rolling back already-written files.
+            foreach(var (relative,now) in changed.AsEnumerable().Reverse())
+            {
+                try
+                {
+                    if(!SameBytes(now,ReadOriginal(plan.Directory,relative)))continue;
+                    string path=OutputPath(plan.Directory,relative);
+                    if(plan.Originals[relative] is byte[] bytes)File.WriteAllBytes(path,bytes);else File.Delete(path);
+                }
+                catch(IOException){/* Preserve the external state and report the original execution failure. */}
+                catch(UnauthorizedAccessException){/* Do not overwrite inaccessible files. */}
+            }
             throw;
         }
     }
+
 
     private static bool Matches(string contents,UserCodeMerger sections,string known)=>known.StartsWith("user-v1:",StringComparison.Ordinal)?known=="user-v1:"+Hash(sections.Skeleton):known==Hash(contents);
 
     private static string OutputPath(string root,string relative)
     {
+        CheckRoot(root);
         string lujing=Path.GetFullPath(Path.Combine(root,relative));
-        string qianzhui=Path.TrimEndingDirectorySeparator(root)+Path.DirectorySeparatorChar;
-        if(Path.IsPathRooted(relative)||!lujing.StartsWith(qianzhui,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal))throw new IOException("生成清单含有无效路径。");
-        for(string? fuji=lujing;fuji is not null&&!string.Equals(fuji,root,StringComparison.OrdinalIgnoreCase);fuji=Path.GetDirectoryName(fuji))
-            if((File.Exists(fuji)||Directory.Exists(fuji))&&File.GetAttributes(fuji).HasFlag(FileAttributes.ReparsePoint))throw new IOException($"生成路径含有文件链接：{relative}");
+        string qianzhui=Path.EndsInDirectorySeparator(root)?root:root+Path.DirectorySeparatorChar;
+        var bijiao=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
+        if(Path.IsPathRooted(relative)||!lujing.StartsWith(qianzhui,bijiao)||string.Equals(lujing,root,bijiao))
+            throw new IOException("生成清单含有无效路径。");
+        for(string? fuji=lujing;fuji is not null&&!string.Equals(fuji,root,bijiao);fuji=Path.GetDirectoryName(fuji))
+        {
+            try
+            {
+                var shuxing=File.GetAttributes(fuji);
+                if(shuxing.HasFlag(FileAttributes.ReparsePoint))throw new IOException($"生成路径含有文件链接：{relative}");
+                if(!string.Equals(fuji,lujing,bijiao)&&!shuxing.HasFlag(FileAttributes.Directory))
+                    throw new IOException($"生成文件的上级路径不是目录：{relative}");
+            }
+            catch(Exception error) when(error is FileNotFoundException or DirectoryNotFoundException){}
+        }
         return lujing;
     }
+
 
     private static string Hash(string contents) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(contents)));
     private static string DefaultsValues(string contents)=>string.Join('\n',contents.Split('\n').Select(line=>line.Trim()).Where(line=>line.Length>0&&!line.StartsWith('#')));

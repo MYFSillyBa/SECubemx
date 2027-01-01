@@ -31,6 +31,8 @@ internal static class Program
     private static IEnumerable<T> Visible<T>(Window w) where T:Control=>w.GetVisualDescendants().OfType<T>().Where(c=>c.IsEffectivelyVisible);
     private static Button Find(Window w,string label)=>Visible<Button>(w).Single(b=>b.Content as string==label);
     private static Button Named(Window w,string label)=>Visible<Button>(w).Single(b=>AutomationProperties.GetName(b)==label);
+    private static Button ById(Window w,string id)=>Visible<Button>(w).Single(b=>AutomationProperties.GetAutomationId(b)==id);
+    private static string TreeHash(string root)=>string.Join("\n",Directory.EnumerateFiles(root,"*",SearchOption.AllDirectories).OrderBy(f=>f,StringComparer.Ordinal).Select(f=>Path.GetRelativePath(root,f)+":"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)))));
     private static void Click(Window w,Control c)
     {
         c.BringIntoView();Pump();
@@ -125,8 +127,37 @@ internal static class Program
             string generatedConfig=Path.Combine(output,"project.espmx");
             w.OpenProject(generatedConfig);Pump();
             var regen=(Task<bool>)Call(w,"GenerateProjectAsync")!;
+            var planWindow=Dialog(w,"生成预检");
+            Click(planWindow,ById(planWindow,"GenerationPlanApply"));
             Wait(()=>regen.IsCompleted);
             Check(regen.IsCompletedSuccessfully&&regen.Result&&File.Exists(Path.Combine(output,"CMakeLists.txt")),"real current generation result reports successful regeneration");
+            // A valid unapplied clock draft is a candidate only until the user accepts
+            // and the exact generation transaction succeeds.
+            Click(w,Find(w,"时钟配置"));
+            TextBox Cpu()=>Visible<TextBox>(w).Single(t=>AutomationProperties.GetAutomationId(t)=="EspClockCpuMHz");
+            Cpu().Text="160 MHz";Pump();
+            string beforePlan=TreeHash(output);
+            regen=(Task<bool>)Call(w,"GenerateProjectAsync")!;
+            planWindow=Dialog(w,"生成预检");
+            Check(Field<ProjectConfig>(w,"project").CpuFrequencyMHz==240&&Cpu().Text=="160 MHz"&&TreeHash(output)==beforePlan,
+                "generation preview is read-only and shows a candidate without applying clock draft");
+            Click(planWindow,ById(planWindow,"GenerationPlanCancel"));Wait(()=>regen.IsCompleted);
+            Check(regen.IsCompletedSuccessfully&&!regen.Result&&w.IsDirty&&Cpu().Text=="160 MHz"&&TreeHash(output)==beforePlan,
+                "cancel leaves the original output and pending clock draft intact");
+            regen=(Task<bool>)Call(w,"GenerateProjectAsync")!;
+            planWindow=Dialog(w,"生成预检");
+            string defaults=Path.Combine(output,"sdkconfig.defaults");
+            byte[] oldDefaults=File.ReadAllBytes(defaults);
+            File.AppendAllText(defaults,"\n# external editor change during preview\n");
+            string changedTree=TreeHash(output);
+            Click(planWindow,ById(planWindow,"GenerationPlanApply"));Wait(()=>regen.IsCompleted);
+            Check(regen.IsCompletedSuccessfully&&!regen.Result&&w.IsDirty&&Cpu().Text=="160 MHz"&&TreeHash(output)==changedTree,
+                "external file edit during preview is detected and no output or draft is overwritten");
+            File.WriteAllBytes(defaults,oldDefaults);
+            regen=(Task<bool>)Call(w,"GenerateProjectAsync")!;
+            planWindow=Dialog(w,"生成预检");Click(planWindow,ById(planWindow,"GenerationPlanApply"));Wait(()=>regen.IsCompleted);
+            Check(regen.IsCompletedSuccessfully&&regen.Result&&!w.IsDirty&&ProjectStore.Load(generatedConfig).CpuFrequencyMHz==160,
+                "confirmed fresh plan writes and commits the same validated clock candidate");
             var external=ProjectStore.Load(generatedConfig);external.Name="ExternallyChangedGenerated";
             ProjectStore.Save(external,generatedConfig);
             byte[] externalBytes=File.ReadAllBytes(generatedConfig);

@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ESP32CubeMX.Core;
@@ -37,13 +38,27 @@ internal static class Program
         void sx(){Dispatcher.UIThread.RunJobs();AvaloniaHeadlessPlatform.ForceRenderTimerTick();Dispatcher.UIThread.RunJobs();}
         sx();
         var gongjuFangfa=typeof(MainWindow).GetMethod("ExecuteAiToolAsync",BindingFlags.NonPublic|BindingFlags.Instance)!;
-        AiProjectResult zx(string dongzuo,string? yemian=null)
+        AiProjectResult zx(string dongzuo,string? yemian=null,bool? tongyi=null)
         {
             var json=yemian is null?JsonSerializer.Serialize(new{action=dongzuo}):JsonSerializer.Serialize(new{action=dongzuo,page=yemian});
             var diaoyong=new AiToolCall("offline-test","workspace_action",json);
             var renwu=(Task<AiProjectResult>)gongjuFangfa.Invoke(chuangkou,new object[]{diaoyong,CancellationToken.None})!;
             var daoqi=DateTime.UtcNow.AddSeconds(10);
-            while(!renwu.IsCompleted&&DateTime.UtcNow<daoqi){using var dengdai=new CancellationTokenSource(20);Dispatcher.UIThread.MainLoop(dengdai.Token);}
+            bool clicked=false;
+            while(!renwu.IsCompleted&&DateTime.UtcNow<daoqi)
+            {
+                sx();
+                if(!clicked&&chuangkou.OwnedWindows.FirstOrDefault(w=>w.IsVisible&&w.Title=="生成预检") is Window yujian)
+                {
+                    if(tongyi is null)throw new Exception("Unexpected generation preflight");
+                    var button=yujian.GetVisualDescendants().OfType<Button>().Single(b=>AutomationProperties.GetAutomationId(b)==(tongyi.Value?"GenerationPlanApply":"GenerationPlanCancel"));
+                    if(!button.IsEnabled)throw new Exception("Expected available approval button");
+                    var center=button.TranslatePoint(new Point(button.Bounds.Width/2,button.Bounds.Height/2),yujian)!.Value;
+                    yujian.MouseMove(center);yujian.MouseDown(center,MouseButton.Left);yujian.MouseUp(center,MouseButton.Left);clicked=true;sx();
+                }
+                using var dengdai=new CancellationTokenSource(20);Dispatcher.UIThread.MainLoop(dengdai.Token);
+            }
+            if(tongyi.HasValue&&!clicked)throw new Exception("Generate did not present required preview");
             if(!renwu.IsCompleted)throw new TimeoutException("Tool did not finish: "+dongzuo);
             sx();return renwu.GetAwaiter().GetResult();
         }
@@ -76,7 +91,9 @@ internal static class Program
         var yishengxiaoJiancha=zx("validate");var yishengxiaoYulan=zx("preview");
         jc(yishengxiaoJiancha.Ok&&yishengxiaoYulan.Ok&&!yishengxiaoJiancha.Message.Contains("未应用")&&!yishengxiaoYulan.Message.Contains("未应用"),"clean project shows no stale draft warning");
         zx("navigate","clock");
-        ts("80 MHz");shengcheng=zx("generate");
+        ts("80 MHz");shengcheng=zx("generate",tongyi:false);
+        jc(!shengcheng.Ok&&shengcheng.Data is null&&ProjectStore.Load(gongchengWenjian).CpuFrequencyMHz==160&&chuangkou.IsDirty,"AI generation respects cancellation and retains clock draft");
+        shengcheng=zx("generate",tongyi:true);
         jc(sl(shengcheng,"directory",gongchengMulu)&&ProjectStore.Load(gongchengWenjian).CpuFrequencyMHz==80
             &&!yuanPeizhi.SequenceEqual(File.ReadAllBytes(peizhiWenjian)),"successful generation identifies output containing changed SDK config and 80 MHz project");
         chuangkou.Close();sx();

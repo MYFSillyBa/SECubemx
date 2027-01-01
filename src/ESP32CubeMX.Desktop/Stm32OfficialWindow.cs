@@ -241,7 +241,7 @@ internal sealed partial class Stm32OfficialWindow : Window
         try
         {
             var dev = await Task.Run(() => database.LoadDevice(entry));
-            guanliCaogao=null;
+            guanliCaogao=null; shizhongFanganA=null;
             device = dev;
             project = Stm32OfficialProjectStore.Create(entry);
             czplmszt();
@@ -257,7 +257,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     private async Task ybxjgc()
     {
         if (!await ConfirmDiscardAsync()) return;
-        guanliCaogao=null;
+        guanliCaogao=null; shizhongFanganA=null;
         project = null; device = null; projectFile = null; previewOriginalFile=null; dirty = false; undo.Clear(); redo.Clear();
         czplmszt();
         RefreshWorkspace();
@@ -276,7 +276,7 @@ internal sealed partial class Stm32OfficialWindow : Window
             if(geshi==Stm32ProjectFormat.Legacy){await new Stm32Window(lujing).ShowDialog(this);return;}
             var (loaded,shifouGuanfangJson)=Stm32ProjectRouting.LoadOfficial(lujing,database);
             var dev = await Task.Run(() => database.LoadDevice(loaded.DeviceId));
-            guanliCaogao=null;
+            guanliCaogao=null; shizhongFanganA=null;
             project = loaded; device = dev; projectFile = loaded.ValidationSource=="Native"&&shifouGuanfangJson&&!InManagedGenerationDirectory(lujing) ? lujing : null; previewOriginalFile=projectFile is null?lujing:null;
             czplmszt();
             dirty = false; undo.Clear(); redo.Clear(); selectedPin = null; selectedIp = null; selectedClock = null;

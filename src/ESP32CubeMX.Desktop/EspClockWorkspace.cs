@@ -171,6 +171,7 @@ public sealed partial class MainWindow
             var pianyi=viewport.Offset;cjt();viewport.Offset=pianyi;xsxxxx();
             shuomingWenzi.Children.OfType<TextBlock>().Last().Text=ChipCatalog.Get(project.Target).Name+(preview?"  /  实时预览 · 尚未应用":"  /  启动 · 总线 · 外设");
         };
+        gen.Children.Add(BuildEspClockComparison());
         cjt();xsxxxx();return gen;
     }
 }
