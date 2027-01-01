@@ -55,11 +55,11 @@ public static class EspIdfInstaller
         new("v5.2.8", "5.2 系列", true)
     ];
 
-    public static string DefaultBasePath => Path.Combine(AppContext.BaseDirectory, "sdks", "esp-idf");
-    public static string EimCliCachePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ProductIdentity.DataDirectoryName, "tools", $"eim-cli-{EimVersion}.exe");
-    public static string ToolsDirectory(string basePath) => Path.Combine(basePath, "tools");
+    public static string DefaultBasePath => EspIdfPaths.DefaultBasePath;
+    public static string EimCliCachePath => Path.Combine(ProductIdentity.ToolsHome, $"eim-cli-{EimVersion}.exe");
+    public static string ToolsDirectory(string basePath) => EspIdfPaths.ToolsDirectory(basePath);
     public static string ConfigPath(string basePath) => Path.Combine(basePath, "eim-install.toml");
-    public static string ExpectedIdfPath(string basePath, string version) => Path.Combine(basePath, version, "esp-idf");
+    public static string ExpectedIdfPath(string basePath, string version) => EspIdfPaths.VersionPath(basePath,version);
 
     public static string NormalizeVersion(string? version)
     {
@@ -90,7 +90,7 @@ public static class EspIdfInstaller
     {
         basePath = Path.GetFullPath(basePath);
         version = NormalizeVersion(version);
-        string tools = Path.Combine(basePath, "tools");
+        string tools = ToolsDirectory(basePath);
         string downloads = Path.Combine(basePath, "dist");
         string idf = ExpectedIdfPath(basePath, version);
         var lines = new List<string>
@@ -171,32 +171,60 @@ public static class EspIdfInstaller
         basePath = Path.GetFullPath(basePath);
         version = NormalizeVersion(version);
         string expected = ExpectedIdfPath(basePath, version);
-        if (File.Exists(Path.Combine(expected, "tools", "idf.py"))) return expected;
-        if (File.Exists(Path.Combine(basePath, "tools", "idf.py"))) return basePath;
-        string frameworks = Path.Combine(basePath, "frameworks");
-        if (Directory.Exists(frameworks))
+        // A fixed release can be recognized in a legacy layout using the actual SDK version.
+        // Branch/alias installs have no distinct numeric marker; only accept the configured
+        // destination rather than reporting an unrelated installed release as that branch.
+        bool numeric = IdfVersionSupport.TryParse(version,out var requested);
+        bool releaseBranch = version.StartsWith("release/",StringComparison.Ordinal);
+        Version branchSeries = new(0,0);
+        if(releaseBranch)IdfVersionSupport.TryParse(version["release/".Length..],out branchSeries);
+        bool Matches(string path,bool expectedDestination)
         {
-            foreach (string directory in SafeDirectories(frameworks))
+            if(!EspIdfPaths.IsSdkDirectory(path))return false;
+            string? actual = ReadInstalledVersion(path);
+            if(!IdfVersionSupport.TryParse(actual,out var detected))return false;
+            if(!numeric)return expectedDestination&&(!releaseBranch||
+                (detected.Major==branchSeries.Major&&detected.Minor==branchSeries.Minor));
+            if(detected!=requested)return false;
+            // When the SDK reports a suffix, do not treat a prerelease as a stable tag
+            // or a different prerelease. CMake's numeric-only marker cannot disambiguate
+            // a suffixed tag, so accept that case only at its configured destination.
+            if(actual!.Contains('-')||actual.Contains('+'))
+                return string.Equals(version,actual,StringComparison.OrdinalIgnoreCase);
+            return !version.Contains('-')||expectedDestination;
+        }
+        if(Matches(expected,true))return expected;
+        if(!numeric)return null;
+        return EspIdfPaths.Candidates(basePath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(path=>Matches(path,false));
+    }
+
+    private static string? ReadInstalledVersion(string path)
+    {
+        // Regular discovery keeps its historical CMake-first behavior. The post-install
+        // check must also notice a more specific release tag from version.txt.
+        string? primary = SdkRunner.ReadVersion(path);
+        if(!IdfVersionSupport.TryParse(primary,out var numeric))return null;
+        try
+        {
+            string file=Path.Combine(path,"version.txt");
+            if(File.Exists(file))
             {
-                if (File.Exists(Path.Combine(directory, "tools", "idf.py"))) return directory;
-                string nested = Path.Combine(directory, "esp-idf");
-                if (File.Exists(Path.Combine(nested, "tools", "idf.py"))) return nested;
+                string text=File.ReadAllText(file).Trim();
+                if(IdfVersionSupport.TryParse(text,out var secondary))
+                {
+                    if(secondary!=numeric)return null;
+                    if(text.Contains('-')||text.Contains('+'))
+                        return text.StartsWith('v')||text.StartsWith('V')?text:"v"+text;
+                }
             }
         }
-        foreach (string directory in SafeDirectories(basePath))
-        {
-            string nested = Path.Combine(directory, "esp-idf");
-            if (File.Exists(Path.Combine(nested, "tools", "idf.py"))) return nested;
-        }
-        return null;
+        catch(IOException){return null;}
+        catch(UnauthorizedAccessException){return null;}
+        return primary;
     }
 
     private static string Slash(string value) => value.Replace('\\', '/').Replace("\"", "\\\"");
 
-    private static IEnumerable<string> SafeDirectories(string path)
-    {
-        try { return Directory.EnumerateDirectories(path).ToArray(); }
-        catch (IOException) { return []; }
-        catch (UnauthorizedAccessException) { return []; }
-    }
 }

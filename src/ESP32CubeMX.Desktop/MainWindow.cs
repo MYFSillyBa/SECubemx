@@ -1022,7 +1022,7 @@ public sealed partial class MainWindow : Window
         string? path=projectFile;
         if (path is null)
         {
-            var file=await StorageProvider.SaveFilePickerAsync(new() { Title="保存工程配置", SuggestedFileName=project.Name+".espmx", DefaultExtension="espmx",FileTypeChoices=[new("SECubemx 工程"){Patterns=["*.espmx"]}] });
+            var file=await StorageProvider.SaveFilePickerAsync(ProjectFileTypes.SaveEsp("保存工程配置",project.Name));
             path=file?.TryGetLocalPath();
             if(path is null)return false;
         }
@@ -1038,7 +1038,7 @@ public sealed partial class MainWindow : Window
     private async Task<bool> Open()
     {
         if((dirty||clockDraft.Count>0)&&!await ConfirmAsync("打开工程","当前工程修改尚未保存，继续打开其他工程？"))return false;
-        var files=await StorageProvider.OpenFilePickerAsync(new(){Title="打开工程配置",FileTypeFilter=[new("SECubemx 工程"){Patterns=["*.espmx"]}]});
+        var files=await StorageProvider.OpenFilePickerAsync(ProjectFileTypes.OpenEsp());
         if(files.FirstOrDefault()?.TryGetLocalPath() is not string path)return false;
         OpenProject(path);return true;
     }
@@ -1049,7 +1049,7 @@ public sealed partial class MainWindow : Window
         if(path is not null&&!File.Exists(path)){SetStatus("找不到 STM32 工程："+path);return;}
         try
         {
-            var format=path is null||Stm32ProjectRouting.IsIoc(path)?(Stm32ProjectFormat?)null:Stm32ProjectRouting.Detect(path);
+            var format=path is null?(Stm32ProjectFormat?)null:Stm32ProjectRouting.Resolve(path);
             if(path!=null&&format==Stm32ProjectFormat.Hal2)
             {
                 await Stm32Hal2DeviceWindow.OpenSavedAsync(this,path);SetStatus("已返回 SECubemx 工作台");return;
@@ -1098,7 +1098,7 @@ public sealed partial class MainWindow : Window
 
     private async Task OpenStm32FromPickerAsync()
     {
-        var files=await StorageProvider.OpenFilePickerAsync(new(){Title="打开 STM32 工程",FileTypeFilter=[new("STM32 工程"){Patterns=["*.stmx","*.ioc","*.stm2mx"]}]});
+        var files=await StorageProvider.OpenFilePickerAsync(ProjectFileTypes.OpenStm32());
         if(files.FirstOrDefault()?.TryGetLocalPath() is string path)await OpenStm32Async(path);
     }
 

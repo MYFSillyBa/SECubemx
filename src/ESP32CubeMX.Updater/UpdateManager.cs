@@ -37,7 +37,7 @@ public sealed partial class UpdateManager : IDisposable
     public UpdateManager(Version installedVersion,string? dataDirectory=null,HttpMessageHandler? handler=null,TimeProvider? timeProvider=null)
     {
         installed = new(installedVersion.Major,installedVersion.Minor,Math.Max(0,installedVersion.Build));
-        home = dataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ESP32CubeMX","Updates");
+        home = dataDirectory ?? DefaultDataDirectory;
         clock=timeProvider??TimeProvider.System;
         checkState=LoadCheckState();
         client = new HttpClient(handler ?? new HttpClientHandler { AllowAutoRedirect=false }) { Timeout=Timeout.InfiniteTimeSpan, MaxResponseContentBufferSize=1024*1024 };
@@ -63,6 +63,7 @@ public sealed partial class UpdateManager : IDisposable
         if(changed)Save();
     }
 
+    private static string DefaultDataDirectory => ESP32CubeMX.Shared.ApplicationDataPaths.UpdatesHome;
     private string SettingsPath => Path.Combine(home,"state.json");
     public bool StartupCheckEnabled { get=>settings.StartupCheckEnabled; set {settings.StartupCheckEnabled=value;Save();} }
     public ReleaseUpdate? Scheduled => settings.Scheduled;

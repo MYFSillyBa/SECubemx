@@ -302,11 +302,10 @@ internal sealed class Stm32Window : Window
     private async Task OpenProjectAsync()
     {
         if(dirty&&!await ConfirmAsync("打开 STM32 工程","当前 STM32 工程有未保存的修改，继续打开其他工程？"))return;
-        var files=await StorageProvider.OpenFilePickerAsync(new(){Title="打开 STM32 工程",FileTypeFilter=[new("STM32 工程"){Patterns=["*.stmx","*.ioc","*.stm2mx"]}]});
+        var files=await StorageProvider.OpenFilePickerAsync(ProjectFileTypes.OpenStm32());
         if(files.FirstOrDefault()?.TryGetLocalPath() is not string path)return;
         try{
-            var ioc=Stm32ProjectRouting.IsIoc(path);
-            var format=ioc?Stm32ProjectFormat.Official:Stm32ProjectRouting.Detect(path);
+            var format=Stm32ProjectRouting.Resolve(path);
             if(format==Stm32ProjectFormat.Hal2){await Stm32Hal2DeviceWindow.OpenSavedAsync(this,path);return;}
             if(format==Stm32ProjectFormat.Official)
             {

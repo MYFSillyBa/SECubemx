@@ -210,17 +210,10 @@ internal sealed partial class Stm32OfficialWindow : Window
         {
             if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
             {
-                if (Stm32OfficialProjectStore.IsOfficialProject(path))
-                {
-                    project = Stm32OfficialProjectStore.Load(path);
-                    projectFile = project.ValidationSource=="Native"&&!InManagedGenerationDirectory(path)?path:null; previewOriginalFile=projectFile is null?path:null;
-                }
-                else if (path.EndsWith(".ioc", StringComparison.OrdinalIgnoreCase))
-                {
-                    project = Stm32OfficialProjectStore.ImportIoc(path, database);
-                    projectFile = null; previewOriginalFile=path;
-                }
-                else throw new InvalidDataException("仅支持 .stmx（格式 2）或 .ioc 文件。");
+                var loaded=Stm32ProjectRouting.LoadOfficial(path,database);
+                project=loaded.Project;
+                projectFile=loaded.IsOfficialJson&&project.ValidationSource=="Native"&&!InManagedGenerationDirectory(path)?path:null;
+                previewOriginalFile=projectFile is null?path:null;
                 device = database.LoadDevice(project.DeviceId);
                 dirty = false;
                 RefreshWorkspace();
@@ -272,25 +265,16 @@ internal sealed partial class Stm32OfficialWindow : Window
     private async Task OpenProjectAsync()
     {
         if (!await ConfirmDiscardAsync()) return;
-        var files = await StorageProvider.OpenFilePickerAsync(new()
-        {
-            Title = "打开 STM32 工程",
-            FileTypeFilter = [new("STM32 工程") { Patterns = ["*.stmx", "*.ioc", "*.stm2mx"] }]
-        });
+        var files = await StorageProvider.OpenFilePickerAsync(ProjectFileTypes.OpenStm32());
         if (files.FirstOrDefault()?.TryGetLocalPath() is not string path) return;
         try
         {
-            if(!Stm32ProjectRouting.IsIoc(path))
-            {
-                var format=Stm32ProjectRouting.Detect(path);
-                if(format==Stm32ProjectFormat.Hal2){await Stm32Hal2DeviceWindow.OpenSavedAsync(this,path);return;}
-                if(format==Stm32ProjectFormat.Legacy){await new Stm32Window(path).ShowDialog(this);return;}
-            }
-            Stm32OfficialProject loaded = Stm32OfficialProjectStore.IsOfficialProject(path)
-                ? Stm32OfficialProjectStore.Load(path)
-                : Stm32OfficialProjectStore.ImportIoc(path, database);
+            var format=Stm32ProjectRouting.Resolve(path);
+            if(format==Stm32ProjectFormat.Hal2){await Stm32Hal2DeviceWindow.OpenSavedAsync(this,path);return;}
+            if(format==Stm32ProjectFormat.Legacy){await new Stm32Window(path).ShowDialog(this);return;}
+            var (loaded,isOfficialJson)=Stm32ProjectRouting.LoadOfficial(path,database);
             var dev = await Task.Run(() => database.LoadDevice(loaded.DeviceId));
-            project = loaded; device = dev; projectFile = loaded.ValidationSource=="Native"&&Stm32OfficialProjectStore.IsOfficialProject(path)&&!InManagedGenerationDirectory(path) ? path : null; previewOriginalFile=projectFile is null?path:null;
+            project = loaded; device = dev; projectFile = loaded.ValidationSource=="Native"&&isOfficialJson&&!InManagedGenerationDirectory(path) ? path : null; previewOriginalFile=projectFile is null?path:null;
             ResetBatchModeState();
             dirty = false; undo.Clear(); redo.Clear(); selectedPin = null; selectedIp = null; selectedClock = null;
             RefreshWorkspace();

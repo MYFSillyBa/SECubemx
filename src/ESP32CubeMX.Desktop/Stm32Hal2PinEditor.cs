@@ -114,7 +114,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
         if(config is null||saving)return;saving=true;UpdateToolbar();
         try
         {
-            string? path=!saveAsCopy&&projectPath?.EndsWith(".stmx",StringComparison.OrdinalIgnoreCase)==true?projectPath:null;
+            string? path=!saveAsCopy&&ProjectFileTypes.HasExtension(projectPath,ProjectFileTypes.Stm32)?projectPath:null;
             if(path is null)
             {
                 path=await new Stm32SaveFormatDialog(config.OrderCode,projectPath,Stm32SaveFormatDialog.NewDeviceReason).ShowDialog<string?>(this);

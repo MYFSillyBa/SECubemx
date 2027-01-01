@@ -256,7 +256,7 @@ public sealed partial class MainWindow
             Button("保存迁移工程",async()=>
             {
                 if(esp is null||espSnapshot!=SerializeProject()||esp.Project.Target!=Value(target)||esp.Project.PackageId!=Value(package))throw new InvalidOperationException("请先预览当前工程的迁移结果。");
-                var file=await StorageProvider.SaveFilePickerAsync(new(){Title="保存迁移后的新工程",SuggestedFileName=esp.Project.Name+".espmx",DefaultExtension="espmx"});
+                var file=await StorageProvider.SaveFilePickerAsync(ProjectFileTypes.SaveEsp("保存迁移后的新工程",esp.Project.Name,includeFilter:false));
                 if(file?.TryGetLocalPath() is string path)ProjectStore.Save(esp.Project,path);
             }),Button("导出完整 ESP 迁移工程",async()=>
             {

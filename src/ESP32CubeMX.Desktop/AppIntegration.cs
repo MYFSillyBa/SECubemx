@@ -15,7 +15,7 @@ internal static class AppIntegration
         bool settingsOpen=false;
         string? notifiedTag=null;
         var version=Assembly.GetExecutingAssembly().GetName().Version??new Version(0,1,0);
-        var updater=new UpdateManager(version,dataDirectory:Path.Combine(ProductIdentity.DataHome,"Updates"));
+        var updater=new UpdateManager(version,dataDirectory:ProductIdentity.UpdatesHome);
         // This is a lightweight heartbeat only. The persisted updater due time
         // controls network checks and backs off after rate limits or failures.
         var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(5)};

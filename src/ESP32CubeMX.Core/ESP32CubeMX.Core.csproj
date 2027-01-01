@@ -14,4 +14,7 @@
     <PackageReference Include="Tesseract" Version="5.2.0" />
     <None Update="OcrData/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/ApplicationDataPaths.cs" Link="Shared/ApplicationDataPaths.cs" />
+  </ItemGroup>
 </Project>

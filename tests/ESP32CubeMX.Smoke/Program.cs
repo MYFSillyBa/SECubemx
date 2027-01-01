@@ -68,7 +68,9 @@ string FakeSdk(string version)
 }
 string fake52=FakeSdk("v5.2.7"),fake55=FakeSdk("v5.5.4"),fake61=FakeSdk("v6.1.1");
 string projectSdk=SdkRunner.Discover()??fake55;
+checks += SdkPathChecks.Run(output);
 checks += NameRulesChecks.Run(output,fake55);
+checks += ApplicationDataPathChecks.Run(output);
 Check(IdfVersionSupport.TryGetProfile("v5.2.7",out var profile52)&&!profile52.UsesGranularDriverComponents&&!profile52.IsSixOrNewer,"IDF 5.2 version profile");
 Check(IdfVersionSupport.TryGetProfile("v5.3.6",out var profile53)&&profile53.UsesGranularDriverComponents&&!profile53.IsSixOrNewer,"IDF 5.3 version profile");
 Check(IdfVersionSupport.TryGetProfile("v6.1.1",out var profile61)&&profile61.UsesGranularDriverComponents&&profile61.IsSixOrNewer,"IDF 6.1 version profile");

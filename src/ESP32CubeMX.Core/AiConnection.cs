@@ -31,7 +31,7 @@ public static class AiSettingsStore
 {
     private static readonly byte[] Entropy=Encoding.UTF8.GetBytes("ESP32CubeMX.AI.Settings.v1");
     private sealed record SavedSettings(string Endpoint,string Model,string EncryptedKey);
-    private static string SettingsPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),ProductIdentity.DataDirectoryName,"ai-settings.json");
+    private static string SettingsPath=>ProductIdentity.AiSettingsFile;
 
     public static AiConnectionSettings Load()
     {

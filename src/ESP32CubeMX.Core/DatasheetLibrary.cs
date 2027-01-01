@@ -22,7 +22,7 @@ public static class DatasheetLibrary
     private static readonly object CacheMergeGate=new();
     private static IEnumerable<DatasheetAlias> AllAliases(DatasheetCacheDocument doc)=>
         (doc.Aliases??[]).Prepend(new DatasheetAlias(doc.Part,doc.Name)).Where(a=>!string.IsNullOrWhiteSpace(a.Part)).DistinctBy(a=>a.Part,StringComparer.OrdinalIgnoreCase);
-    private static string DefaultCache=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),ProductIdentity.DataDirectoryName,"datasheets");
+    private static string DefaultCache=>ProductIdentity.DatasheetCache;
     private static string CacheFile(string hash,string? cache=null)
     {
         if(!Regex.IsMatch(hash,@"^[A-Fa-f0-9]{64}$"))throw new ArgumentException("手册指纹格式无效。");

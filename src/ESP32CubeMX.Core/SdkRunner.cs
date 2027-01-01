@@ -16,11 +16,11 @@ public static class SdkRunner
     public static IReadOnlyList<SdkInstallation> DiscoverAll()
     {
         var found = new Dictionary<string, SdkInstallation>(StringComparer.OrdinalIgnoreCase);
-        var envPath = Normalize(Environment.GetEnvironmentVariable("IDF_PATH"));
+        var envPath = EspIdfPaths.Normalize(Environment.GetEnvironmentVariable("IDF_PATH"));
         void Add(string? path, string? tools = null, string? python = null, string? activation = null)
         {
-            path = Normalize(path);
-            if (path is null || !File.Exists(Path.Combine(path, "tools", "idf.py"))) return;
+            path = EspIdfPaths.Normalize(path);
+            if (path is null || !EspIdfPaths.IsSdkDirectory(path)) return;
             if (found.TryGetValue(path, out var existing))
             {
                 found[path] = existing with
@@ -42,23 +42,8 @@ public static class SdkRunner
         foreach (var registration in ReadRegistrations())
             Add(registration.Path, registration.ToolsPath, registration.PythonPath, registration.ActivationScript);
         foreach (string root in SearchRoots())
-        {
-            string frameworks = Path.Combine(root, "frameworks");
-            if (Directory.Exists(frameworks))
-            {
-                foreach (string directory in SafeDirectories(frameworks))
-                {
-                    Add(directory);
-                    Add(Path.Combine(directory, "esp-idf"));
-                }
-            }
-            foreach (string directory in SafeDirectories(root))
-            {
-                Add(directory);
-                Add(Path.Combine(directory, "esp-idf"));
-            }
-            Add(Path.Combine(root, "esp-idf"));
-        }
+        foreach (string candidate in EspIdfPaths.Candidates(root))
+            Add(candidate);
 
         return found.Values
             .OrderBy(item => envPath is not null && string.Equals(item.Path, envPath, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
@@ -96,7 +81,7 @@ public static class SdkRunner
     public static async Task<int> RunAsync(string sdk, string projectDirectory, IEnumerable<string> arguments,
         Action<string> log, CancellationToken token = default)
     {
-        sdk = Path.GetFullPath(sdk);
+        sdk = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sdk));
         string export = Path.Combine(sdk, OperatingSystem.IsWindows() ? "export.ps1" : "export.sh");
         if (!File.Exists(export)) throw new FileNotFoundException("找不到 ESP-IDF 环境脚本。", export);
         if (!Directory.Exists(projectDirectory)) throw new DirectoryNotFoundException(projectDirectory);
@@ -191,7 +176,7 @@ public static class SdkRunner
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
-        string? environment = Normalize(Environment.GetEnvironmentVariable("IDF_TOOLS_PATH"));
+        string? environment = EspIdfPaths.Normalize(Environment.GetEnvironmentVariable("IDF_TOOLS_PATH"));
         if (environment is not null && Directory.Exists(environment)) return environment;
         foreach (string root in SearchRoots())
         {
@@ -232,7 +217,7 @@ public static class SdkRunner
             {
                 string folder = Path.Combine(tools, folderName);
                 if (!Directory.Exists(folder)) continue;
-                foreach (string versionDirectory in SafeDirectories(folder).OrderDescending())
+                foreach (string versionDirectory in EspIdfPaths.SafeDirectories(folder).OrderDescending())
                 {
                     string candidate = Path.Combine(versionDirectory, "venv", "Scripts", "python.exe");
                     if (File.Exists(candidate)) return candidate;
@@ -255,14 +240,14 @@ public static class SdkRunner
     {
         var files = new List<string>
         {
-            Path.Combine(AppContext.BaseDirectory, "sdks", "esp-idf", "tools", "eim_idf.json"),
-            Path.Combine(AppContext.BaseDirectory, "sdks", "esp-idf", "tools", "esp_idf.json"),
+            Path.Combine(EspIdfPaths.ToolsDirectory(EspIdfPaths.DefaultBasePath), "eim_idf.json"),
+            Path.Combine(EspIdfPaths.ToolsDirectory(EspIdfPaths.DefaultBasePath), "esp_idf.json"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".espressif", "tools", "eim_idf.json"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".espressif", "esp_idf.json"),
             @"C:\Espressif\tools\eim_idf.json",
             @"C:\Espressif\tools\esp_idf.json"
         };
-        string? toolsVariable = Normalize(Environment.GetEnvironmentVariable("IDF_TOOLS_PATH"));
+        string? toolsVariable = EspIdfPaths.Normalize(Environment.GetEnvironmentVariable("IDF_TOOLS_PATH"));
         if (toolsVariable is not null)
         {
             files.Add(Path.Combine(toolsVariable, "eim_idf.json"));
@@ -310,32 +295,17 @@ public static class SdkRunner
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".espressif"),
             @"D:\Espressif", @"C:\Espressif", @"C:\esp",
-            Path.Combine(AppContext.BaseDirectory, "sdks", "esp-idf"),
+            EspIdfPaths.DefaultBasePath,
             Path.Combine(AppContext.BaseDirectory, "sdks")
         };
         var result = new List<string>();
         foreach (string? root in roots)
         {
-            string? normalized = Normalize(root);
+            string? normalized = EspIdfPaths.Normalize(root);
             if (normalized is null || !Directory.Exists(normalized)) continue;
             if (!result.Contains(normalized, StringComparer.OrdinalIgnoreCase)) result.Add(normalized);
         }
         return result;
-    }
-
-    private static IEnumerable<string> SafeDirectories(string root)
-    {
-        try { return Directory.EnumerateDirectories(root).ToArray(); }
-        catch (IOException) { return []; }
-        catch (UnauthorizedAccessException) { return []; }
-    }
-
-    private static string? Normalize(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path)) return null;
-        try { return Path.GetFullPath(path); }
-        catch (ArgumentException) { return null; }
-        catch (NotSupportedException) { return null; }
     }
 
     private static Version ParseVersion(string version)

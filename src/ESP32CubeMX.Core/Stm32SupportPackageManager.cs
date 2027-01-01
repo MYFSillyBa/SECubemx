@@ -32,7 +32,7 @@ public sealed partial class Stm32SupportPackageManager
     public Stm32SupportPackageManager(string? root=null)
     {
         this.root=Path.GetFullPath(root??Environment.GetEnvironmentVariable("SECUBEMX_SUPPORT_PACKAGES_PATH")??
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SECubemx","SupportPackages"));
+            ProductIdentity.SupportPackagesHome);
     }
     private static string[] DfpRoots() => new[]{Environment.GetEnvironmentVariable("SECUBEMX_HAL2_DFP_PATH"),Path.Combine(AppContext.BaseDirectory,"data","stm32-hal2")}
         .Where(p=>!string.IsNullOrWhiteSpace(p)&&Directory.Exists(p)).Select(p=>Path.GetFullPath(p!)).Distinct(Eq).ToArray();
