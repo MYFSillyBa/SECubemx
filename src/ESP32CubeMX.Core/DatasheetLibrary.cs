@@ -43,13 +43,13 @@ public static class DatasheetLibrary
             Tesseract.TesseractEngine? ocr=null;
             try
             {
-                foreach(var page in wendang.GetPages())
+                foreach(var yemian in wendang.GetPages())
                 {
-                    string wenben=ContentOrderTextExtractor.GetText(page);
+                    string wenben=ContentOrderTextExtractor.GetText(yemian);
                     bool recognized=false;
                     if(wenben.Trim().Length<120)
                     {
-                        var images=page.GetImages().Where(i=>(long)i.WidthInSamples*i.HeightInSamples is >=300000 and <=40000000)
+                        var images=yemian.GetImages().Where(i=>(long)i.WidthInSamples*i.HeightInSamples is >=300000 and <=40000000)
                             .OrderByDescending(i=>i.BoundingBox.Top).ThenBy(i=>i.BoundingBox.Left).Take(8).ToArray();
                         if(images.Length>0)
                         {
@@ -77,7 +77,7 @@ public static class DatasheetLibrary
                             if(recognizedText.Count>0){wenben+="\n"+string.Join("\n",recognizedText);recognized=true;}
                         }
                     }
-                    pages.Add(new(page.Number,wenben.Length>200000?wenben[..200000]:wenben,recognized));
+                    pages.Add(new(yemian.Number,wenben.Length>200000?wenben[..200000]:wenben,recognized));
                 }
             }
             finally{ocr?.Dispose();}
@@ -94,14 +94,14 @@ public static class DatasheetLibrary
         lock(CacheMergeGate)
         {
             var pathInCache=CacheFile(haxi,cache);
-            DatasheetCacheDocument? old=null;
+            DatasheetCacheDocument? jiuXiang=null;
             if(File.Exists(pathInCache))
             {
-                try{old=JsonSerializer.Deserialize<DatasheetCacheDocument>(File.ReadAllText(pathInCache),ProjectStore.Json);}
+                try{jiuXiang=JsonSerializer.Deserialize<DatasheetCacheDocument>(File.ReadAllText(pathInCache),ProjectStore.Json);}
                 catch(JsonException){/* A fresh import repairs an unreadable cache entry. */}
             }
-            if(old?.Sha256.Equals(haxi,StringComparison.OrdinalIgnoreCase)==true)
-                tiaomu=tiaomu with{Aliases=AllAliases(old).Where(a=>!a.Part.Equals(tiaomu.Part,StringComparison.OrdinalIgnoreCase)).ToArray()};
+            if(jiuXiang?.Sha256.Equals(haxi,StringComparison.OrdinalIgnoreCase)==true)
+                tiaomu=tiaomu with{Aliases=AllAliases(jiuXiang).Where(a=>!a.Part.Equals(tiaomu.Part,StringComparison.OrdinalIgnoreCase)).ToArray()};
             ProjectStore.WriteAtomically(pathInCache,JsonSerializer.Serialize(tiaomu,ProjectStore.Json));
         }
         return new(){Part=tiaomu.Part,DocumentName=tiaomu.Name,Sha256=haxi,PageCount=pages.Count,OcrPages=pages.Where(p=>p.Ocr).Select(p=>p.Number).ToList(),Facts=ExtractFacts(tiaomu).Take(200).ToList()};
@@ -113,8 +113,8 @@ public static class DatasheetLibrary
         int suoyin=project.Datasheets.FindIndex(d=>string.Equals(d.Sha256,incoming.Sha256,StringComparison.OrdinalIgnoreCase)
             &&string.Equals(d.Part,incoming.Part,StringComparison.OrdinalIgnoreCase));
         if(suoyin<0){project.Datasheets.Add(incoming);return;}
-        var old=project.Datasheets[suoyin];
-        incoming.Facts=old.Facts.Concat(incoming.Facts).GroupBy(f=>(f.Kind,f.Name,f.Value,f.Page,f.Evidence))
+        var jiuXiang=project.Datasheets[suoyin];
+        incoming.Facts=jiuXiang.Facts.Concat(incoming.Facts).GroupBy(f=>(f.Kind,f.Name,f.Value,f.Page,f.Evidence))
             .Select(g=>g.OrderByDescending(f=>f.Verified).First()).ToList();
         project.Datasheets[suoyin]=incoming;
     }
@@ -123,26 +123,26 @@ public static class DatasheetLibrary
     {
         string lujing=CacheFile(reference.Sha256,cache);
         if(!File.Exists(lujing))return null;
-        var doc=JsonSerializer.Deserialize<DatasheetCacheDocument>(File.ReadAllText(lujing),ProjectStore.Json);
-        return doc?.Sha256.Equals(reference.Sha256,StringComparison.OrdinalIgnoreCase)==true?doc:null;
+        var wendang=JsonSerializer.Deserialize<DatasheetCacheDocument>(File.ReadAllText(lujing),ProjectStore.Json);
+        return wendang?.Sha256.Equals(reference.Sha256,StringComparison.OrdinalIgnoreCase)==true?wendang:null;
     }
 
     public static IReadOnlyList<DatasheetExcerpt> Search(DatasheetReference reference,string query,string? cache=null,int limit=15)
     {
-        var doc=Load(reference,cache);if(doc is null)return [];
-        string xianshiMingcheng=string.IsNullOrWhiteSpace(reference.DocumentName)?doc.Name:reference.DocumentName;
+        var wendang=Load(reference,cache);if(wendang is null)return [];
+        string xianshiMingcheng=string.IsNullOrWhiteSpace(reference.DocumentName)?wendang.Name:reference.DocumentName;
         string[] words=Regex.Matches(query,@"[\p{L}\p{N}_+-]{2,}").Select(m=>m.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if(words.Length==0)return doc.Pages.Take(limit).Select(p=>new DatasheetExcerpt(reference.Part,xianshiMingcheng,p.Number,Trim(p.Text,900),0)).ToArray();
+        if(words.Length==0)return wendang.Pages.Take(limit).Select(p=>new DatasheetExcerpt(reference.Part,xianshiMingcheng,p.Number,Trim(p.Text,900),0)).ToArray();
         var jieguoJi=new List<DatasheetExcerpt>();
-        foreach(var page in doc.Pages)
+        foreach(var yemian in wendang.Pages)
         {
-            var duohangWenben=page.Text.Split('\n',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
-            for(int i=0;i<duohangWenben.Length;i++)
+            var duohangWenben=yemian.Text.Split('\n',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
+            for(int xunhuanSuoyin=0;xunhuanSuoyin<duohangWenben.Length;xunhuanSuoyin++)
             {
-                int score=words.Count(word=>duohangWenben[i].Contains(word,StringComparison.OrdinalIgnoreCase))*2;
+                int score=words.Count(word=>duohangWenben[xunhuanSuoyin].Contains(word,StringComparison.OrdinalIgnoreCase))*2;
                 if(score==0)continue;
-                string wenben=string.Join("\n",duohangWenben.Skip(Math.Max(0,i-1)).Take(4));
-                jieguoJi.Add(new(reference.Part,xianshiMingcheng,page.Number,Trim(wenben,1100),score));
+                string wenben=string.Join("\n",duohangWenben.Skip(Math.Max(0,xunhuanSuoyin-1)).Take(4));
+                jieguoJi.Add(new(reference.Part,xianshiMingcheng,yemian.Number,Trim(wenben,1100),score));
             }
         }
         return jieguoJi.OrderByDescending(r=>r.Score).ThenBy(r=>r.Page).DistinctBy(r=>(r.Page,r.Text)).Take(limit).ToArray();
@@ -176,30 +176,30 @@ public static class DatasheetLibrary
 
     private static IEnumerable<DatasheetFact> ExtractFacts(DatasheetCacheDocument document)
     {
-        foreach(var page in document.Pages)
+        foreach(var yemian in document.Pages)
         {
-            foreach(string hangWenben in page.Text.Split('\n',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries))
+            foreach(string hangWenben in yemian.Text.Split('\n',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries))
             {
-                string evidence=Trim(hangWenben,500);
-                var register=Regex.Match(hangWenben,@"\b(0x[0-9A-Fa-f]{2,8})\s+([A-Z][A-Z0-9_]{2,})(?:\s+(R/W|RW|RO|R|W))?",RegexOptions.IgnoreCase);
-                if(register.Success)yield return new("Register",register.Groups[2].Value,register.Groups[1].Value+(register.Groups[3].Success?" "+register.Groups[3].Value:""),page.Number,evidence);
+                string zhengju=Trim(hangWenben,500);
+                var jicunqi=Regex.Match(hangWenben,@"\b(0x[0-9A-Fa-f]{2,8})\s+([A-Z][A-Z0-9_]{2,})(?:\s+(R/W|RW|RO|R|W))?",RegexOptions.IgnoreCase);
+                if(jicunqi.Success)yield return new("Register",jicunqi.Groups[2].Value,jicunqi.Groups[1].Value+(jicunqi.Groups[3].Success?" "+jicunqi.Groups[3].Value:""),yemian.Number,zhengju);
                 var namedRegister=Regex.Match(hangWenben,@"\b([A-Z][A-Z0-9_]{2,})\s+(0x[0-9A-Fa-f]{1,8})(?:\s+(R/W|RW|RO|R|W))?",RegexOptions.IgnoreCase);
-                if(namedRegister.Success)yield return new("Register",namedRegister.Groups[1].Value,namedRegister.Groups[2].Value+(namedRegister.Groups[3].Success?" "+namedRegister.Groups[3].Value:""),page.Number,evidence);
-                var bits=Regex.Match(hangWenben,@"\b(?:bits?\s*)?\[(\d{1,2}:\d{1,2}|\d{1,2})\]\s+([A-Z][A-Z0-9_]{1,24})",RegexOptions.IgnoreCase);
-                if(bits.Success)yield return new("BitField",bits.Groups[2].Value,bits.Groups[1].Value,page.Number,evidence);
+                if(namedRegister.Success)yield return new("Register",namedRegister.Groups[1].Value,namedRegister.Groups[2].Value+(namedRegister.Groups[3].Success?" "+namedRegister.Groups[3].Value:""),yemian.Number,zhengju);
+                var weiJi=Regex.Match(hangWenben,@"\b(?:bits?\s*)?\[(\d{1,2}:\d{1,2}|\d{1,2})\]\s+([A-Z][A-Z0-9_]{1,24})",RegexOptions.IgnoreCase);
+                if(weiJi.Success)yield return new("BitField",weiJi.Groups[2].Value,weiJi.Groups[1].Value,yemian.Number,zhengju);
                 var yinjiao=Regex.Match(hangWenben,@"^\s*(\d{1,3})\s+([A-Z][A-Z0-9_+/-]{1,24})\s+(?:I/O|INPUT|OUTPUT|I|O|PWR|POWER|ANALOG)\b",RegexOptions.IgnoreCase);
-                if(yinjiao.Success)yield return new("Pin",yinjiao.Groups[2].Value,yinjiao.Groups[1].Value,page.Number,evidence);
+                if(yinjiao.Success)yield return new("Pin",yinjiao.Groups[2].Value,yinjiao.Groups[1].Value,yemian.Number,zhengju);
                 var timing=Regex.Match(hangWenben,@"\b(\d+(?:\.\d+)?)\s*(MHz|kHz|Hz|ns|us|µs|ms|mV|V|mA)\b",RegexOptions.IgnoreCase);
                 if(timing.Success&&Regex.IsMatch(hangWenben,@"\b(clock|frequency|setup|hold|voltage|current|delay|timing|maximum|minimum|typical|SCL|SCLK)\b|时钟|频率|电压|时序",RegexOptions.IgnoreCase))
-                    yield return new("Electrical/Timing",Trim(hangWenben,75),timing.Value,page.Number,evidence);
+                    yield return new("Electrical/Timing",Trim(hangWenben,75),timing.Value,yemian.Number,zhengju);
             }
         }
     }
 
     public static bool VerifyRegister(ProjectConfig project,FirmwareRegister register,string? cache=null)
     {
-        var reference=project.Datasheets.FirstOrDefault(d=>d.Sha256.Equals(register.DocumentSha256,StringComparison.OrdinalIgnoreCase));
-        if(reference is null||register.Page<1||register.Page>reference.PageCount||register.Evidence.Length<5)return false;
+        var yinyong=project.Datasheets.FirstOrDefault(d=>d.Sha256.Equals(register.DocumentSha256,StringComparison.OrdinalIgnoreCase));
+        if(yinyong is null||register.Page<1||register.Page>yinyong.PageCount||register.Evidence.Length<5)return false;
         string quote=gfhwb(register.Evidence);
         bool dizhi=Regex.Matches(quote,@"\b0x[0-9a-fA-F]+\b|\b\d+\b").Any(m=>FirmwareProgramRules.Literal(m.Value,out int n)&&n==register.Address);
         if(!dizhi)return false;
@@ -210,14 +210,14 @@ public static class DatasheetLibrary
             string shijiZhi=access.Groups["mode"].Value.ToUpperInvariant() switch{"RO" or "READ ONLY" or "READ-ONLY"=>"RO","WO" or "WRITE ONLY" or "WRITE-ONLY"=>"WO",_=>"RW"};
             if(shijiZhi!="RW"&&register.Access!=shijiZhi)return false;
         }
-        bool matching=reference.Facts.Any(f=>f.Page==register.Page&&f.Kind.Equals("Register",StringComparison.OrdinalIgnoreCase)&&
-            (!reference.OcrPages.Contains(register.Page)||f.Verified)&&gfhwb(f.Evidence).Contains(quote,StringComparison.OrdinalIgnoreCase));
-        if(matching)return true;
-        if(reference.OcrPages.Contains(register.Page))return false;
+        bool pipeiXiang=yinyong.Facts.Any(f=>f.Page==register.Page&&f.Kind.Equals("Register",StringComparison.OrdinalIgnoreCase)&&
+            (!yinyong.OcrPages.Contains(register.Page)||f.Verified)&&gfhwb(f.Evidence).Contains(quote,StringComparison.OrdinalIgnoreCase));
+        if(pipeiXiang)return true;
+        if(yinyong.OcrPages.Contains(register.Page))return false;
         try
         {
-            var page=Load(reference,cache)?.Pages.FirstOrDefault(p=>p.Number==register.Page);
-            return page is not null&&gfhwb(page.Text).Contains(quote,StringComparison.OrdinalIgnoreCase);
+            var yemian=Load(yinyong,cache)?.Pages.FirstOrDefault(p=>p.Number==register.Page);
+            return yemian is not null&&gfhwb(yemian.Text).Contains(quote,StringComparison.OrdinalIgnoreCase);
         }
         catch(IOException){return false;}
         catch(JsonException){return false;}
@@ -233,30 +233,30 @@ public static class DatasheetLibrary
             每项必须提供真实摘录页码和可在原文找到的 evidence 短句。保持原始数值、单位、十六进制地址；条件未明确时保留不确定性。不要推测未提供的寄存器或写入操作。
             调用 submit_facts 返回结构化候选项。
             """;
-        var tools=JsonNode.Parse("""[{"type":"function","function":{"name":"submit_facts","description":"返回带有原文证据和页码的候选技术事实","parameters":{"type":"object","properties":{"facts":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"name":{"type":"string"},"value":{"type":"string"},"page":{"type":"integer"},"evidence":{"type":"string"}},"required":["kind","name","value","page","evidence"]}}},"required":["facts"]}}}]""")!.AsArray();
+        var gongjuJi=JsonNode.Parse("""[{"type":"function","function":{"name":"submit_facts","description":"返回带有原文证据和页码的候选技术事实","parameters":{"type":"object","properties":{"facts":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"name":{"type":"string"},"value":{"type":"string"},"page":{"type":"integer"},"evidence":{"type":"string"}},"required":["kind","name","value","page","evidence"]}}},"required":["facts"]}}}]""")!.AsArray();
         using var api=new AiApiClient(settings,handler);
-        var reply=await api.CompleteAsync([new JsonObject{{"role","system"},{"content",system}},new JsonObject{{"role","user"},{"content",JsonSerializer.Serialize(new{reference.Part,query,excerpts})}}],tools,token);
-        var call=reply.Calls.FirstOrDefault(c=>c.Name=="submit_facts");
-        if(call is null)return new([],["模型未调用手册分析工具。"],reply.Usage);
-        List<DatasheetFact> accepted=[];List<string> rejected=[];
-        using var doc=JsonDocument.Parse(call.Arguments);
-        if(doc.RootElement.TryGetProperty("facts",out var facts)&&facts.ValueKind==JsonValueKind.Array)
+        var huifu=await api.CompleteAsync([new JsonObject{{"role","system"},{"content",system}},new JsonObject{{"role","user"},{"content",JsonSerializer.Serialize(new{reference.Part,query,excerpts})}}],gongjuJi,token);
+        var diaoyong=huifu.Calls.FirstOrDefault(c=>c.Name=="submit_facts");
+        if(diaoyong is null)return new([],["模型未调用手册分析工具。"],huifu.Usage);
+        List<DatasheetFact> yijieshouXiang=[];List<string> rejected=[];
+        using var wendang=JsonDocument.Parse(diaoyong.Arguments);
+        if(wendang.RootElement.TryGetProperty("facts",out var facts)&&facts.ValueKind==JsonValueKind.Array)
         {
             foreach(var xiangmuXiang in facts.EnumerateArray())
             {
                 if(xiangmuXiang.ValueKind!=JsonValueKind.Object)continue;
                 string Text(string key)=>xiangmuXiang.TryGetProperty(key,out var value)&&value.ValueKind==JsonValueKind.String?value.GetString()??"":"";
-                string leibie=Text("kind"),mingcheng=Text("name"),value=Text("value"),evidence=Text("evidence");
-                if(!xiangmuXiang.TryGetProperty("page",out var p)||!p.TryGetInt32(out int page)||mingcheng.Length==0||value.Length==0||evidence.Length<5||
-                   !excerpts.Any(e=>e.Page==page&&gfhwb(e.Text).Contains(gfhwb(evidence),StringComparison.OrdinalIgnoreCase)))
+                string leibie=Text("kind"),mingcheng=Text("name"),value=Text("value"),zhengju=Text("evidence");
+                if(!xiangmuXiang.TryGetProperty("page",out var p)||!p.TryGetInt32(out int yemian)||mingcheng.Length==0||value.Length==0||zhengju.Length<5||
+                   !excerpts.Any(e=>e.Page==yemian&&gfhwb(e.Text).Contains(gfhwb(zhengju),StringComparison.OrdinalIgnoreCase)))
                 {rejected.Add($"{mingcheng}: 原文页码或证据无法核对。");continue;}
                 var numerical=Regex.Matches(value,@"\b0x[0-9A-Fa-f]+\b|\b\d+(?:\.\d+)?\b").Select(m=>m.Value);
-                if(numerical.Any(v=>!Regex.Matches(evidence,@"\b0x[0-9A-Fa-f]+\b|\b\d+(?:\.\d+)?\b").Any(m=>m.Value.Equals(v,StringComparison.OrdinalIgnoreCase))))
+                if(numerical.Any(v=>!Regex.Matches(zhengju,@"\b0x[0-9A-Fa-f]+\b|\b\d+(?:\.\d+)?\b").Any(m=>m.Value.Equals(v,StringComparison.OrdinalIgnoreCase))))
                 {rejected.Add($"{mingcheng}: 数值未在证据中出现。");continue;}
-                accepted.Add(new(leibie,mingcheng,value,page,evidence));
+                yijieshouXiang.Add(new(leibie,mingcheng,value,yemian,zhengju));
             }
         }
-        return new(accepted.Distinct().ToArray(),rejected,reply.Usage);
+        return new(yijieshouXiang.Distinct().ToArray(),rejected,huifu.Usage);
     }
 
     private static string gfhwb(string text)=>Regex.Replace(text,@"\s+"," ").Trim();

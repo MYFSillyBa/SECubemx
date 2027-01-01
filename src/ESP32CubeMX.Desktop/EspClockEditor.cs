@@ -28,24 +28,24 @@ public sealed partial class MainWindow
     private string lastGoodPreview="";
     private void pdszyl()
     {
-        if(clockPreviewTimer==null){clockPreviewTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(220)};clockPreviewTimer.Tick+=(_,_)=>PreviewClockDraft();}
+        if(clockPreviewTimer==null){clockPreviewTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(220)};clockPreviewTimer.Tick+=(_,_)=>ylszcg();}
         clockPreviewTimer.Stop();clockPreviewTimer.Start();
     }
-    private void PreviewClockDraft()
+    private void ylszcg()
     {
         clockPreviewTimer?.Stop();
         if(clockPreviewChart==null||clockFeedback==null)return;
-        if(!TryClockCandidate(out var next,out var cuowu,out _))
+        if(!csszhxx(out var xiayiXiang,out var cuowu,out _))
         {
             clockFeedback.Foreground=Brush.Parse("#A83A39");
             clockFeedback.Text="未采用本次输入："+cuowu+" 图中保留"+(lastGoodPreview.Length>0?"上一组有效预览。":"已应用配置。");return;
         }
         bool preview=clockDraft.Count>0;
-        var tree=ClockTreeCatalog.Describe(next,showDisabledClockBranches);clockPreviewChart(tree,preview);
-        foreach(var b in tree.Branches.Where(x=>x.Enabled))
+        var shu=ClockTreeCatalog.Describe(xiayiXiang,showDisabledClockBranches);clockPreviewChart(shu,preview);
+        foreach(var b in shu.Branches.Where(x=>x.Enabled))
             if(clockPreviewBranches.TryGetValue(b.Peripheral.Instance,out var hang))
             {
-                hang.Source.Text=b.SourceHz is double hz?b.Source+" · "+ClockTreeCatalog.FormatFrequency(hz):b.Source;
+                hang.Source.Text=b.SourceHz is double hezi?b.Source+" · "+ClockTreeCatalog.FormatFrequency(hezi):b.Source;
                 hang.Rate.Text=b.Rate+"\n"+b.Divider;ToolTip.SetTip(hang.Rate,"推导值，非实测："+hang.Rate.Text);
             }
         // Mirror solved values into untouched fields without making them separate user constraints.
@@ -54,19 +54,19 @@ public sealed partial class MainWindow
             if(clockDraft.ContainsKey(id)||!clockFields.TryGetValue(id,out var f)||f.Input.IsFocused||f.Input.Text==value)return;
             clockEcho[id]=value;f.Input.Text=value;
         }
-        foreach(var f in EspClockEngineering.Fields(next))Echo("EspClockExtra"+f.Id,f.Value);
-        foreach(var b in tree.Branches.Where(x=>x.Enabled))if(ClockValueEditor.RateField(b.Peripheral) is {} r)
+        foreach(var f in EspClockEngineering.Fields(xiayiXiang))Echo("EspClockExtra"+f.Id,f.Value);
+        foreach(var b in shu.Branches.Where(x=>x.Enabled))if(ClockValueEditor.RateField(b.Peripheral) is {} r)
             Echo("EspClock"+b.Peripheral.Instance+"Rate",ConfigValidator.Number(b.Peripheral,r.Parameter.Key,r.Parameter.Default).ToString(CultureInfo.InvariantCulture));
         lastGoodPreview=preview?"预览":"";
         clockFeedback.Foreground=Ui.Muted;clockFeedback.Text=preview?"实时预览 · 已重算下游，尚未写入工程。Enter 应用，Ctrl+S 保存。":"";
     }
 
-    private void BeginClockForm()
+    private void ksszbd()
     {
-        if(!ReferenceEquals(clockOwner,project)){clockDraft.Clear();clockOwner=project;clockNotice="";selectedClockNode="CPU";clockZoom=1;allClockNodes=false;}
+        if(!ReferenceEquals(clockOwner,project)){clockDraft.Clear();clockOwner=project;_shizhongTishi="";selectedClockNode="CPU";clockZoom=1;allClockNodes=false;}
         clockPreviewTimer?.Stop();clockEcho.Clear();clockPreviewChart=null;clockPreviewBranches.Clear();clockBaselineErrors=null;lastGoodPreview="";
         clockFields.Clear();
-        clockFeedback=new TextBlock{TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted,Text=clockNotice};
+        clockFeedback=new TextBlock{TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted,Text=_shizhongTishi};
         AutomationProperties.SetAutomationId(clockFeedback,"EspClockFeedback");
     }
 
@@ -101,25 +101,25 @@ public sealed partial class MainWindow
     private bool ClockDraftAllowsReplacement(string action)
     {
         if(clockDraft.Count==0)return true;
-        SelectWorkspace(1);
+        xzgzq(1);
         ClockError($"时钟树有未应用的输入。请先应用或撤销，再{action}。",null);
         return false;
     }
-    private bool TryClockCandidate(out ProjectConfig next,out string error,out TextBox? invalid)
+    private bool csszhxx(out ProjectConfig next,out string error,out TextBox? invalid)
     {
         next=project;error="";invalid=null;
         if(clockDraft.Count==0)return true;
-        next=JsonSerializer.Deserialize<ProjectConfig>(SerializeProject())!;
+        next=JsonSerializer.Deserialize<ProjectConfig>(xlhgc())!;
          foreach(var id in clockDraft.Keys.Where(k=>k.StartsWith("EspClockExtra",StringComparison.Ordinal)&&k.EndsWith(".Prescaler",StringComparison.Ordinal)))
         {
             string shili=id["EspClockExtra".Length..^".Prescaler".Length];
             if(clockDraft.ContainsKey("EspClock"+shili+"Rate"))
             {error=shili+" 的目标频率和预分频是同一设置的两种输入，请撤销其中一项后再应用。";invalid=clockFields.GetValueOrDefault(id)?.Input;return false;}
         }
-        foreach(var (id,field) in clockFields)
+        foreach(var (id,ziduan) in clockFields)
         {
             if(!clockDraft.TryGetValue(id,out var yuanshiZhi))continue;
-            if(!field.Change(next,yuanshiZhi,out error)){invalid=field.Input;return false;}
+            if(!ziduan.Change(next,yuanshiZhi,out error)){invalid=ziduan.Input;return false;}
         }
         // A refresh may remove a branch while its text is pending. Never commit an orphan silently.
         if(clockDraft.Keys.Any(id=>!clockFields.ContainsKey(id))){error="已编辑的外设不再启用。请撤销输入后重新填写。";return false;}
@@ -131,15 +131,15 @@ public sealed partial class MainWindow
     private bool ApplyClockEdits()
     {
         clockPreviewTimer?.Stop();if(clockDraft.Count==0)return true;
-        if(!TryClockCandidate(out var next,out var cuowu,out var invalid)){ClockError(cuowu,invalid);return false;}
+        if(!csszhxx(out var xiayiXiang,out var cuowu,out var invalid)){ClockError(cuowu,invalid);return false;}
         // The candidate was validated as one batch. Commit only clock-owned state and refresh all dependent views.
-        project.CpuFrequencyMHz=next.CpuFrequencyMHz;project.Kconfig=next.Kconfig;
-        project.Pins=next.Pins;project.Peripherals=next.Peripherals;project.Power=next.Power;
-        clockDraft.Clear();clockNotice="时钟设置已应用。";MarkChanged();RefreshAll();SetStatus(clockNotice);return true;
+        project.CpuFrequencyMHz=xiayiXiang.CpuFrequencyMHz;project.Kconfig=xiayiXiang.Kconfig;
+        project.Pins=xiayiXiang.Pins;project.Peripherals=xiayiXiang.Peripherals;project.Power=xiayiXiang.Power;
+        clockDraft.Clear();_shizhongTishi="时钟设置已应用。";bjybg();sxqb();SetStatus(_shizhongTishi);return true;
     }
     private void ClockError(string message,TextBox? input)
     {
-        clockPreviewTimer?.Stop();clockNotice=message;
+        clockPreviewTimer?.Stop();_shizhongTishi=message;
         if(clockFeedback!=null){clockFeedback.Text=message;clockFeedback.Foreground=Brush.Parse("#AE343D");}
         SetStatus(message);if(input!=null){input.Classes.Add("clock-invalid");input.BorderBrush=Brush.Parse("#AE343D");ToolTip.SetTip(input,message);input.BringIntoView();input.Focus();}
     }
@@ -148,24 +148,24 @@ public sealed partial class MainWindow
         key=="CONFIG_XTAL_FREQ_AUTO"?"自动检测":key.Replace("CONFIG_XTAL_FREQ_","",StringComparison.Ordinal);
     private static string ClockRtcText(string key)=>key==ClockTreeCatalog.Automatic?"SDK 默认":RtcChoiceLabel(key);
 
-    private void BuildClockForm(ClockTreeModel model)
+    private void gjszbd(ClockTreeModel model)
     {
-        BeginClockForm();
+        ksszbd();
         clocks.Children.Add(Sub("点击树中可配置节点，在框内填写频率或时钟源，下游自动重算。Enter 应用，Esc 撤销当前输入，Ctrl+S 保存；预览不会改写工程。"));
-        var fields=new WrapPanel();
+        var ziduanJi=new WrapPanel();
         void Field(string name,Control input,string hint)
         {
             var block=Labeled(name,input);block.Margin=new Thickness(0,0,16,6);
-            block.Children.Add(new TextBlock{Text=hint,FontSize=11,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap,MaxWidth=240});fields.Children.Add(block);
+            block.Children.Add(new TextBlock{Text=hint,FontSize=11,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap,MaxWidth=240});ziduanJi.Children.Add(block);
         }
         string cpuHints=string.Join(" / ",ClockHardwareRules.CpuFrequencies(project))+" MHz";
         Field("CPU 目标频率（MHz）",ClockInput("EspClockCpuMHz","CPU 目标频率 MHz",project.CpuFrequencyMHz.ToString(CultureInfo.InvariantCulture),
             cpuHints,(ProjectConfig p,string raw,out string error)=>{
                 // DFS minimum and boot frequency may change together. Validate their relationship
                 // against the finished candidate, not the unedited value in the old project.
-                if(!ClockValueEditor.TryNumber(raw,"MHz",out int mhz)){error="请输入正整数 MHz 或带 Hz、kHz、MHz 单位的等值频率。";return false;}
-                if(!ClockHardwareRules.TryValidateCpu(p,mhz,out error))return false;
-                p.CpuFrequencyMHz=mhz;return true;
+                if(!ClockValueEditor.TryNumber(raw,"MHz",out int zhaohezi)){error="请输入正整数 MHz 或带 Hz、kHz、MHz 单位的等值频率。";return false;}
+                if(!ClockHardwareRules.TryValidateCpu(p,zhaohezi,out error))return false;
+                p.CpuFrequencyMHz=zhaohezi;return true;
             },155),cpuHints);
         if(ClockValueEditor.CrystalEditable(model))
         {
@@ -193,9 +193,9 @@ public sealed partial class MainWindow
                     return ClockTreeCatalog.TrySelectRtcFast(p,k,out error);
                 },200),hint);
         }
-        clocks.Children.Add(fields);
+        clocks.Children.Add(ziduanJi);
         var apply=new Button{Content="应用时钟配置"};AutomationProperties.SetAutomationId(apply,"EspClockApply");apply.Click+=(_,_)=>ApplyClockEdits();
-        var revert=new Button{Content="撤销输入"};AutomationProperties.SetAutomationId(revert,"EspClockRevert");revert.Click+=(_,_)=>{clockDraft.Clear();clockNotice="";hzsz();};
+        var revert=new Button{Content="撤销输入"};AutomationProperties.SetAutomationId(revert,"EspClockRevert");revert.Click+=(_,_)=>{clockDraft.Clear();_shizhongTishi="";hzsz();};
         clocks.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,Spacing=8,Children={apply,revert}});
         clocks.Children.Add(clockFeedback!);
     }
@@ -204,12 +204,12 @@ public sealed partial class MainWindow
     {
         if(b.Choices.Length==0)return new TextBlock{Text=b.Source is "外部 SCLK" or "外部 SCL"?b.Source+"（从机）":b.Selected,Foreground=Ui.Muted,VerticalAlignment=VerticalAlignment.Center};
         string[] xuanxiang=[ClockTreeCatalog.Automatic,..b.Choices];
-        string hint="支持完整符号或唯一短名，例如支持 XTAL 时可直接填 XTAL。SDK 默认 / "+string.Join(" / ",b.Choices);
+        string tishi="支持完整符号或唯一短名，例如支持 XTAL 时可直接填 XTAL。SDK 默认 / "+string.Join(" / ",b.Choices);
         string dangqianZhi=b.Peripheral.ClockSource.Length>0?b.Peripheral.ClockSource:"SDK 默认";
         string biaoshi=b.Peripheral.Instance;
-        return ClockInput("EspClock"+biaoshi+"Source",biaoshi+" 时钟源",dangqianZhi,hint,(ProjectConfig p,string text,out string error)=>{
+        return ClockInput("EspClock"+biaoshi+"Source",biaoshi+" 时钟源",dangqianZhi,tishi,(ProjectConfig p,string text,out string error)=>{
             string? jian=ClockValueEditor.PeripheralChoice(text,xuanxiang);
-            if(jian==null){error=biaoshi+" 时钟源不受支持。可输入："+hint;return false;}
+            if(jian==null){error=biaoshi+" 时钟源不受支持。可输入："+tishi;return false;}
             var c=p.Peripherals.FirstOrDefault(x=>x.Instance==biaoshi);
             if(c==null){c=new(){Kind=b.Peripheral.Kind,Instance=biaoshi};p.Peripherals.Add(c);}
             c.ClockSource=jian==ClockTreeCatalog.Automatic?"":jian;error="";return true;
@@ -217,13 +217,13 @@ public sealed partial class MainWindow
     }
     private Control ClockRateInput(ClockBranch b)
     {
-        if(ClockValueEditor.RateField(b.Peripheral) is not {} field)return new TextBlock{Text=b.Peripheral.Kind=="I2C"&&ConfigValidator.Number(b.Peripheral,"Role",0)==1?"外部 SCL（从机）":b.Rate,Foreground=Ui.Muted,VerticalAlignment=VerticalAlignment.Center};
-        var (spec,unit)=field;string biaoshi=b.Peripheral.Instance;
-        int zhi=ConfigValidator.Number(b.Peripheral,spec.Key,spec.Default);
-        string hint=$"{spec.Label}：{spec.Minimum} 至 {spec.Maximum} {unit}";
+        if(ClockValueEditor.RateField(b.Peripheral) is not {} ziduan)return new TextBlock{Text=b.Peripheral.Kind=="I2C"&&ConfigValidator.Number(b.Peripheral,"Role",0)==1?"外部 SCL（从机）":b.Rate,Foreground=Ui.Muted,VerticalAlignment=VerticalAlignment.Center};
+        var (guige,danwei)=ziduan;string biaoshi=b.Peripheral.Instance;
+        int zhi=ConfigValidator.Number(b.Peripheral,guige.Key,guige.Default);
+        string tishi=$"{guige.Label}：{guige.Minimum} 至 {guige.Maximum} {danwei}";
         var mianban=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=4};
-        var box=ClockInput("EspClock"+biaoshi+"Rate",biaoshi+" "+spec.Label,zhi.ToString(CultureInfo.InvariantCulture),hint,
+        var rongqiKuang=ClockInput("EspClock"+biaoshi+"Rate",biaoshi+" "+guige.Label,zhi.ToString(CultureInfo.InvariantCulture),tishi,
             (ProjectConfig p,string raw,out string error)=>ClockValueEditor.TryRate(p,biaoshi,raw,out error));
-        var badge=new TextBlock{Text=unit,FontSize=11,VerticalAlignment=VerticalAlignment.Center,Foreground=Ui.Muted};Grid.SetColumn(badge,1);mianban.Children.Add(box);mianban.Children.Add(badge);return mianban;
+        var badge=new TextBlock{Text=danwei,FontSize=11,VerticalAlignment=VerticalAlignment.Center,Foreground=Ui.Muted};Grid.SetColumn(badge,1);mianban.Children.Add(rongqiKuang);mianban.Children.Add(badge);return mianban;
     }
 }

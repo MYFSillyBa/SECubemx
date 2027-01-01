@@ -16,10 +16,10 @@ public sealed partial class MainWindow
         preparingToClose=true;
         try
         {
-            await StopAiAsync();
-            await StopEngineeringAsync();
+            await ybtzairw();
+            await ybtzgc();
             if(!IsDirty)return true;
-            var decision=await AskSaveAsync(operation);
+            var decision=await ybxwbc(operation);
             return decision switch
             {
                 SaveDecision.Save=>await SaveProjectAsync(),
@@ -41,7 +41,7 @@ public sealed partial class MainWindow
         Close();
     }
 
-    private Task<SaveDecision> AskSaveAsync(string operation)
+    private Task<SaveDecision> ybxwbc(string operation)
     {
         var duihuakuang=new Window
         {

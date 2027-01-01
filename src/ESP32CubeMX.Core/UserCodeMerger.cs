@@ -51,8 +51,8 @@ public sealed class UserCodeMerger
 
     public string Merge(UserCodeMerger previous)
     {
-        foreach(var old in previous.blocks.Where(b=>!string.IsNullOrWhiteSpace(b.Body)))
-            if(!blocks.Any(b=>b.Name==old.Name))throw new IOException($"新模板缺少原 USER CODE 区块 {old.Name}，请先迁移其中代码。");
+        foreach(var jiuXiang in previous.blocks.Where(b=>!string.IsNullOrWhiteSpace(b.Body)))
+            if(!blocks.Any(b=>b.Name==jiuXiang.Name))throw new IOException($"新模板缺少原 USER CODE 区块 {jiuXiang.Name}，请先迁移其中代码。");
         return Replace(b=>previous.blocks.FirstOrDefault(x=>x.Name==b.Name)?.Body??b.Body);
     }
 

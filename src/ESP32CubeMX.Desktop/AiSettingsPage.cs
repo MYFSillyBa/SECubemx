@@ -12,10 +12,10 @@ internal sealed class AiSettingsPage : StackPanel
     private readonly TextBox model=new(){Watermark="支持工具调用的模型 ID"};
     private readonly TextBox key=new(){PasswordChar='●',Watermark="输入 API 密钥"};
     private readonly ComboBox models=new(){PlaceholderText="选择模型（输入首字母可搜索）",IsTextSearchEnabled=true,HorizontalAlignment=HorizontalAlignment.Stretch};
-    private readonly Button refreshModels=CreateButton("获取模型");
+    private readonly Button refreshModels=cjan("获取模型");
     private readonly TextBlock modelFeedback=new(){Text="填写连接信息后可直接下拉选择模型。",TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted,FontSize=11.5};
     private readonly TextBlock feedback=new(){TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted,FontSize=12};
-    private readonly Button test=CreateButton("测试连接"),save=CreateButton("保存配置",true);
+    private readonly Button test=cjan("测试连接"),save=cjan("保存配置",true);
     private readonly CancellationToken lifetime;
     private CancellationTokenSource? listing;
     private AiConnectionSettings? listedConnection;
@@ -33,37 +33,37 @@ internal sealed class AiSettingsPage : StackPanel
         var form=new StackPanel{Spacing=12};
         form.Children.Add(Field("API 兼容地址",endpoint,"填写 API 基础地址，或完整的 /chat/completions 地址。"));
         form.Children.Add(Field("API 密钥",key,"密钥使用 Windows 当前用户加密保存；本地免密服务可留空。"));
-        var showKey=new CheckBox{Content="显示密钥",FontSize=12};
-        showKey.IsCheckedChanged+=(_,_)=>key.PasswordChar=showKey.IsChecked==true?'\0':'●';
-        form.Children.Add(showKey);
-        var modelRow=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=8};
-        modelRow.Children.Add(models);Grid.SetColumn(refreshModels,1);modelRow.Children.Add(refreshModels);
+        var xianshiJian=new CheckBox{Content="显示密钥",FontSize=12};
+        xianshiJian.IsCheckedChanged+=(_,_)=>key.PasswordChar=xianshiJian.IsChecked==true?'\0':'●';
+        form.Children.Add(xianshiJian);
+        var moxingHang=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=8};
+        moxingHang.Children.Add(models);Grid.SetColumn(refreshModels,1);moxingHang.Children.Add(refreshModels);
         form.Children.Add(new StackPanel{Spacing=5,Children={
             new TextBlock{Text="模型列表",FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink},
-            modelRow,modelFeedback
+            moxingHang,modelFeedback
         }});
         form.Children.Add(Field("模型 ID",model,"下拉选择后自动填写；服务商未开放模型列表时可手动输入。"));
         var caozuoJi=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8,HorizontalAlignment=HorizontalAlignment.Right,Children={test,save}};
         form.Children.Add(caozuoJi);form.Children.Add(feedback);
         Children.Add(new Border{Background=Ui.Subtle,BorderBrush=Ui.Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(10),Padding=new Thickness(16),Child=form});
         Children.Add(new TextBlock{Text="配置助手会将对话内容、相关工程配置与硬件资料发送至您填写的 API 服务。缓存统计由服务商返回。",FontSize=12,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap});
-        var closeButton=CreateButton("关闭");closeButton.HorizontalAlignment=HorizontalAlignment.Right;closeButton.Click+=(_,_)=>close();Children.Add(closeButton);
+        var closeButton=cjan("关闭");closeButton.HorizontalAlignment=HorizontalAlignment.Right;closeButton.Click+=(_,_)=>close();Children.Add(closeButton);
         save.Click+=(_,_)=>Save();
         test.Click+=async(_,_)=>await TestAsync();
-        refreshModels.Click+=async(_,_)=>await LoadModelsAsync(true);
-        models.DropDownOpened+=async(_,_)=>await LoadModelsAsync();
+        refreshModels.Click+=async(_,_)=>await ybjzmxjh(true);
+        models.DropDownOpened+=async(_,_)=>await ybjzmxjh();
         models.SelectionChanged+=(_,_)=>{if(models.SelectedItem is string yiXuanxiang)model.Text=yiXuanxiang;};
-        endpoint.TextChanged+=(_,_)=>InvalidateModels();
-        key.TextChanged+=(_,_)=>InvalidateModels();
-        key.LostFocus+=async(_,_)=>{if(key.Text?.Trim().Length>0)await LoadModelsAsync();};
-        model.GotFocus+=async(_,_)=>await LoadModelsAsync();
+        endpoint.TextChanged+=(_,_)=>ssxmxjh();
+        key.TextChanged+=(_,_)=>ssxmxjh();
+        key.LostFocus+=async(_,_)=>{if(key.Text?.Trim().Length>0)await ybjzmxjh();};
+        model.GotFocus+=async(_,_)=>await ybjzmxjh();
     }
 
     private AiConnectionSettings Read()=>new(endpoint.Text?.Trim()??"",model.Text?.Trim()??"",key.Text?.Trim()??"");
 
     private AiConnectionSettings ConnectionForList()=>Read() with {Model=""};
 
-    private void InvalidateModels()
+    private void ssxmxjh()
     {
         var lianjie=ConnectionForList();
         if(lianjie==observedConnection)return;
@@ -74,11 +74,11 @@ internal sealed class AiSettingsPage : StackPanel
         modelFeedback.Text="连接信息已修改，选择模型前将重新获取列表。";
     }
 
-    private async Task LoadModelsAsync(bool force=false)
+    private async Task ybjzmxjh(bool force=false)
     {
         if(lifetime.IsCancellationRequested)return;
         var lianjie=ConnectionForList();
-        if(lianjie!=observedConnection)InvalidateModels();
+        if(lianjie!=observedConnection)ssxmxjh();
         if(!force&&listedConnection==lianjie)return;
         if(listing is not null&&!listing.IsCancellationRequested&&!force)return;
         listing?.Cancel();
@@ -91,22 +91,22 @@ internal sealed class AiSettingsPage : StackPanel
         {
             dangqianZhi.CancelAfter(TimeSpan.FromSeconds(25));
             using var api=new AiApiClient(lianjie);
-            var available=await api.ListModelsAsync(dangqianZhi.Token);
+            var keyongXiang=await api.ListModelsAsync(dangqianZhi.Token);
             if(dangqianZhi.IsCancellationRequested||lianjie!=ConnectionForList())return;
             listedConnection=lianjie;
-            models.ItemsSource=available;
-            if(model.Text is string biaoshi&&available.Contains(biaoshi))models.SelectedItem=biaoshi;
-            else if(string.IsNullOrWhiteSpace(model.Text)&&available.Count==1)models.SelectedItem=available[0];
-            modelFeedback.Text=available.Count>0?$"已获取 {available.Count} 个模型，可直接下拉选择。":"服务商返回空列表，可手动填写模型 ID。";
+            models.ItemsSource=keyongXiang;
+            if(model.Text is string biaoshi&&keyongXiang.Contains(biaoshi))models.SelectedItem=biaoshi;
+            else if(string.IsNullOrWhiteSpace(model.Text)&&keyongXiang.Count==1)models.SelectedItem=keyongXiang[0];
+            modelFeedback.Text=keyongXiang.Count>0?$"已获取 {keyongXiang.Count} 个模型，可直接下拉选择。":"服务商返回空列表，可手动填写模型 ID。";
         }
         catch(OperationCanceledException) when(lifetime.IsCancellationRequested||lianjie!=ConnectionForList()||!ReferenceEquals(listing,dangqianZhi)){}
         catch(OperationCanceledException){modelFeedback.Text="获取模型超时，可重试或手动填写模型 ID。";}
-        catch(Exception ex)
+        catch(Exception yichang)
         {
             if(!dangqianZhi.IsCancellationRequested&&lianjie==ConnectionForList())
             {
                 modelFeedback.Foreground=Brush.Parse("#A32B3C");
-                modelFeedback.Text=ex.Message+" 可手动填写模型 ID。";
+                modelFeedback.Text=yichang.Message+" 可手动填写模型 ID。";
             }
         }
         finally
@@ -124,7 +124,7 @@ internal sealed class AiSettingsPage : StackPanel
     private void Save()
     {
         try{AiSettingsStore.Save(Read());ShowFeedback("AI 配置已保存。",true);}
-        catch(Exception ex){ShowFeedback(ex.Message,false);}
+        catch(Exception yichang){ShowFeedback(yichang.Message,false);}
     }
 
     private async Task TestAsync()
@@ -134,11 +134,11 @@ internal sealed class AiSettingsPage : StackPanel
         try
         {
             using var kehuduan=new AiApiClient(Read());
-            bool tools=await kehuduan.TestToolSupportAsync(lifetime);
-            ShowFeedback(tools?"连接成功，模型已返回工具调用。":"连接成功，但模型未调用测试工具。请确认模型支持函数调用。",tools);
+            bool gongjuJi=await kehuduan.TestToolSupportAsync(lifetime);
+            ShowFeedback(gongjuJi?"连接成功，模型已返回工具调用。":"连接成功，但模型未调用测试工具。请确认模型支持函数调用。",gongjuJi);
         }
         catch(OperationCanceledException) when(lifetime.IsCancellationRequested){}
-        catch(Exception ex){ShowFeedback(ex.Message,false);}
+        catch(Exception yichang){ShowFeedback(yichang.Message,false);}
         finally{test.IsEnabled=true;save.IsEnabled=true;}
     }
 
@@ -148,7 +148,7 @@ internal sealed class AiSettingsPage : StackPanel
         return new StackPanel{Spacing=5,Children={new TextBlock{Text=title,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink},box,new TextBlock{Text=help,FontSize=11.5,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap}}};
     }
 
-    private static Button CreateButton(string title,bool primary=false)=>new()
+    private static Button cjan(string title,bool primary=false)=>new()
     {
         Content=title,Background=primary?Brush.Parse("#6545B5"):Ui.Panel,Foreground=primary?Brushes.White:Ui.Ink,
         BorderBrush=Ui.Edge,BorderThickness=new Thickness(primary?0:1),CornerRadius=new CornerRadius(8),Padding=new Thickness(14,7),

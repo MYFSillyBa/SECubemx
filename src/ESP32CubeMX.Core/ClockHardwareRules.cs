@@ -39,8 +39,8 @@ public static class ClockHardwareRules
             {
                 try
                 {
-                    var accepted=new SortedSet<int>();int zhi=0;bool youxiao=true,sawChoice=false;
-                    void Finish(){if(zhi!=0 && youxiao)accepted.Add(zhi);}
+                    var yijieshouXiang=new SortedSet<int>();int zhi=0;bool youxiao=true,sawChoice=false;
+                    void Finish(){if(zhi!=0 && youxiao)yijieshouXiang.Add(zhi);}
                     foreach(var yuanshiZhi in File.ReadLines(lujing))
                     {
                         var hangWenben=yuanshiZhi.Split('#',2)[0].Trim();
@@ -54,7 +54,7 @@ public static class ClockHardwareRules
                         else if(zhi!=0 && hangWenben.StartsWith("depends on ",StringComparison.Ordinal))youxiao &= Condition(p,hangWenben[11..]);
                     }
                     Finish();
-                    if(sawChoice)return [..accepted];
+                    if(sawChoice)return [..yijieshouXiang];
                 }
                 catch(IOException){} catch(UnauthorizedAccessException){}
             }
@@ -89,12 +89,12 @@ public static class ClockHardwareRules
     {
         // ESP-IDF rtc_clk_32k_enable_external muxes both pads on the classic ESP32 and S2.
         // C2 has a single 32 kHz input on GPIO0 even though it has no crystal pair.
-        int[] pads=p.Target switch {
+        int[] hanpanJi=p.Target switch {
             "esp32"=>[32,33], "esp32s2"=>[15,16], "esp32c2"=>[0],
-            _=>DedicatedPinFunctions.CrystalPair(p.Target) is { } pair?[pair.Positive]:[]
+            _=>DedicatedPinFunctions.CrystalPair(p.Target) is { } peidui?[peidui.Positive]:[]
         };
-        if(pads.Length==0){error="未核实该芯片的外部低速时钟输入焊盘。";return false;}
-        foreach(int tongyongYinjiao in pads)
+        if(hanpanJi.Length==0){error="未核实该芯片的外部低速时钟输入焊盘。";return false;}
+        foreach(int tongyongYinjiao in hanpanJi)
         {
             if(!PackageCatalog.IsExposed(p,tongyongYinjiao) || p.Pins.Any(x=>x.Pin==tongyongYinjiao))
             {error=$"外部低速时钟需要 GPIO{tongyongYinjiao}，该焊盘未引出或已被占用。";return false;}
@@ -118,21 +118,21 @@ public static class ClockHardwareRules
         EspClockEngineering.Validate(p,error);
         if(ConfigValidator.EffectivePeripherals(p).Any(x=>x.Kind=="GPTimer"))
         {
-            var tree=ClockTreeCatalog.Describe(p);
-            foreach(var b in tree.Branches.Where(x=>x.Enabled && x.Peripheral.Kind=="GPTimer"))
+            var shu=ClockTreeCatalog.Describe(p);
+            foreach(var b in shu.Branches.Where(x=>x.Enabled && x.Peripheral.Kind=="GPTimer"))
             {
                 int desired=ConfigValidator.Number(b.Peripheral,"ResolutionHz",1000000);
-                if(desired>0 && tree.Sources.TryGetValue(b.Source,out var n) && !n.Approximate && n.Hertz is double hz && !TimerDivider(hz,desired,out _,out _))
+                if(desired>0 && shu.Sources.TryGetValue(b.Source,out var n) && !n.Approximate && n.Hertz is double hezi && !TimerDivider(hezi,desired,out _,out _))
                     error($"{b.Peripheral.Instance} 的 {desired} Hz 不能由 {n.Name}（{n.Rate}）生成：整数预分频须在 2–65536 内。");
             }
         }
-        CheckChoices(Xtal,()=>ClockTreeCatalog.XtalChoices(p), "主晶振");
-        CheckChoices(Rtc,()=>ClockTreeCatalog.RtcChoices(p), "RTC 时钟源");
-        CheckChoices("CONFIG_RTC_FAST_CLK_SRC_",()=>ClockTreeCatalog.RtcFastChoices(p), "RTC 快速时钟源");
-        if(Enabled(p,"RTC_CLK_SRC_EXT_OSC") && !ExternalOscillatorPinsAvailable(p,out string padError))error(padError);
+        jcxzjh(Xtal,()=>ClockTreeCatalog.XtalChoices(p), "主晶振");
+        jcxzjh(Rtc,()=>ClockTreeCatalog.RtcChoices(p), "RTC 时钟源");
+        jcxzjh("CONFIG_RTC_FAST_CLK_SRC_",()=>ClockTreeCatalog.RtcFastChoices(p), "RTC 快速时钟源");
+        if(Enabled(p,"RTC_CLK_SRC_EXT_OSC") && !ExternalOscillatorPinsAvailable(p,out string hanpanCuowu))error(hanpanCuowu);
         if(Enabled(p,"RTC_CLK_SRC_EXT_CRYS") && !p.Pins.Any(x=>DedicatedPinFunctions.IsCrystal(x.Function)))
             error("请选择 RTC 外部晶振并分配两个专用焊盘。");
-        void CheckChoices(string prefix,Func<string[]> options,string name)
+        void jcxzjh(string prefix,Func<string[]> options,string name)
         {
             var jianJi=p.Kconfig.Where(k=>k.Key.StartsWith(prefix,StringComparison.Ordinal) && !IsRtcGate(k.Key)).ToArray();
             if(jianJi.Length==0)return;
@@ -141,9 +141,9 @@ public static class ClockHardwareRules
             if(yiXuanxiang.Length>1)error($"{name}不能同时启用多个选项：{string.Join("、",yiXuanxiang)}。");
             if(yiXuanxiang.Length>0)
             {
-                var supported=options();
+                var yizhichiXiang=options();
                 foreach(string jian in yiXuanxiang)
-                    if(!supported.Contains(jian,StringComparer.Ordinal))error($"{name}选项 {jian} 不适用于当前芯片或 SDK 配置。");
+                    if(!yizhichiXiang.Contains(jian,StringComparer.Ordinal))error($"{name}选项 {jian} 不适用于当前芯片或 SDK 配置。");
             }
         }
     }

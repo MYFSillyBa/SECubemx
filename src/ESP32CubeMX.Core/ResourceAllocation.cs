@@ -28,36 +28,36 @@ public static class ResourceAllocation
 
     public static IReadOnlyList<PeripheralResourceUsage> Describe(ProjectConfig project)
     {
-        var usage=new List<PeripheralResourceUsage>();
-        int gpioCount=project.Pins.Count(p=>p.Function=="GPIO_Interrupt");
-        if(gpioCount>0)usage.Add(new("GPIO","—",Priority(project.GpioInterruptPriority),$"{gpioCount} 个引脚，共享 GPIO ISR 服务"));
+        var shiyongLiang=new List<PeripheralResourceUsage>();
+        int gpioShuliang=project.Pins.Count(p=>p.Function=="GPIO_Interrupt");
+        if(gpioShuliang>0)shiyongLiang.Add(new("GPIO","—",Priority(project.GpioInterruptPriority),$"{gpioShuliang} 个引脚，共享 GPIO ISR 服务"));
         foreach(var peizhi in ConfigValidator.EffectivePeripherals(project))
         {
             int N(string parameter,int fallback=0)=>ConfigValidator.Number(peizhi,parameter,fallback);
-            string dma="—",detail="";
-            string irq=peizhi.Kind is "LEDC" or "DAC" or "ULP" or "LP_UART" or "LP_I2C"?"—":peizhi.Parameters.ContainsKey("InterruptPriority")||PeripheralCatalog.Definitions.GetValueOrDefault(peizhi.Kind)?.Parameters.Any(p=>p.Key=="InterruptPriority")==true?Priority(N("InterruptPriority")):"驱动管理";
+            string zhijieCunchuqiFangwen="—",xiangqing="";
+            string zhongduanQingqiu=peizhi.Kind is "LEDC" or "DAC" or "ULP" or "LP_UART" or "LP_I2C"?"—":peizhi.Parameters.ContainsKey("InterruptPriority")||PeripheralCatalog.Definitions.GetValueOrDefault(peizhi.Kind)?.Parameters.Any(p=>p.Key=="InterruptPriority")==true?Priority(N("InterruptPriority")):"驱动管理";
             switch(peizhi.Kind)
             {
                 case "UART" when N("DmaMode")>0:
-                    dma=N("DmaMode") switch {1=>"UHCI TX",2=>"UHCI RX",_=>"UHCI TX / RX"};
-                    detail=$"驱动分配 1 对通道 · TX {N("DmaMaxTransmit",4096)} B / RX {N("DmaReceiveMemory",8192)} B";
-                    irq="UHCI 驱动分配";break;
+                    zhijieCunchuqiFangwen=N("DmaMode") switch {1=>"UHCI TX",2=>"UHCI RX",_=>"UHCI TX / RX"};
+                    xiangqing=$"驱动分配 1 对通道 · TX {N("DmaMaxTransmit",4096)} B / RX {N("DmaReceiveMemory",8192)} B";
+                    zhongduanQingqiu="UHCI 驱动分配";break;
                 case "UART":
-                    detail=$"FIFO 缓冲 TX {N("TxBuffer")} B / RX {N("RxBuffer",1024)} B";break;
-                case "SPI" when N("Dma",1)==1:dma="TX / RX 自动";detail=$"最大传输 {N("TransferSize",4096)} B";break;
-                case "ADC" when N("Continuous")==1:dma="RX";detail=$"数据池 {N("PoolBytes",4096)} B / 帧 {N("FrameBytes",256)} B";break;
-                case "RMTTX" when N("Dma")==1:dma="TX";break;
-                case "RMTRX" when N("Dma")==1:dma="RX";break;
-                case "I2S":dma=N("Direction") switch {0=>"TX",1=>"RX",_=>"TX / RX"};detail=$"{N("DmaDescriptors",6)} 个描述符 × {N("DmaFrames",240)} 帧";break;
-                case "SDIO":dma="TX / RX";detail=$"{N("BufferCount",4)} × {N("BufferSize",256)} B 接收缓冲";break;
-                case "PARLIO":dma="TX";detail=$"最大传输 {N("TransferSize",4096)} B";break;
-                case "Camera" or "MIPI_CSI":dma="RX 驱动管理";break;
-                case "LCD" or "MIPI_DSI":dma="TX 驱动管理";break;
-                case "Ethernet" or "SDMMC" or "USB" or "USBDevice" or "PPA" or "JpegDecode" or "JpegEncode" or "H264":dma="专用驱动管理";break;
+                    xiangqing=$"FIFO 缓冲 TX {N("TxBuffer")} B / RX {N("RxBuffer",1024)} B";break;
+                case "SPI" when N("Dma",1)==1:zhijieCunchuqiFangwen="TX / RX 自动";xiangqing=$"最大传输 {N("TransferSize",4096)} B";break;
+                case "ADC" when N("Continuous")==1:zhijieCunchuqiFangwen="RX";xiangqing=$"数据池 {N("PoolBytes",4096)} B / 帧 {N("FrameBytes",256)} B";break;
+                case "RMTTX" when N("Dma")==1:zhijieCunchuqiFangwen="TX";break;
+                case "RMTRX" when N("Dma")==1:zhijieCunchuqiFangwen="RX";break;
+                case "I2S":zhijieCunchuqiFangwen=N("Direction") switch {0=>"TX",1=>"RX",_=>"TX / RX"};xiangqing=$"{N("DmaDescriptors",6)} 个描述符 × {N("DmaFrames",240)} 帧";break;
+                case "SDIO":zhijieCunchuqiFangwen="TX / RX";xiangqing=$"{N("BufferCount",4)} × {N("BufferSize",256)} B 接收缓冲";break;
+                case "PARLIO":zhijieCunchuqiFangwen="TX";xiangqing=$"最大传输 {N("TransferSize",4096)} B";break;
+                case "Camera" or "MIPI_CSI":zhijieCunchuqiFangwen="RX 驱动管理";break;
+                case "LCD" or "MIPI_DSI":zhijieCunchuqiFangwen="TX 驱动管理";break;
+                case "Ethernet" or "SDMMC" or "USB" or "USBDevice" or "PPA" or "JpegDecode" or "JpegEncode" or "H264":zhijieCunchuqiFangwen="专用驱动管理";break;
             }
-            usage.Add(new(peizhi.Instance,dma,irq,detail));
+            shiyongLiang.Add(new(peizhi.Instance,zhijieCunchuqiFangwen,zhongduanQingqiu,xiangqing));
         }
-        return usage;
+        return shiyongLiang;
     }
 
     private static string Priority(int value)=>value==0?"自动":$"Level {value}";

@@ -69,61 +69,61 @@ internal sealed class SchematicImportWindow : Window
     private Control gjbj()
     {
         var wangge = new Grid { RowDefinitions = new("Auto,Auto,Auto,*,Auto"), Margin = new Thickness(22), RowSpacing = 8 };
-        var heading = new StackPanel { Spacing = 4 };
-        heading.Children.Add(new TextBlock { Text = Title, FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = Ink });
+        var biaoti = new StackPanel { Spacing = 4 };
+        biaoti.Children.Add(new TextBlock { Text = Title, FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = Ink });
         string when = snapshot.CapturedAt == DateTimeOffset.MinValue ? "" : snapshot.CapturedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
         string mingcheng = string.IsNullOrWhiteSpace(snapshot.ProjectName) ? "未命名工程" : snapshot.ProjectName;
-        heading.Children.Add(new TextBlock { Text = $"来源：嘉立创EDA {snapshot.ClientVersion} · {mingcheng} · {when}", Foreground = Muted, FontSize = 12.5 });
-        wangge.Children.Add(heading);
+        biaoti.Children.Add(new TextBlock { Text = $"来源：嘉立创EDA {snapshot.ClientVersion} · {mingcheng} · {when}", Foreground = Muted, FontSize = 12.5 });
+        wangge.Children.Add(biaoti);
 
         if (!updateMode)
         {
             var kongjian = new Grid { ColumnDefinitions = new("Auto,*"), ColumnSpacing = 12 };
             kongjian.Children.Add(new TextBlock { Text = "ESP32 主控", Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
-            var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
-            controllerPicker=combo;
+            var zuhekuang = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+            controllerPicker=zuhekuang;
             foreach (var houxuanXiang in recognition.Controllers)
-                combo.Items.Add($"{houxuanXiang.Reference} · {houxuanXiang.DisplayName}");
-            int initial = 0;
+                zuhekuang.Items.Add($"{houxuanXiang.Reference} · {houxuanXiang.DisplayName}");
+            int chushiZhi = 0;
             if (recognition.SelectedController is not null)
             {
-                for (int i = 0; i < recognition.Controllers.Count; i++)
-                    if (recognition.Controllers[i].Reference == recognition.SelectedController.Reference && recognition.Controllers[i].PackageId == recognition.SelectedController.PackageId
-                        && recognition.Controllers[i].Target == recognition.SelectedController.Target) initial = i;
+                for (int xunhuanSuoyin = 0; xunhuanSuoyin < recognition.Controllers.Count; xunhuanSuoyin++)
+                    if (recognition.Controllers[xunhuanSuoyin].Reference == recognition.SelectedController.Reference && recognition.Controllers[xunhuanSuoyin].PackageId == recognition.SelectedController.PackageId
+                        && recognition.Controllers[xunhuanSuoyin].Target == recognition.SelectedController.Target) chushiZhi = xunhuanSuoyin;
             }
-            combo.SelectedIndex = initial;
-            var evidence = new TextBlock { Text = recognition.SelectedController?.Evidence ?? "请选择主控", Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
-            combo.SelectionChanged += (_, _) =>
+            zuhekuang.SelectedIndex = chushiZhi;
+            var zhengju = new TextBlock { Text = recognition.SelectedController?.Evidence ?? "请选择主控", Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+            zuhekuang.SelectionChanged += (_, _) =>
             {
-                if (combo.SelectedIndex < 0 || combo.SelectedIndex >= recognition.Controllers.Count) return;
-                recognition = SchematicRecognizer.Recognize(snapshot, recognition.Controllers[combo.SelectedIndex]);
-                evidence.Text = recognition.SelectedController?.Evidence ?? "";
+                if (zuhekuang.SelectedIndex < 0 || zuhekuang.SelectedIndex >= recognition.Controllers.Count) return;
+                recognition = SchematicRecognizer.Recognize(snapshot, recognition.Controllers[zuhekuang.SelectedIndex]);
+                zhengju.Text = recognition.SelectedController?.Evidence ?? "";
                 aiStatus.Text="";aiIssues.IsVisible=false;aiIssueList.Children.Clear();
                 ShowFirstImportOptions();
             };
-            var wrap = new StackPanel { Spacing = 0, Children = { combo, evidence } };
+            var wrap = new StackPanel { Spacing = 0, Children = { zuhekuang, zhengju } };
             Grid.SetColumn(wrap, 1); kongjian.Children.Add(wrap);
             Grid.SetRow(kongjian, 1); wangge.Children.Add(kongjian);
         }
         else
         {
             var yiXuanxiang = recognition.SelectedController;
-            var info = new TextBlock
+            var xinxi = new TextBlock
             {
                 Text = $"主控：{yiXuanxiang?.Reference} · {yiXuanxiang?.DisplayName}",
                 Foreground = Muted, FontSize = 12.5, TextWrapping = TextWrapping.Wrap
             };
-            Grid.SetRow(info, 1); wangge.Children.Add(info);
+            Grid.SetRow(xinxi, 1); wangge.Children.Add(xinxi);
         }
 
-        var aiRow=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=10};
-        aiRow.Children.Add(aiStatus);Grid.SetColumn(aiButton,1);aiRow.Children.Add(aiButton);
+        var aiHang=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=10};
+        aiHang.Children.Add(aiStatus);Grid.SetColumn(aiButton,1);aiHang.Children.Add(aiButton);
         aiIssues.Content=new ScrollViewer{Content=aiIssueList,MaxHeight=150,VerticalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto};
-        var summaryStack = new StackPanel { Spacing = 8, Children = { summary,aiRow,aiIssues,warningBorder } };
-        Grid.SetRow(summaryStack, 2); wangge.Children.Add(summaryStack);
-        var scroll = new ScrollViewer { Content = items, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 4) };
-        Grid.SetRow(scroll, 3);
-        wangge.Children.Add(scroll);
+        var zhaiyaoZhan = new StackPanel { Spacing = 8, Children = { summary,aiHang,aiIssues,warningBorder } };
+        Grid.SetRow(zhaiyaoZhan, 2); wangge.Children.Add(zhaiyaoZhan);
+        var gundongRongqi = new ScrollViewer { Content = items, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 4) };
+        Grid.SetRow(gundongRongqi, 3);
+        wangge.Children.Add(gundongRongqi);
 
         var dibu = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 14 };
         dibu.Children.Add(feedback);
@@ -138,13 +138,13 @@ internal sealed class SchematicImportWindow : Window
 
     private void ShowFirstImportOptions()
     {
-        if (updateMode) { ShowUpdateOptions(); return; }
+        if (updateMode) { xsgxxxjh(); return; }
         items.Children.Clear(); options.Clear();
         if (recognition.SelectedController is null)
         {
             summary.Text = "未识别到主控。请关闭窗口并检查原理图主控的型号/封装。";
             apply.IsEnabled = false;
-            SetWarnings(); return;
+            szjgjh(); return;
         }
         var waisheJi = recognition.Proposals.Where(p => p.IsPeripheral).ToArray();
         var yinjiaoJi = recognition.Proposals.Where(p => p.IsPin).ToArray();
@@ -153,27 +153,27 @@ internal sealed class SchematicImportWindow : Window
         if (yinjiaoJi.Length > 0) AddSection("引脚", yinjiaoJi.Select(p => (p.Title, p.Detail, p.Evidence, p.Confidence, OptionAction: (string?)null, Proposal: (SchematicProposal?)p, Change: (SchematicChange?)null, Default: defaults.Contains(p.Id))));
         if (recognition.Proposals.Count == 0) items.Children.Add(new TextBlock { Text = "没有可自动应用的配置项。仍可点“应用导入”创建主控和封装工程，随后在软件里手动配置。", Foreground = Muted, TextWrapping = TextWrapping.Wrap });
         gxxzzy();
-        apply.IsEnabled=true;RefreshAiButton();
-        SetWarnings();
+        apply.IsEnabled=true;sxaian();
+        szjgjh();
     }
 
-    private void ShowUpdateOptions()
+    private void xsgxxxjh()
     {
         items.Children.Clear(); options.Clear();
-        var plan = updatePlan!;
-        var fenzuJi = plan.Changes.GroupBy(c => c.Category switch{"package"=>"具体型号与存储","peripheral"=>"外设",_=>"引脚"}).OrderBy(g => g.Key == "具体型号与存储"?0:g.Key=="外设"?1:2);
+        var fangan = updatePlan!;
+        var fenzuJi = fangan.Changes.GroupBy(c => c.Category switch{"package"=>"具体型号与存储","peripheral"=>"外设",_=>"引脚"}).OrderBy(g => g.Key == "具体型号与存储"?0:g.Key=="外设"?1:2);
         foreach (var fenzu in fenzuJi)
             AddSection(fenzu.Key, fenzu.Select(c => (c.Title, c.Reason.Length == 0 ? c.Detail : c.Reason + "\n" + c.Detail, c.Evidence, c.Confidence,
                 OptionAction: (string?)(c.IsConflict ? "冲突" : c.IsRemoval ? "将移除" : c.Action == "Add" ? "新增" : "更新"),
                 Proposal: (SchematicProposal?)null, Change: (SchematicChange?)c, Default: c.DefaultSelected)));
-        int defaults = plan.Changes.Count(c => c.DefaultSelected);
-        summary.Text = $"发现 {plan.Changes.Count} 项差异（其中冲突 {plan.Changes.Count(c => c.IsConflict)} 项）；默认勾选 {defaults} 项。取消不会修改工程。";
-        apply.IsEnabled = plan.Changes.Count > 0;
-        RefreshAiButton();
-        SetWarnings();
+        int defaults = fangan.Changes.Count(c => c.DefaultSelected);
+        summary.Text = $"发现 {fangan.Changes.Count} 项差异（其中冲突 {fangan.Changes.Count(c => c.IsConflict)} 项）；默认勾选 {defaults} 项。取消不会修改工程。";
+        apply.IsEnabled = fangan.Changes.Count > 0;
+        sxaian();
+        szjgjh();
     }
 
-    private void SetWarnings()
+    private void szjgjh()
     {
         warnings.Text = string.Join("\n", recognition.Warnings.Select(w => "提示 · " + w));
         warningBorder.IsVisible = recognition.Warnings.Count > 0;
@@ -221,18 +221,18 @@ internal sealed class SchematicImportWindow : Window
     {
         if(updateMode)return;
         var yinjiaoJi=recognition.Proposals.Where(p=>p.IsPin).ToArray();
-        int confirmed=yinjiaoJi.Count(p=>p.Confidence==SchematicConfidence.Confirmed),probable=yinjiaoJi.Count(p=>p.Confidence==SchematicConfidence.Probable),unknown=yinjiaoJi.Count(p=>!p.IsApplicable);
+        int yiquerenXiang=yinjiaoJi.Count(p=>p.Confidence==SchematicConfidence.Confirmed),probable=yinjiaoJi.Count(p=>p.Confidence==SchematicConfidence.Probable),unknown=yinjiaoJi.Count(p=>!p.IsApplicable);
         int yiXuanxiang=options.Count(o=>o.Proposal?.IsPin==true&&o.Box.IsChecked==true),waisheJi=options.Count(o=>o.Proposal?.IsPeripheral==true&&o.Box.IsChecked==true);
-        summary.Text=$"已映射 {yinjiaoJi.Length} GPIO · 确定 {confirmed} · 推测 {probable} · 未识别 {unknown}\n当前勾选 {yiXuanxiang} GPIO / {yinjiaoJi.Length} · 外设 {waisheJi} 项";
+        summary.Text=$"已映射 {yinjiaoJi.Length} GPIO · 确定 {yiquerenXiang} · 推测 {probable} · 未识别 {unknown}\n当前勾选 {yiXuanxiang} GPIO / {yinjiaoJi.Length} · 外设 {waisheJi} 项";
     }
 
-    private void RefreshAiButton()
+    private void sxaian()
     {
         int shuliang=recognition.Proposals.Count(p=>p.Confidence!=SchematicConfidence.Confirmed);
-        bool configured=AiSettingsStore.Load().IsConfigured;
-        aiButton.IsEnabled=!aiBusy&&configured&&shuliang>0;
+        bool yipeizhiXiang=AiSettingsStore.Load().IsConfigured;
+        aiButton.IsEnabled=!aiBusy&&yipeizhiXiang&&shuliang>0;
         if(string.IsNullOrWhiteSpace(aiStatus.Text))
-            aiStatus.Text=configured?$"{shuliang} 项待确认，可使用已配置的 AI 分析相关原理图网络。":"配置 AI 服务后可辅助识别复杂电路。";
+            aiStatus.Text=yipeizhiXiang?$"{shuliang} 项待确认，可使用已配置的 AI 分析相关原理图网络。":"配置 AI 服务后可辅助识别复杂电路。";
     }
 
     private async Task AnalyzeWithAiAsync()
@@ -250,8 +250,8 @@ internal sealed class SchematicImportWindow : Window
             if(lifetime.IsCancellationRequested)return;
             recognition=jieguo.Recognition;
             if(updateMode&&currentProject is not null)updatePlan=SchematicSyncPlanner.PlanUpdate(currentProject,recognition);
-            aiStatus.Text=$"AI 新增或修正 {jieguo.Accepted} 项 · 已有相同结果 {jieguo.Unchanged} 项 · 拒绝 {jieguo.Rejected} 项"+(jieguo.Usage.CacheRate is double rate?$" · 缓存命中率 {rate:F1}%":"");
-            foreach(var issue in jieguo.Rejections.Distinct())aiIssueList.Children.Add(new TextBlock{Text=$"{issue.Item} · {issue.Reason}",Foreground=Muted,FontSize=12,TextWrapping=TextWrapping.Wrap});
+            aiStatus.Text=$"AI 新增或修正 {jieguo.Accepted} 项 · 已有相同结果 {jieguo.Unchanged} 项 · 拒绝 {jieguo.Rejected} 项"+(jieguo.Usage.CacheRate is double sulv?$" · 缓存命中率 {sulv:F1}%":"");
+            foreach(var wenti in jieguo.Rejections.Distinct())aiIssueList.Children.Add(new TextBlock{Text=$"{wenti.Item} · {wenti.Reason}",Foreground=Muted,FontSize=12,TextWrapping=TextWrapping.Wrap});
             aiIssues.Header=$"查看 AI 未采用原因（{jieguo.Rejections.Count}）";aiIssues.IsVisible=jieguo.Rejections.Count>0;
             ShowFirstImportOptions();
         }
@@ -260,7 +260,7 @@ internal sealed class SchematicImportWindow : Window
         finally
         {
             aiBusy=false;
-            if(!lifetime.IsCancellationRequested){if(controllerPicker is not null)controllerPicker.IsEnabled=true;apply.IsEnabled=!updateMode||updatePlan?.Changes.Count>0;RefreshAiButton();}
+            if(!lifetime.IsCancellationRequested){if(controllerPicker is not null)controllerPicker.IsEnabled=true;apply.IsEnabled=!updateMode||updatePlan?.Changes.Count>0;sxaian();}
         }
     }
 
@@ -273,10 +273,10 @@ internal sealed class SchematicImportWindow : Window
         return SdkRunner.DiscoverAll().FirstOrDefault(s=>IdfVersionSupport.SupportsTarget(s.Version,mubiao))?.Path??"";
     }
 
-    private bool CheckSelected(ProjectConfig next,ProjectConfig baseline)
+    private bool jcxz(ProjectConfig next,ProjectConfig baseline)
     {
-        var old=ConfigValidator.Validate(baseline).Where(d=>d.Severity=="错误").Select(d=>d.Message).ToHashSet();
-        var cuowuJi=ConfigValidator.Validate(next).Where(d=>d.Severity=="错误"&&!old.Contains(d.Message)).ToArray();
+        var jiuXiang=ConfigValidator.Validate(baseline).Where(d=>d.Severity=="错误").Select(d=>d.Message).ToHashSet();
+        var cuowuJi=ConfigValidator.Validate(next).Where(d=>d.Severity=="错误"&&!jiuXiang.Contains(d.Message)).ToArray();
         if(cuowuJi.Length==0)return true;
         feedback.Text="配置未通过校验，请调整勾选项。 "+string.Join("；",cuowuJi.Select(d=>d.Message));
         return false;
@@ -296,7 +296,7 @@ internal sealed class SchematicImportWindow : Window
             SelectedProposals = options.Where(item => item.Box.IsChecked == true && item.Proposal is not null).Select(item => item.Proposal!).ToArray();
             var empty=SchematicSyncPlanner.CreateProject(recognition,[],SelectedSdk());
             var houxuanXiang=SchematicSyncPlanner.CreateProject(recognition,SelectedProposals,SelectedSdk());
-            if(!CheckSelected(houxuanXiang,empty))return;
+            if(!jcxz(houxuanXiang,empty))return;
             FinalRecognition = recognition;
             Close(true);
             return;
@@ -308,7 +308,7 @@ internal sealed class SchematicImportWindow : Window
             return;
         }
         SelectedChangeIds = ids;
-        if(currentProject is not null&&!CheckSelected(SchematicSyncPlanner.ApplyUpdate(currentProject,updatePlan!,ids),currentProject))return;
+        if(currentProject is not null&&!jcxz(SchematicSyncPlanner.ApplyUpdate(currentProject,updatePlan!,ids),currentProject))return;
         FinalRecognition = recognition;
         Close(true);
     }

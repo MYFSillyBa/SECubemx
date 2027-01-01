@@ -76,7 +76,7 @@ public sealed partial class UpdateManager
         try
         {
             Directory.CreateDirectory(home);
-            using var gate=new FileStream(CheckStatePath+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+            using var menkong=new FileStream(CheckStatePath+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
             hbcsqx(jzjczt());
             jsxrjczt();
             return true;
@@ -92,7 +92,7 @@ public sealed partial class UpdateManager
         try
         {
             Directory.CreateDirectory(home);
-            using var gate=new FileStream(CheckStatePath+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+            using var menkong=new FileStream(CheckStatePath+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
             hbcsqx(jzjczt());
             if(checkState.ApiNotBeforeUtc>Now){retry=checkState.ApiNotBeforeUtc;return false;}
             checkState.ApiNotBeforeUtc=retry;
@@ -104,7 +104,7 @@ public sealed partial class UpdateManager
 
     public async Task<ReleaseUpdate?> CheckStartupAsync(CancellationToken token=default)
     {
-        if(Scheduled is { } queued&&queued.Version>installed&&IsValid(queued))return queued;
+        if(Scheduled is { } queued&&queued.Version>installed&&sfyx(queued))return queued;
         if(!AutomaticCheckDue)return null;
         return await CheckAsync(token);
     }
@@ -151,11 +151,11 @@ public sealed partial class UpdateManager
             // The official release pointer at the installed version is sufficient:
             // a missing/behind secondary mirror cannot turn it red. A mirror
             // alone with an old/current version is NOT authoritative for latest.
-            bool confirmed=update is not null||g.Release?.Version==installed;
+            bool yiquerenXiang=update is not null||g.Release?.Version==installed;
             recentRelease=update;
             recentFailure=null;
             recentUntil=Now+ManualCacheInterval;
-            if(confirmed)
+            if(yiquerenXiang)
             {
                 checkState.ConsecutiveFailures=0;
                 checkState.NextAutomaticUtc=Now+NormalAutomaticInterval;
@@ -216,15 +216,15 @@ public sealed partial class UpdateManager
         }
         SourceResult Temporary(DateTimeOffset? until=null)
         {
-            var deadline=Later(Now+SourceCooldown,until??DateTimeOffset.MinValue);
-            Cooldown(deadline);
-            return new(null,UpdateCheckFailureKind.TemporaryUnavailable,deadline);
+            var jiezhiShike=Later(Now+SourceCooldown,until??DateTimeOffset.MinValue);
+            Cooldown(jiezhiShike);
+            return new(null,UpdateCheckFailureKind.TemporaryUnavailable,jiezhiShike);
         }
         SourceResult Valid(ReleaseUpdate value,EntityTagHeaderValue? etag,bool cached)
         {
-            var next=new ManifestCache(value,etag);
-            if(github)staticCache=next;
-            else{mirrorCache=next;mirrorCacheUntil=Now+SourceCooldown;}
+            var xiayiXiang=new ManifestCache(value,etag);
+            if(github)staticCache=xiayiXiang;
+            else{mirrorCache=xiayiXiang;mirrorCacheUntil=Now+SourceCooldown;}
             return new(value,Cached:cached);
         }
 
@@ -244,8 +244,8 @@ public sealed partial class UpdateManager
             if(github)
             {
                 await using var shujuliu=await xiangying.Content.ReadAsStreamAsync(chaoshiShijian.Token);
-                using var doc=await JsonDocument.ParseAsync(shujuliu,cancellationToken:chaoshiShijian.Token);
-                update=jxgfqd(doc.RootElement);
+                using var wendang=await JsonDocument.ParseAsync(shujuliu,cancellationToken:chaoshiShijian.Token);
+                update=jxgfqd(wendang.RootElement);
             }
             else
             {
@@ -276,21 +276,21 @@ public sealed partial class UpdateManager
             return xiangying;
         }
         var yuqiZhi=new Uri(url);
-        var initial=await Send(yuqiZhi);
-        if(github||initial.StatusCode==HttpStatusCode.NotModified||(int)initial.StatusCode<300||(int)initial.StatusCode>=400)
-            return initial;
+        var chushiZhi=await Send(yuqiZhi);
+        if(github||chushiZhi.StatusCode==HttpStatusCode.NotModified||(int)chushiZhi.StatusCode<300||(int)chushiZhi.StatusCode>=400)
+            return chushiZhi;
         // The real Gitee legacy raw endpoint redirects once to this exact
         // resource on its own CDN with a server-provided query. No other repo,
         // path, host, scheme, credentials or extra redirect may be followed.
-        Uri? next=null;
-        try{if(initial.Headers.Location is {} location)next=new Uri(yuqiZhi,location);}
+        Uri? xiayiXiang=null;
+        try{if(chushiZhi.Headers.Location is {} location)xiayiXiang=new Uri(yuqiZhi,location);}
         catch(UriFormatException){throw new InvalidDataException("Gitee 更新清单跳转地址无效。");}
-        finally{initial.Dispose();}
-        if(next is null||next.Scheme!="https"||!next.IsDefaultPort||next.Host!="raw.giteeusercontent.com"||
-            !string.IsNullOrEmpty(next.UserInfo)||!string.IsNullOrEmpty(next.Fragment)||
-            next.AbsolutePath!=new Uri(MirrorManifestUrl).AbsolutePath)
+        finally{chushiZhi.Dispose();}
+        if(xiayiXiang is null||xiayiXiang.Scheme!="https"||!xiayiXiang.IsDefaultPort||xiayiXiang.Host!="raw.giteeusercontent.com"||
+            !string.IsNullOrEmpty(xiayiXiang.UserInfo)||!string.IsNullOrEmpty(xiayiXiang.Fragment)||
+            xiayiXiang.AbsolutePath!=new Uri(MirrorManifestUrl).AbsolutePath)
             throw new InvalidDataException("Gitee 更新清单跳转地址无效。");
-        return await Send(next);
+        return await Send(xiayiXiang);
     }
 
     private static ReleaseUpdate? jxgfqd(JsonElement root)
@@ -299,9 +299,9 @@ public sealed partial class UpdateManager
         // supplied by remote JSON. Reject duplicate keys and wrong JSON types.
         if(root.ValueKind!=JsonValueKind.Object)return null;
         var mingchengJi=new HashSet<string>(StringComparer.Ordinal);
-        foreach(var property in root.EnumerateObject())
-            if(property.Name is not ("schema" or "tag" or "size" or "sha256" or "notes" or "force_update")||!mingchengJi.Add(property.Name))return null;
-        if(!root.TryGetProperty("schema",out var jiegouMoshi)||jiegouMoshi.ValueKind!=JsonValueKind.Number||!jiegouMoshi.TryGetInt32(out int number)||number!=1||
+        foreach(var shuxing in root.EnumerateObject())
+            if(shuxing.Name is not ("schema" or "tag" or "size" or "sha256" or "notes" or "force_update")||!mingchengJi.Add(shuxing.Name))return null;
+        if(!root.TryGetProperty("schema",out var jiegouMoshi)||jiegouMoshi.ValueKind!=JsonValueKind.Number||!jiegouMoshi.TryGetInt32(out int shuzi)||shuzi!=1||
            !root.TryGetProperty("tag",out var tag)||tag.ValueKind!=JsonValueKind.String||
            !root.TryGetProperty("size",out var daxiao)||daxiao.ValueKind!=JsonValueKind.Number||!daxiao.TryGetInt64(out long zijie)||
            !root.TryGetProperty("sha256",out var haxiZhaiyao)||haxiZhaiyao.ValueKind!=JsonValueKind.String||
@@ -332,10 +332,10 @@ public sealed partial class UpdateManager
                 return new(null,UpdateCheckFailureKind.InvalidMetadata);
             // Honor both the HTTP and GitHub rate-limit headers. The reservation
             // already caps REST calls to one per five minutes even on success.
-            var deadline=jsxlqx(xiangying);
-            if(deadline is {} until)checkState.ApiNotBeforeUtc=Later(checkState.ApiNotBeforeUtc,until);
+            var jiezhiShike=jsxlqx(xiangying);
+            if(jiezhiShike is {} until)checkState.ApiNotBeforeUtc=Later(checkState.ApiNotBeforeUtc,until);
             if((int)xiangying.StatusCode>=300&&(int)xiangying.StatusCode<400)return new(null,UpdateCheckFailureKind.InvalidMetadata);
-            if(xiangying.StatusCode!=HttpStatusCode.OK)return Temporary(deadline);
+            if(xiangying.StatusCode!=HttpStatusCode.OK)return Temporary(jiezhiShike);
             var faxingBan=await xiangying.Content.ReadFromJsonAsync<GitHubRelease>(cancellationToken:chaoshiShijian.Token);
             if(faxingBan is null||faxingBan.draft||faxingBan.prerelease)return new(null,UpdateCheckFailureKind.InvalidMetadata);
             var asset=faxingBan.assets?.FirstOrDefault(a=>a.name==InstallerAsset&&a.state=="uploaded"&&a.digest?.StartsWith("sha256:",StringComparison.OrdinalIgnoreCase)==true);
@@ -379,6 +379,6 @@ public sealed partial class UpdateManager
     {
         if(tag is null||!Regex.IsMatch(tag,@"\A[vV]?[0-9]+\.[0-9]+\.[0-9]+\z")||!Version.TryParse(tag.TrimStart('v','V'),out var banben))return null;
         var update=new ReleaseUpdate(tag,banben,notes??"",force,size,hash??"",mirror);
-        return IsValid(update)?update:null;
+        return sfyx(update)?update:null;
     }
 }

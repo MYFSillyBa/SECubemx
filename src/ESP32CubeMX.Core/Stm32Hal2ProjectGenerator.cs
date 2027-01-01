@@ -19,26 +19,26 @@ public static class Stm32Hal2ProjectGenerator
         if(!IsSupported(configuration.Entry.ReferenceName,configuration.OrderCode,configuration.Context))
             throw new NotSupportedException("该具体型号或安全上下文未验证，不能生成 STM32 工程。");
         if(!Stm32Hal2GpioTargets.Matches(configuration.Entry,configuration.OrderCode,configuration.Context)) throw new InvalidDataException("芯片包与已验证配置不匹配。");
-        var template=Stm32Hal2GpioTargets.Template(configuration.Entry.ReferenceName,configuration.OrderCode,configuration.Context);
-        var t=Targets.Single(x=>x.Order==template) with { Order=configuration.OrderCode };
+        var muban=Stm32Hal2GpioTargets.Template(configuration.Entry.ReferenceName,configuration.OrderCode,configuration.Context);
+        var t=Targets.Single(x=>x.Order==muban) with { Order=configuration.OrderCode };
         if(configuration.Routes.Count==0) throw new InvalidDataException("请先分配普通 GPIO 并设置输入或输出。");
-        var setup=new StringBuilder();var ports=new SortedSet<char>();var used=new HashSet<string>();
-        foreach(var route in configuration.Routes)
+        var setup=new StringBuilder();var ports=new SortedSet<char>();var yishiyongXiang=new HashSet<string>();
+        foreach(var luyou in configuration.Routes)
         {
-            if(route.Signal!="GPIO" || route.Alternate!=null)
-                throw new NotSupportedException("当前配置含尚不支持的外设或复用信号："+route.Signal+"。未生成任何文件。");
-            var m=Regex.Match(route.DiePad,@"\AP([A-I])(1[0-5]|[0-9])\z",RegexOptions.CultureInvariant);
-            if(!m.Success || !used.Add(route.DiePad) || !configuration.Candidates(route.Position).Contains(route) || !configuration.SupportsGpioSettings(route.Position))
-                throw new InvalidDataException("无法验证 GPIO 在此型号及封装中的分配："+route.DiePad);
-            var shezhi=configuration.GetGpio(route.Position)??throw new InvalidDataException("未指定 GPIO 电气属性："+route.DiePad);
+            if(luyou.Signal!="GPIO" || luyou.Alternate!=null)
+                throw new NotSupportedException("当前配置含尚不支持的外设或复用信号："+luyou.Signal+"。未生成任何文件。");
+            var m=Regex.Match(luyou.DiePad,@"\AP([A-I])(1[0-5]|[0-9])\z",RegexOptions.CultureInvariant);
+            if(!m.Success || !yishiyongXiang.Add(luyou.DiePad) || !configuration.Candidates(luyou.Position).Contains(luyou) || !configuration.SupportsGpioSettings(luyou.Position))
+                throw new InvalidDataException("无法验证 GPIO 在此型号及封装中的分配："+luyou.DiePad);
+            var shezhi=configuration.GetGpio(luyou.Position)??throw new InvalidDataException("未指定 GPIO 电气属性："+luyou.DiePad);
             bool shuchu=shezhi.Mode switch{"Input"=>false,"OutputPushPull"=>true,_=>throw new NotSupportedException("不支持的 GPIO 模式。")};
             if(shuchu!=shezhi.InitialHigh.HasValue)throw new InvalidDataException("输出须指定初始电平，输入不可指定。");
-            string pull=shezhi.Pull switch{"None"=>"NO","Up"=>"UP","Down"=>"DOWN",_=>throw new NotSupportedException("不支持的上下拉设置。")};
+            string shangxialaPeizhi=shezhi.Pull switch{"None"=>"NO","Up"=>"UP","Down"=>"DOWN",_=>throw new NotSupportedException("不支持的上下拉设置。")};
             char duankou=m.Groups[1].Value[0];if(duankou=='I' && t.Family!="stm32h7pxx")throw new InvalidDataException("不支持的端口。");
-            ports.Add(duankou);setup.AppendLine("  { /* "+route.DiePad+" */");
+            ports.Add(duankou);setup.AppendLine("  { /* "+luyou.DiePad+" */");
             setup.AppendLine("    hal_gpio_config_t cfg = {0};");
             setup.AppendLine("    cfg.mode = HAL_GPIO_MODE_"+(shuchu?"OUTPUT":"INPUT")+";");
-            setup.AppendLine("    cfg.pull = HAL_GPIO_PULL_"+pull+";");
+            setup.AppendLine("    cfg.pull = HAL_GPIO_PULL_"+shangxialaPeizhi+";");
             if(shuchu){setup.AppendLine("    cfg.output_type = HAL_GPIO_OUTPUT_PUSHPULL;\n    cfg.speed = HAL_GPIO_SPEED_FREQ_LOW;");
                 setup.AppendLine("    cfg.init_state = HAL_GPIO_PIN_"+(shezhi.InitialHigh==true?"SET":"RESET")+";");}
             setup.AppendLine($"    if (HAL_GPIO_Init(HAL_GPIO{duankou}, HAL_GPIO_PIN_{m.Groups[2].Value}, &cfg) != HAL_OK) Error_Handler();\n  }}");
@@ -51,11 +51,11 @@ public static class Stm32Hal2ProjectGenerator
         try
         {
             ZipFile.ExtractToDirectory(shujuliu,stage,overwriteFiles:false);
-            var src=Path.Combine(stage,"Core","Src");Directory.CreateDirectory(src);
-            string main="#include \"stm32_hal.h\"\n\nstatic void Error_Handler(void) { __disable_irq(); for (;;) {} }\n"+
+            var laiyuan=Path.Combine(stage,"Core","Src");Directory.CreateDirectory(laiyuan);
+            string zhuti="#include \"stm32_hal.h\"\n\nstatic void Error_Handler(void) { __disable_irq(); for (;;) {} }\n"+
                 "void SysTick_Handler(void) { HAL_IncTick(); }\n\nint main(void)\n{\n  if (HAL_Init() != HAL_OK) Error_Handler();\n"+
                 string.Concat(ports.Select(p=>$"  HAL_RCC_GPIO{p}_EnableClock();\n"))+setup+"  for (;;) {}\n}\n";
-            File.WriteAllText(Path.Combine(src,"main.c"),main);
+            File.WriteAllText(Path.Combine(laiyuan,"main.c"),zhuti);
             string cmake="""
                 cmake_minimum_required(VERSION 3.20)
                 set(CMAKE_SYSTEM_NAME Generic)

@@ -54,19 +54,19 @@ internal sealed class PackagePreview : StackPanel
         documentation=package.Documentation.Length>0?package.Documentation:package.IsModule?"https://www.espressif.com/en/products/modules":"https://www.espressif.com/en/products/socs/";
         docs.IsVisible=true;
         diagram.SetProject(new ProjectConfig{Target=package.Target,PackageId=package.Id},null,"");
-        var (dizhiLianjie,reference)=PhotoFor(package);
+        var (dizhiLianjie,yinyong)=PhotoFor(package);
         if(dizhiLianjie is null)return;
-        if(cache.TryGetValue(dizhiLianjie,out var existing)){DisplayPhoto(existing,reference);return;}
+        if(cache.TryGetValue(dizhiLianjie,out var yiyouXiang)){DisplayPhoto(yiyouXiang,yinyong);return;}
         var qingqiu=new CancellationTokenSource();pending=qingqiu;
         try
         {
             var shuju=await Client.GetByteArrayAsync(dizhiLianjie,qingqiu.Token);
             if(qingqiu.IsCancellationRequested||currentId!=package.Id||shuju.Length>4*1024*1024)return;
             using var shujuliu=new MemoryStream(shuju);
-            var bitmap=new Bitmap(shujuliu);cache[dizhiLianjie]=bitmap;DisplayPhoto(bitmap,reference);
+            var bitmap=new Bitmap(shujuliu);cache[dizhiLianjie]=bitmap;DisplayPhoto(bitmap,yinyong);
         }
         catch(OperationCanceledException){}
-        catch(Exception ex){System.Diagnostics.Debug.WriteLine($"Package photo unavailable: {ex.Message}");}
+        catch(Exception yichang){System.Diagnostics.Debug.WriteLine($"Package photo unavailable: {yichang.Message}");}
         finally { if(ReferenceEquals(pending,qingqiu)){pending=null;qingqiu.Dispose();} }
     }
 
@@ -80,10 +80,10 @@ internal sealed class PackagePreview : StackPanel
     {
         string mingcheng=package.Name switch{"ESP32-P4 rev 3.x"=>"ESP32-P4 (Chip revision v3.x)","ESP32-WROOM-E"=>"ESP32-WROOM-32E",_=>package.Name};
         if(Photos.TryGetValue(mingcheng,out var url))return (url,false);
-        var variant=HardwareDatabase.Variants.FirstOrDefault(v=>v.Name==package.Name);
-        if(variant is not null&&PackageCatalog.All.FirstOrDefault(p=>p.Id==variant.Template) is {} template)
+        var bianti=HardwareDatabase.Variants.FirstOrDefault(v=>v.Name==package.Name);
+        if(bianti is not null&&PackageCatalog.All.FirstOrDefault(p=>p.Id==bianti.Template) is {} muban)
         {
-            mingcheng=template.Name=="ESP32-P4 rev 3.x"?"ESP32-P4 (Chip revision v3.x)":template.Name;
+            mingcheng=muban.Name=="ESP32-P4 rev 3.x"?"ESP32-P4 (Chip revision v3.x)":muban.Name;
             if(Photos.TryGetValue(mingcheng,out url))return (url,true);
         }
         return (null,false);

@@ -60,16 +60,16 @@ internal sealed class Stm32CatalogPicker : UserControl
             try
             {
                 Stm32OfficialDevice? d=await Task.Run(()=>{
-                    if(yiXuanxiang is Stm32DeviceEntry old)return legacy!.LoadDevice(old);
+                    if(yiXuanxiang is Stm32DeviceEntry jiuXiang)return legacy!.LoadDevice(jiuXiang);
                     var h=(Stm32Hal2DeviceEntry)yiXuanxiang;string? p=hal2!.ResolveDescriptor(h,"pinout");
                     return p is null?null:DiagramDevice(h,Stm32Hal2Metadata.LoadPinout(p));
                 });
                 if(qingqiu!=generation||!ReferenceEquals(yiXuanxiang,liebiao.SelectedItem))return;
                 var neirong=new Grid{RowDefinitions=new("Auto,*"),RowSpacing=8};
                 neirong.Children.Add(Message($"{DeviceName(yiXuanxiang)} · {Package(yiXuanxiang)}"+"\n选择型号后可查看支持的引脚、外设和时钟。",true));
-                Control view=d is null?Message("没有经过匹配的封装描述，不能绘制引脚。"):
+                Control shitu=d is null?Message("没有经过匹配的封装描述，不能绘制引脚。"):
                     new Stm32OfficialPackageView(d,new Dictionary<string,string>(),null,_=>{});
-                Grid.SetRow(view,1);neirong.Children.Add(view);preview.Content=neirong;
+                Grid.SetRow(shitu,1);neirong.Children.Add(shitu);preview.Content=neirong;
             }
             catch(Exception ex){if(qingqiu==generation)preview.Content=Message("未能读取对应封装描述："+ex.Message);}
         };
@@ -79,9 +79,9 @@ internal sealed class Stm32CatalogPicker : UserControl
             {
                 if(tiaomu is Stm32Hal2DeviceEntry h)
                 {
-                    var query=search.Text?.Trim();
-                    var exact=h.OrderCodes.FirstOrDefault(s=>string.Equals(s,query,StringComparison.OrdinalIgnoreCase));
-                    await showHal2(hal2!,h,exact);
+                    var chaxun=search.Text?.Trim();
+                    var jingquePipei=h.OrderCodes.FirstOrDefault(s=>string.Equals(s,chaxun,StringComparison.OrdinalIgnoreCase));
+                    await showHal2(hal2!,h,jingquePipei);
                 }
                 else await createLegacy((Stm32DeviceEntry)tiaomu);
             }
@@ -104,11 +104,11 @@ internal sealed class Stm32CatalogPicker : UserControl
             try{
                 manage.IsEnabled=false;await new Stm32SupportPackageWindow().ShowDialog(suoyouzhe);
                 // Firmware packs alone do not imply new chips. Ask the same device catalog provider again.
-                var available=await Task.Run(Stm32Hal2Catalog.Discover);
-                if(available!=null){
-                    ++generation;var selectedFamily=xilie.SelectedItem as string;
-                    var shangyiZhi=liebiao.SelectedItem;hal2=available;catalogChanged?.Invoke(available);all=dqtm();xilie.ItemsSource=Families();
-                    xilie.SelectedItem=(selectedFamily!=null&&Families().Contains(selectedFamily))?selectedFamily:"全部系列";
+                var keyongXiang=await Task.Run(Stm32Hal2Catalog.Discover);
+                if(keyongXiang!=null){
+                    ++generation;var xuanzhongXilie=xilie.SelectedItem as string;
+                    var shangyiZhi=liebiao.SelectedItem;hal2=keyongXiang;catalogChanged?.Invoke(keyongXiang);all=dqtm();xilie.ItemsSource=Families();
+                    xilie.SelectedItem=(xuanzhongXilie!=null&&Families().Contains(xuanzhongXilie))?xuanzhongXilie:"全部系列";
                     Filter();overview.Text=$"共 {all.Length} 个型号记录，输入完整型号（如 STM32C531CBT6）可直接选中对应版本。";
                     if(shangyiZhi!=null)liebiao.SelectedItem=liebiao.Items.OfType<object>().FirstOrDefault(x=>Source(x)==Source(shangyiZhi)&&DeviceName(x)==DeviceName(shangyiZhi)&&Package(x)==Package(shangyiZhi));
                 }

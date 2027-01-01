@@ -55,7 +55,7 @@ public sealed class Stm32Hal2PinConfiguration
             throw new NotSupportedException("仅支持已核实的无 TrustZone 上下文；此安全域或数据包只读。");
         OrderCode = order; Context = context;
         var hashes = new List<string> { Entry.Id, Entry.Package, Entry.DieName, order, context };
-        string ReadPath(string kind, string schema)
+        string dqlj(string kind, string schema)
         {
             var path = catalog.ResolveDescriptor(Entry,kind)
                 ?? throw new InvalidDataException("缺少此器件的 HAL2 描述：" + kind);
@@ -69,18 +69,18 @@ public sealed class Stm32Hal2PinConfiguration
         // route to different metadata within this transaction.
         T Read<T>(string kind, string schema, Func<JsonElement,T> read)
         {
-            string path = ReadPath(kind,schema);
+            string path = dqlj(kind,schema);
             using var fs = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
             if (fs.Length > 32L*1024*1024) throw new InvalidDataException("HAL2 描述过大。");
             hashes.Add(Convert.ToHexString(SHA256.HashData(fs))); fs.Position = 0;
-            using var doc = JsonDocument.Parse(fs,new JsonDocumentOptions { MaxDepth=128 });
-            if (!doc.RootElement.TryGetProperty("schema_version",out var actualSchema) || actualSchema.GetString()!=schema ||
-                !doc.RootElement.TryGetProperty("version",out var banben) || banben.GetString()!=Entry.Descriptors[kind].Version)
+            using var wendang = JsonDocument.Parse(fs,new JsonDocumentOptions { MaxDepth=128 });
+            if (!wendang.RootElement.TryGetProperty("schema_version",out var shijiJiegoumoshi) || shijiJiegoumoshi.GetString()!=schema ||
+                !wendang.RootElement.TryGetProperty("version",out var banben) || banben.GetString()!=Entry.Descriptors[kind].Version)
                 throw new InvalidDataException("HAL2 描述在打开目录后发生了变化。");
-            return read(doc.RootElement);
+            return read(wendang.RootElement);
         }
         var yinjiaoJi = Read("pinout","1.0.0",Stm32Hal2Metadata.ReadPinout);
-        var ips = Read("peripherals",Entry.PackName=="stm32c5xx_dfp"?"1.12.0":"1.8.0",Stm32Hal2Metadata.ReadPeripherals);
+        var waisheIPJi = Read("peripherals",Entry.PackName=="stm32c5xx_dfp"?"1.12.0":"1.8.0",Stm32Hal2Metadata.ReadPeripherals);
         var lim = Read("limitations","1.1.0",Stm32Hal2Metadata.ReadLimitations).For(order)
             ?? throw new InvalidDataException("缺少此具体型号的外设限制记录。");
         if (yinjiaoJi.PackageName != Entry.Package || yinjiaoJi.DieName != Entry.DieName)
@@ -94,34 +94,34 @@ public sealed class Stm32Hal2PinConfiguration
         foreach (var pos in yinjiaoJi.Positions)
         {
             if (pos.Bonds.Count != 1 || pos.Bonds[0].HasSharing) continue;
-            var pad = yinjiaoJi.DiePads[pos.Bonds[0].DiePad];
-            if (!pad.IsGpio || pad.Index is not (>=0 and <=15) || pad.Port.Length != 1 || pad.Port[0] is <'A' or >'Z' ||
-                pad.Name != "P"+pad.Port+pad.Index.Value.ToString(CultureInfo.InvariantCulture) ||
-                bondCounts[pad.Name].Count()!=1 || pad.PowerSource!="VDD" || pad.Function.Length!=0) continue;
-            var duankou = ips.Find("GPIO"+pad.Port);
+            var hanpan = yinjiaoJi.DiePads[pos.Bonds[0].DiePad];
+            if (!hanpan.IsGpio || hanpan.Index is not (>=0 and <=15) || hanpan.Port.Length != 1 || hanpan.Port[0] is <'A' or >'Z' ||
+                hanpan.Name != "P"+hanpan.Port+hanpan.Index.Value.ToString(CultureInfo.InvariantCulture) ||
+                bondCounts[hanpan.Name].Count()!=1 || hanpan.PowerSource!="VDD" || hanpan.Function.Length!=0) continue;
+            var duankou = waisheIPJi.Find("GPIO"+hanpan.Port);
             if (!Supported(duankou) || duankou!.Type!="gpio" || duankou.Features.ValueKind!=JsonValueKind.Object ||
                 !duankou.Features.TryGetProperty("SEC_CFG",out var sec) || !sec.TryGetInt32(out int cfg) ||
                 (single ? cfg!=0 : cfg is not (0 or 1))) continue;
             // The DFP explicitly marks implemented bits, including unbonded port bits.
             if (!duankou.Features.TryGetProperty("EN_IO",out var mask) || mask.ValueKind!=JsonValueKind.String ||
-                mask.GetString() is not string bits || !bits.StartsWith("16'h",StringComparison.OrdinalIgnoreCase) ||
-                !ushort.TryParse(bits.AsSpan(4),NumberStyles.AllowHexSpecifier,CultureInfo.InvariantCulture,out var yiQiyong) ||
-                (yiQiyong & (1 << pad.Index.Value))==0) continue;
-            var xinhaoJi = yinjiaoJi.SignalsForPad(pad.Name);
+                mask.GetString() is not string weiJi || !weiJi.StartsWith("16'h",StringComparison.OrdinalIgnoreCase) ||
+                !ushort.TryParse(weiJi.AsSpan(4),NumberStyles.AllowHexSpecifier,CultureInfo.InvariantCulture,out var yiQiyong) ||
+                (yiQiyong & (1 << hanpan.Index.Value))==0) continue;
+            var xinhaoJi = yinjiaoJi.SignalsForPad(hanpan.Name);
             if (xinhaoJi.Any(s=>s.Name.StartsWith("RCC_OSC",StringComparison.Ordinal) ||
                 s.Name.StartsWith("DEBUG_JT",StringComparison.Ordinal) || s.Name is "DEBUG_SWDIO" or "DEBUG_SWCLK" ||
                 s.Name.Contains("NRST",StringComparison.Ordinal) || s.Name.Contains("BOOT0",StringComparison.Ordinal))) continue;
-            bool IsCandidate(Stm32Hal2Signal s)
+            bool sfhxx(Stm32Hal2Signal s)
             {
                 if (s.FunctionType=="user_gpio") return s.Instance==duankou.Name && s.Name=="GPIO" && s.Alternate==null &&
                     duankou.PinSignals.Any(a=>a.Signal==s.Name);
                 if (s.FunctionType!="alternate" || s.Alternate is not (>=0 and <=15) ||
                     s.Instance is "DEBUG" or "TRACE" or "RCC" or "PWR" or "GTZC") return false;
-                var ip=ips.Find(s.Instance);
+                var ip=waisheIPJi.Find(s.Instance);
                 return Supported(ip) && ip!.PinSignals.Any(a=>a.Signal==s.Name);
             }
-            var xuanxiang=xinhaoJi.GroupBy(s=>(s.Name,s.Alternate)).Where(g=>g.Count()==1 && IsCandidate(g.First()))
-                .Select(g=>new Stm32Hal2Route(pos.Position,pad.Name,g.Key.Name,g.Key.Alternate)).ToArray();
+            var xuanxiang=xinhaoJi.GroupBy(s=>(s.Name,s.Alternate)).Where(g=>g.Count()==1 && sfhxx(g.First()))
+                .Select(g=>new Stm32Hal2Route(pos.Position,hanpan.Name,g.Key.Name,g.Key.Alternate)).ToArray();
             if (xuanxiang.Length>0) biaoge.Add(pos.Position,xuanxiang);
         }
         candidates = biaoge;
@@ -132,16 +132,16 @@ public sealed class Stm32Hal2PinConfiguration
 
     private void Check(IReadOnlyList<Stm32Hal2Route> value)
     {
-        var positions = new HashSet<string>(); var pads = new HashSet<string>(); var usedSignals = new HashSet<string>();
-        foreach (var route in value)
+        var positions = new HashSet<string>(); var hanpanJi = new HashSet<string>(); var usedSignals = new HashSet<string>();
+        foreach (var luyou in value)
         {
-            if (route is null || route.Position is null || !candidates.TryGetValue(route.Position,out var xuanxiang) ||
-                !xuanxiang.Contains(route))
+            if (luyou is null || luyou.Position is null || !candidates.TryGetValue(luyou.Position,out var xuanxiang) ||
+                !xuanxiang.Contains(luyou))
                 throw new InvalidDataException("此封装、具体型号或上下文不支持所选引脚/信号。");
-            if (!positions.Add(route.Position) || !pads.Add(route.DiePad))
+            if (!positions.Add(luyou.Position) || !hanpanJi.Add(luyou.DiePad))
                 throw new InvalidDataException("同一物理引脚不能重复分配。");
-            if (route.Alternate!=null && !usedSignals.Add(route.Signal))
-                throw new InvalidDataException("该复用信号已由另一个引脚使用："+route.Signal);
+            if (luyou.Alternate!=null && !usedSignals.Add(luyou.Signal))
+                throw new InvalidDataException("该复用信号已由另一个引脚使用："+luyou.Signal);
         }
     }
     // These exact PPN/RPN/package triples were compiled against their native HAL2 SDKs.
@@ -157,8 +157,8 @@ public sealed class Stm32Hal2PinConfiguration
               settings.Mode=="OutputPushPull" && settings.InitialHigh.HasValue))
             throw new InvalidDataException("此具体型号、引脚路径或显式 GPIO 电气参数组合未得到确认。");
         if (GetGpio(position)==settings) return;
-        var next=new Dictionary<string,Stm32Hal2GpioSettings>(gpio,StringComparer.Ordinal){ [position]=settings };
-        Remember(); gpio=next;
+        var xiayiXiang=new Dictionary<string,Stm32Hal2GpioSettings>(gpio,StringComparer.Ordinal){ [position]=settings };
+        Remember(); gpio=xiayiXiang;
     }
     private void Remember()
     {
@@ -177,13 +177,13 @@ public sealed class Stm32Hal2PinConfiguration
     {
         ArgumentNullException.ThrowIfNull(route);
         if (routes.Contains(route)) return;
-        var next = routes.Where(r=>r.Position!=route.Position).ToList(); next.Add(route); Replace(next);
+        var xiayiXiang = routes.Where(r=>r.Position!=route.Position).ToList(); xiayiXiang.Add(route); Replace(xiayiXiang);
     }
     public bool Remove(string position)
     {
-        var next=routes.Where(r=>r.Position!=position).ToList();
-        if (next.Count==routes.Count) return false;
-        Replace(next); return true;
+        var xiayiXiang=routes.Where(r=>r.Position!=position).ToList();
+        if (xiayiXiang.Count==routes.Count) return false;
+        Replace(xiayiXiang); return true;
     }
     public bool Undo()
     {
@@ -211,16 +211,16 @@ public sealed class Stm32Hal2PinConfiguration
                 throw new InvalidDataException("不是支持的 SECubemx HAL2 引脚工程。");
             return zhi;
         }
-        catch(JsonException ex){throw new InvalidDataException("HAL2 引脚工程格式错误。",ex);}
+        catch(JsonException yichang){throw new InvalidDataException("HAL2 引脚工程格式错误。",yichang);}
     }
     public void Save(string path)
     {
         var full=FullPath(path);
         string canonical=OperatingSystem.IsWindows()?full.ToUpperInvariant():full;
         string mutexName="SECubemx.HAL2.Save."+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
-        using var gate=new Mutex(false,mutexName);
+        using var menkong=new Mutex(false,mutexName);
         bool entered;
-        try{entered=gate.WaitOne(TimeSpan.FromSeconds(2));}catch(AbandonedMutexException){entered=true;}
+        try{entered=menkong.WaitOne(TimeSpan.FromSeconds(2));}catch(AbandonedMutexException){entered=true;}
         if(!entered)throw new IOException("另一窗口正在保存此工程。请稍后重试或另存为。");
         try
         {
@@ -231,8 +231,8 @@ public sealed class Stm32Hal2PinConfiguration
             using var guard=exists?new FileStream(full,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete):null;
             if(guard!=null && (guard.Length>MaxBytes||savedDigest is null||!SHA256.HashData(guard).AsSpan().SequenceEqual(savedDigest)))
                 throw new InvalidDataException("磁盘上的工程已被另一窗口或程序修改。你的编辑仍在当前窗口；请另存为新文件，或重新打开磁盘版本。");
-            var doc=new Document(Format,Entry.Id,OrderCode,Context,Entry.Package,Entry.DieName,fingerprint,routes.ToArray(),gpio);
-            byte[] zijie=JsonSerializer.SerializeToUtf8Bytes(doc,Json);
+            var wendang=new Document(Format,Entry.Id,OrderCode,Context,Entry.Package,Entry.DieName,fingerprint,routes.ToArray(),gpio);
+            byte[] zijie=JsonSerializer.SerializeToUtf8Bytes(wendang,Json);
             if(zijie.Length>MaxBytes)throw new InvalidDataException("HAL2 引脚工程超过可读取大小。");
             string tmp=Path.Combine(Path.GetDirectoryName(full)!,"."+Guid.NewGuid().ToString("N")+".tmp");
             try
@@ -245,23 +245,23 @@ public sealed class Stm32Hal2PinConfiguration
             }
             finally{if(File.Exists(tmp))File.Delete(tmp);}
         }
-        finally{gate.ReleaseMutex();}
+        finally{menkong.ReleaseMutex();}
     }
 
     public static Stm32Hal2PinConfiguration Load(Stm32Hal2Catalog catalog, string path)
     {
         string full=FullPath(path,true);
-        var doc=dqwd(full,out var zhaiyao);
-        var qijian=catalog.ResolveEntry(doc.Device)
+        var wendang=dqwd(full,out var zhaiyao);
+        var qijian=catalog.ResolveEntry(wendang.Device)
             ?? throw new InvalidDataException("当前目录不包含工程指定的器件和数据包版本。");
-        var jieguo=Create(catalog,qijian,doc.OrderCode,doc.Context);
-        if(doc.Package!=qijian.Package || doc.Die!=qijian.DieName || doc.DescriptorFingerprint!=jieguo.fingerprint)
+        var jieguo=Create(catalog,qijian,wendang.OrderCode,wendang.Context);
+        if(wendang.Package!=qijian.Package || wendang.Die!=qijian.DieName || wendang.DescriptorFingerprint!=jieguo.fingerprint)
             throw new InvalidDataException("工程记录的封装、数据包或描述指纹不匹配。");
-        jieguo.Check(doc.Routes); jieguo.routes=doc.Routes.ToList();
-        if (doc.Gpio is {} shezhi)
+        jieguo.Check(wendang.Routes); jieguo.routes=wendang.Routes.ToList();
+        if (wendang.Gpio is {} shezhi)
         {
-            if(shezhi.Count>doc.Routes.Length) throw new InvalidDataException("GPIO 设置与工程引脚数量不一致。");
-            foreach(var pair in shezhi) jieguo.SetGpio(pair.Key,pair.Value);
+            if(shezhi.Count>wendang.Routes.Length) throw new InvalidDataException("GPIO 设置与工程引脚数量不一致。");
+            foreach(var peidui in shezhi) jieguo.SetGpio(peidui.Key,peidui.Value);
             jieguo.history.Clear();
         }
         jieguo.savedPath=full;jieguo.savedDigest=zhaiyao;

@@ -26,56 +26,56 @@ public static class SchematicAiAssistant
     public static async Task<SchematicAiResult> AnalyzeAsync(SchematicRecognitionResult recognition,AiConnectionSettings settings,string sdkPath,
         CancellationToken token=default,HttpMessageHandler? handler=null)
     {
-        var controller=recognition.SelectedController??throw new ArgumentException("请先选择原理图主控。");
+        var kongzhiqi=recognition.SelectedController??throw new ArgumentException("请先选择原理图主控。");
         var targets=recognition.Proposals.Where(p=>p.IsPin&&p.Confidence!=SchematicConfidence.Confirmed).ToArray();
         var uncertainPeripherals=recognition.Proposals.Where(p=>p.IsPeripheral&&p.Confidence!=SchematicConfidence.Confirmed).ToArray();
         if(targets.Length==0&&uncertainPeripherals.Length==0)return new(recognition,0,0,new(0,null,0),[]);
-        var xinpian=ChipCatalog.Get(controller.Target);
+        var xinpian=ChipCatalog.Get(kongzhiqi.Target);
         var relevant=targets.Select(p=>p.Net).ToHashSet(StringComparer.Ordinal);
-        if(uncertainPeripherals.Any(p=>IsUsbInstance(p.Instance)))relevant.UnionWith(recognition.Proposals.Where(p=>p.IsPin&&DedicatedPinFunctions.IsUsb(p.Function)).Select(p=>p.Net));
-        var components=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if(uncertainPeripherals.Any(p=>sfusbsl(p.Instance)))relevant.UnionWith(recognition.Proposals.Where(p=>p.IsPin&&DedicatedPinFunctions.IsUsb(p.Function)).Select(p=>p.Net));
+        var zujianJi=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for(int depth=0;depth<3;depth++)
         {
-            var neighbors=recognition.Snapshot.Components.Where(c=>c.Reference!=controller.Reference&&c.Pins.Any(p=>p.Net is not null&&relevant.Contains(p.Net))).Take(400).ToArray();
-            foreach(var component in neighbors)
+            var neighbors=recognition.Snapshot.Components.Where(c=>c.Reference!=kongzhiqi.Reference&&c.Pins.Any(p=>p.Net is not null&&relevant.Contains(p.Net))).Take(400).ToArray();
+            foreach(var zujian in neighbors)
             {
-                if(!components.Add(component.Reference))continue;
-                foreach(var yinjiao in component.Pins.Where(p=>!string.IsNullOrWhiteSpace(p.Net)&&!IsSupply(p.Net!)))relevant.Add(yinjiao.Net!);
+                if(!zujianJi.Add(zujian.Reference))continue;
+                foreach(var yinjiao in zujian.Pins.Where(p=>!string.IsNullOrWhiteSpace(p.Net)&&!IsSupply(p.Net!)))relevant.Add(yinjiao.Net!);
             }
         }
         var xuanxiang=targets.ToDictionary(p=>p.Pin,p=>xinpian.Pins.First(d=>d.Number==p.Pin).Functions.ToArray());
         var shiliJi=xuanxiang.Values.SelectMany(f=>f).Select(SignalInstance).Where(i=>i.Length>0).ToHashSet();
         shiliJi.UnionWith(uncertainPeripherals.Select(p=>p.Instance));
-        if(DedicatedPinFunctions.UsbPair(controller.Target) is { } usb&&(targets.Any(p=>p.Pin==usb.Positive||p.Pin==usb.Negative)||uncertainPeripherals.Any(p=>IsUsbInstance(p.Instance))))
-            foreach(string leibie in new[]{"USB","USBDevice","USBSerialJTAG"})shiliJi.UnionWith(PeripheralCatalog.Names(controller.Target,leibie));
+        if(DedicatedPinFunctions.UsbPair(kongzhiqi.Target) is { } tongyongChuanxingZongxian&&(targets.Any(p=>p.Pin==tongyongChuanxingZongxian.Positive||p.Pin==tongyongChuanxingZongxian.Negative)||uncertainPeripherals.Any(p=>sfusbsl(p.Instance))))
+            foreach(string leibie in new[]{"USB","USBDevice","USBSerialJTAG"})shiliJi.UnionWith(PeripheralCatalog.Names(kongzhiqi.Target,leibie));
         var shuju=new
         {
-            target=controller.Target,package=controller.PackageId,controller=controller.Reference,
+            target=kongzhiqi.Target,package=kongzhiqi.PackageId,controller=kongzhiqi.Reference,
             targets=targets.Select(p=>new{gpio=p.Pin,p.Net,previousFunction=p.Function,confidence=p.Confidence.ToString(),p.Evidence,allowedFunctions=xuanxiang[p.Pin]}),
             lockedContext=recognition.Proposals.Where(p=>p.IsPin&&p.Confidence==SchematicConfidence.Confirmed).Select(p=>new{gpio=p.Pin,p.Net,p.Function}),
             existingPeripherals=recognition.Proposals.Where(p=>p.IsPeripheral).Select(p=>new{p.Instance,p.Kind,confidence=p.Confidence.ToString(),p.Parameters,p.Evidence}),
-            peripherals=PeripheralCatalog.Instances(controller.Target).Where(p=>PeripheralCatalog.Definitions.ContainsKey(p.Key))
-                .Select(p=>new{kind=p.Key,instances=PeripheralCatalog.Names(controller.Target,p.Key).Where(shiliJi.Contains).ToArray(),parameters=PeripheralCatalog.Definitions[p.Key].Parameters}).Where(p=>p.instances.Length>0),
-            components=recognition.Snapshot.Components.Where(c=>components.Contains(c.Reference)).Select(c=>new{c.Reference,c.Name,c.DeviceName,c.Value,description=c.Attributes.GetValueOrDefault("Description",""),pins=c.Pins.Take(300)}),
-            datasheetEvidence=DatasheetLibrary.FindRelevant(recognition.Snapshot.Components.Where(c=>components.Contains(c.Reference)).SelectMany(c=>new[]{c.Name,c.DeviceName,c.Attributes.GetValueOrDefault("Manufacturer Part","")}),"pin input output register timing clock interface")
+            peripherals=PeripheralCatalog.Instances(kongzhiqi.Target).Where(p=>PeripheralCatalog.Definitions.ContainsKey(p.Key))
+                .Select(p=>new{kind=p.Key,instances=PeripheralCatalog.Names(kongzhiqi.Target,p.Key).Where(shiliJi.Contains).ToArray(),parameters=PeripheralCatalog.Definitions[p.Key].Parameters}).Where(p=>p.instances.Length>0),
+            components=recognition.Snapshot.Components.Where(c=>zujianJi.Contains(c.Reference)).Select(c=>new{c.Reference,c.Name,c.DeviceName,c.Value,description=c.Attributes.GetValueOrDefault("Description",""),pins=c.Pins.Take(300)}),
+            datasheetEvidence=DatasheetLibrary.FindRelevant(recognition.Snapshot.Components.Where(c=>zujianJi.Contains(c.Reference)).SelectMany(c=>new[]{c.Name,c.DeviceName,c.Attributes.GetValueOrDefault("Manufacturer Part","")}),"pin input output register timing clock interface")
         };
         var messages=new List<JsonObject>{new(){{"role","system"},{"content",Prompt}},new(){{"role","user"},{"content",JsonSerializer.Serialize(shuju)}}};
         using var api=new AiApiClient(settings,handler);
-        var usage=new AiUsageCounter();
-        var reply=await api.CompleteAsync(messages,JsonNode.Parse(ToolJson)!.AsArray(),token);usage.Add(reply.Usage);
-        var jieguo=ParseReply(recognition,reply,sdkPath);
+        var shiyongLiang=new AiUsageCounter();
+        var huifu=await api.CompleteAsync(messages,JsonNode.Parse(ToolJson)!.AsArray(),token);shiyongLiang.Add(huifu.Usage);
+        var jieguo=jxhf(recognition,huifu,sdkPath);
         // One correction round when an otherwise successful API response yielded only invalid proposals.
         if(jieguo.Accepted==0&&jieguo.Rejected>0&&targets.Length>0)
         {
             messages.Add(new JsonObject{{"role","user"},{"content","上一轮没有可采用的新建议。请严格使用 targets 中的 GPIO、允许功能及真实网络，修正以下反馈，不确定则返回空数组："+JsonSerializer.Serialize(jieguo.Rejections.Take(20))}});
-            var correction=await api.CompleteAsync(messages,JsonNode.Parse(ToolJson)!.AsArray(),token);usage.Add(correction.Usage);
-            var retry=ParseReply(recognition,correction,sdkPath);
+            var correction=await api.CompleteAsync(messages,JsonNode.Parse(ToolJson)!.AsArray(),token);shiyongLiang.Add(correction.Usage);
+            var retry=jxhf(recognition,correction,sdkPath);
             jieguo=retry with{Rejected=jieguo.Rejected+retry.Rejected,Rejections=jieguo.Rejections.Concat(retry.Rejections).ToArray(),Unchanged=jieguo.Unchanged+retry.Unchanged};
         }
-        return jieguo with{Usage=new(usage.InputTokens,usage.MeasuredRequests==usage.Requests?usage.CachedTokens:null,usage.OutputTokens)};
+        return jieguo with{Usage=new(shiyongLiang.InputTokens,shiyongLiang.MeasuredRequests==shiyongLiang.Requests?shiyongLiang.CachedTokens:null,shiyongLiang.OutputTokens)};
     }
 
-    private static SchematicAiResult ParseReply(SchematicRecognitionResult recognition,AiReply reply,string sdkPath)
+    private static SchematicAiResult jxhf(SchematicRecognitionResult recognition,AiReply reply,string sdkPath)
     {
         var calls=reply.Calls.Where(c=>c.Name=="submit_schematic_analysis").ToArray();
         var merged=new JsonObject{{"pins",new JsonArray()},{"peripherals",new JsonArray()}};
@@ -98,15 +98,15 @@ public static class SchematicAiAssistant
         }
         if(calls.Length==0&&merged["pins"]!.AsArray().Count==0&&merged["peripherals"]!.AsArray().Count==0&&invalid.Count==0)
             invalid.Add(new("AI 响应","模型没有提交结构化建议。"));
-        using var doc=JsonDocument.Parse(merged.ToJsonString());
-        var jieguo=Merge(recognition,doc.RootElement,sdkPath,reply.Usage);
+        using var wendang=JsonDocument.Parse(merged.ToJsonString());
+        var jieguo=Merge(recognition,wendang.RootElement,sdkPath,reply.Usage);
         return jieguo with{Rejected=jieguo.Rejected+invalid.Count,Rejections=jieguo.Rejections.Concat(invalid).ToArray()};
     }
 
     private static SchematicAiResult Merge(SchematicRecognitionResult recognition,JsonElement response,string sdkPath,AiTokenUsage usage)
     {
-        var controller=recognition.SelectedController!;
-        var xinpian=ChipCatalog.Get(controller.Target);
+        var kongzhiqi=recognition.SelectedController!;
+        var xinpian=ChipCatalog.Get(kongzhiqi.Target);
         var originals=recognition.Proposals.Where(p=>p.IsPin).ToDictionary(p=>p.Pin);
         var working=recognition.Proposals.ToDictionary(p=>p.Id,StringComparer.Ordinal);
         var houxuanJi=new Dictionary<string,SchematicProposal>(StringComparer.Ordinal);
@@ -117,21 +117,21 @@ public static class SchematicAiAssistant
             if(item.ValueKind!=JsonValueKind.Object||!item.TryGetProperty("gpio",out var zhi)||!TryInt(zhi,out int tongyongYinjiao)){Reject("引脚建议","缺少有效 GPIO 编号。");continue;}
             string mingcheng=$"GPIO{tongyongYinjiao}";
             if(!originals.TryGetValue(tongyongYinjiao,out var old)){Reject(mingcheng,"不属于当前主控已连接的物理 GPIO。");continue;}
-            var definition=xinpian.Pins.First(d=>d.Number==tongyongYinjiao);
-            string function=CanonicalFunction(definition,Text(item,"function"));
-            if(function==old.Function&&!ChangedFlags(item,old)){unchanged++;continue;}
+            var dingyi=xinpian.Pins.First(d=>d.Number==tongyongYinjiao);
+            string gongneng=gfhgn(dingyi,Text(item,"function"));
+            if(gongneng==old.Function&&!ChangedFlags(item,old)){unchanged++;continue;}
             if(old.Confidence==SchematicConfidence.Confirmed)
             {Reject(mingcheng,"本地已确认该引脚为 "+old.Function+"，AI 不允许覆盖。");continue;}
-            if(!definition.Functions.Contains(function)){Reject(mingcheng,$"芯片能力中没有 {function} 功能。");continue;}
+            if(!dingyi.Functions.Contains(gongneng)){Reject(mingcheng,$"芯片能力中没有 {gongneng} 功能。");continue;}
             string evidence=Evidence(item);
             if(!EvidenceMatches(recognition,old.Net,evidence)){Reject(mingcheng,$"证据未引用该引脚的真实网络 {old.Net} 或相关器件。");continue;}
-            if(DedicatedPinFunctions.IsDedicated(function)&&(Flag(item,"pullUp")||Flag(item,"pullDown")))
+            if(DedicatedPinFunctions.IsDedicated(gongneng)&&(Flag(item,"pullUp")||Flag(item,"pullDown")))
             {Reject(mingcheng,"专用信号不能配置内部上下拉。");continue;}
             string interrupt=Text(item,"interruptMode");
-            var p=new SchematicProposal{Id=old.Id,Category="pin",Pin=tongyongYinjiao,Net=old.Net,Label=old.Label,Function=function,
-                Confidence=SchematicConfidence.Probable,Origin="AI 辅助",Evidence=evidence,Title=$"GPIO{tongyongYinjiao} → {function}",Detail="AI 根据真实原理图连接提出建议，请核对后采用。",
+            var p=new SchematicProposal{Id=old.Id,Category="pin",Pin=tongyongYinjiao,Net=old.Net,Label=old.Label,Function=gongneng,
+                Confidence=SchematicConfidence.Probable,Origin="AI 辅助",Evidence=evidence,Title=$"GPIO{tongyongYinjiao} → {gongneng}",Detail="AI 根据真实原理图连接提出建议，请核对后采用。",
                 PullUp=Flag(item,"pullUp"),PullDown=Flag(item,"pullDown"),InitialHigh=Flag(item,"initialHigh"),
-                InterruptMode=interrupt is "Both" or "Rising" or "Falling" or "Low" or "High"?interrupt:"Both",GroupId=SchematicRecognizer.GroupingFor(function)};
+                InterruptMode=interrupt is "Both" or "Rising" or "Falling" or "Low" or "High"?interrupt:"Both",GroupId=SchematicRecognizer.GroupingFor(gongneng)};
             if(houxuanJi.TryGetValue(p.Id,out var previous))
             {
                 if(previous.Function==p.Function){unchanged++;continue;}
@@ -150,45 +150,45 @@ public static class SchematicAiAssistant
             if(positive?.Function==plus&&negative?.Function==minus&&evidence(positive,negative))return;
             foreach(var p in suggestions){houxuanJi.Remove(p.Id);Reject($"GPIO{p.Pin}","专用正负端需要成对配置，并有实际原理图连接证据。");}
         }
-        CheckPair("USB-PHY",DedicatedPinFunctions.UsbPair(controller.Target),DedicatedPinFunctions.UsbPlus,DedicatedPinFunctions.UsbMinus,
+        CheckPair("USB-PHY",DedicatedPinFunctions.UsbPair(kongzhiqi.Target),DedicatedPinFunctions.UsbPlus,DedicatedPinFunctions.UsbMinus,
             (a,b)=>SchematicRecognizer.UsbPairEvidence(recognition.Snapshot,a.Net,b.Net,out _,out _));
-        CheckPair("RTC32K",DedicatedPinFunctions.CrystalPair(controller.Target),DedicatedPinFunctions.CrystalPlus,DedicatedPinFunctions.CrystalMinus,
+        CheckPair("RTC32K",DedicatedPinFunctions.CrystalPair(kongzhiqi.Target),DedicatedPinFunctions.CrystalPlus,DedicatedPinFunctions.CrystalMinus,
             (a,b)=>recognition.Snapshot.Components.Any(c=>Regex.IsMatch(c.Name+" "+c.Value+" "+c.DeviceName+" "+string.Join(" ",c.Attributes.Values),@"32[.,]?768\s*(?:K\s*HZ)?|32768\s*HZ",RegexOptions.IgnoreCase)&&c.Pins.Any(p=>p.Net==a.Net)&&c.Pins.Any(p=>p.Net==b.Net)));
 
         foreach(var item in response.GetProperty("peripherals").EnumerateArray())
         {
             if(item.ValueKind!=JsonValueKind.Object){Reject("外设建议","外设格式无效。");continue;}
             string instance=Text(item,"instance"),evidence=Evidence(item),biaoshi="peripheral:"+instance;
-            string? leibie=PeripheralCatalog.Instances(controller.Target).Keys.FirstOrDefault(k=>PeripheralCatalog.Names(controller.Target,k).Contains(instance));
+            string? leibie=PeripheralCatalog.Instances(kongzhiqi.Target).Keys.FirstOrDefault(k=>PeripheralCatalog.Names(kongzhiqi.Target,k).Contains(instance));
             if(leibie is null){Reject(instance,"当前芯片不存在该外设实例。");continue;}
-            bool usb=IsUsbInstance(instance);
+            bool tongyongChuanxingZongxian=sfusbsl(instance);
             var attached=working.Values.Where(p=>p.IsPin).Select(p=>houxuanJi.GetValueOrDefault(p.Id)??p)
-                .Where(p=>usb?DedicatedPinFunctions.IsUsb(p.Function):SignalInstance(p.Function)==instance).ToArray();
+                .Where(p=>tongyongChuanxingZongxian?DedicatedPinFunctions.IsUsb(p.Function):SignalInstance(p.Function)==instance).ToArray();
             var canshuJi=new Dictionary<string,string>();
             if(item.TryGetProperty("parameters",out var zhiJi)&&zhiJi.ValueKind==JsonValueKind.Object)
             {
                 bool youxiao=true;
-                foreach(var field in zhiJi.EnumerateObject())
+                foreach(var ziduan in zhiJi.EnumerateObject())
                 {
-                    var jiegouMoshi=PeripheralCatalog.Definitions[leibie].Parameters.FirstOrDefault(p=>p.Key==field.Name);
-                    if(jiegouMoshi is null||!TryInt(field.Value,out int n)||n<jiegouMoshi.Minimum||n>jiegouMoshi.Maximum)
-                    {Reject(instance,$"参数 {field.Name} 不存在或超出可用范围。");youxiao=false;break;}
-                    canshuJi[field.Name]=n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    var jiegouMoshi=PeripheralCatalog.Definitions[leibie].Parameters.FirstOrDefault(p=>p.Key==ziduan.Name);
+                    if(jiegouMoshi is null||!TryInt(ziduan.Value,out int n)||n<jiegouMoshi.Minimum||n>jiegouMoshi.Maximum)
+                    {Reject(instance,$"参数 {ziduan.Name} 不存在或超出可用范围。");youxiao=false;break;}
+                    canshuJi[ziduan.Name]=n.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
                 if(!youxiao)continue;
             }
-            if(working.TryGetValue(biaoshi,out var existing)&&existing.Confidence==SchematicConfidence.Confirmed)
+            if(working.TryGetValue(biaoshi,out var yiyouXiang)&&yiyouXiang.Confidence==SchematicConfidence.Confirmed)
             {
-                if(canshuJi.Count==0||canshuJi.All(p=>existing.Parameters.GetValueOrDefault(p.Key)==p.Value)){unchanged++;continue;}
+                if(canshuJi.Count==0||canshuJi.All(p=>yiyouXiang.Parameters.GetValueOrDefault(p.Key)==p.Value)){unchanged++;continue;}
                 Reject(instance,"外设已由本地规则确认，AI 不允许覆盖参数。");continue;
             }
             if(attached.Length==0||!attached.Any(p=>EvidenceMatches(recognition,p.Net,evidence)))
             {Reject(instance,"没有该外设的已连接信号或有效电路证据。");continue;}
-            if(usb&&(attached.Count(p=>p.Function==DedicatedPinFunctions.UsbPlus)!=1||attached.Count(p=>p.Function==DedicatedPinFunctions.UsbMinus)!=1))
+            if(tongyongChuanxingZongxian&&(attached.Count(p=>p.Function==DedicatedPinFunctions.UsbPlus)!=1||attached.Count(p=>p.Function==DedicatedPinFunctions.UsbMinus)!=1))
             {Reject(instance,"USB D+ / D- 必须成对识别后才能选择控制器。");continue;}
-            if(usb&&working.Values.Any(p=>p.IsPeripheral&&IsUsbInstance(p.Instance)&&p.Instance!=instance&&p.Confidence==SchematicConfidence.Confirmed))
+            if(tongyongChuanxingZongxian&&working.Values.Any(p=>p.IsPeripheral&&sfusbsl(p.Instance)&&p.Instance!=instance&&p.Confidence==SchematicConfidence.Confirmed))
             {Reject(instance,"原理图已确定使用其他 USB 控制器模式。");continue;}
-            if(usb&&houxuanJi.Values.Any(p=>p.IsPeripheral&&IsUsbInstance(p.Instance)&&p.Instance!=instance))
+            if(tongyongChuanxingZongxian&&houxuanJi.Values.Any(p=>p.IsPeripheral&&sfusbsl(p.Instance)&&p.Instance!=instance))
             {Reject(instance,"同一 USB 物理接口不能同时选择多个控制器模式。");continue;}
             houxuanJi[biaoshi]=new(){Id=biaoshi,Category="peripheral",Kind=leibie,Instance=instance,Parameters=canshuJi,
                 Title=$"{instance} · {PeripheralCatalog.Definitions[leibie].Mode}",Detail="AI 根据原理图提出的外设建议。",Evidence=evidence,
@@ -196,36 +196,36 @@ public static class SchematicAiAssistant
         }
 
         string Group(SchematicProposal p)=>SchematicSyncPlanner.GroupOf(p) is {Length:>0} group?group:p.IsPeripheral?p.Instance:SignalInstance(p.Function) is {Length:>0} instance?instance:p.Id;
-        SchematicRecognitionResult Result(IEnumerable<SchematicProposal> items)=>new(){Snapshot=recognition.Snapshot,Controllers=recognition.Controllers,SelectedController=controller,
+        SchematicRecognitionResult Result(IEnumerable<SchematicProposal> items)=>new(){Snapshot=recognition.Snapshot,Controllers=recognition.Controllers,SelectedController=kongzhiqi,
             Proposals=items.OrderBy(p=>p.IsPin?0:1).ThenBy(p=>p.Pin).ThenBy(p=>p.Instance).ToArray(),Warnings=recognition.Warnings};
         var baselineIds=SchematicSyncPlanner.DefaultProposalIds(recognition);
-        var baseline=SchematicSyncPlanner.CreateProject(recognition,recognition.Proposals.Where(p=>baselineIds.Contains(p.Id)),sdkPath);
-        var originalErrors=ConfigValidator.Validate(baseline).Where(d=>d.Severity=="错误").Select(d=>d.Message).ToHashSet();
-        int accepted=0;
+        var jixian=SchematicSyncPlanner.CreateProject(recognition,recognition.Proposals.Where(p=>baselineIds.Contains(p.Id)),sdkPath);
+        var yuanshiCuowujihe=ConfigValidator.Validate(jixian).Where(d=>d.Severity=="错误").Select(d=>d.Message).ToHashSet();
+        int yijieshouXiang=0;
         foreach(var group in houxuanJi.Values.GroupBy(Group))
         {
             var proposed=new Dictionary<string,SchematicProposal>(working);
-            var moshi=group.FirstOrDefault(p=>p.IsPeripheral&&IsUsbInstance(p.Instance));
-            if(moshi is not null)foreach(var old in proposed.Values.Where(p=>p.IsPeripheral&&IsUsbInstance(p.Instance)&&p.Instance!=moshi.Instance&&p.Confidence!=SchematicConfidence.Confirmed).ToArray())proposed.Remove(old.Id);
+            var moshi=group.FirstOrDefault(p=>p.IsPeripheral&&sfusbsl(p.Instance));
+            if(moshi is not null)foreach(var old in proposed.Values.Where(p=>p.IsPeripheral&&sfusbsl(p.Instance)&&p.Instance!=moshi.Instance&&p.Confidence!=SchematicConfidence.Confirmed).ToArray())proposed.Remove(old.Id);
             foreach(var candidate in group)proposed[candidate.Id]=candidate;
             var trial=Result(proposed.Values);
             var ids=SchematicSyncPlanner.DefaultProposalIds(trial).ToHashSet();
             foreach(var candidate in group)ids.Add(candidate.Id);
             foreach(var previous in proposed.Values.Where(p=>p.Origin=="AI 辅助"))ids.Add(previous.Id);
             var gongcheng=SchematicSyncPlanner.CreateProject(trial,trial.Proposals.Where(p=>ids.Contains(p.Id)),sdkPath);
-            var cuowuJi=ConfigValidator.Validate(gongcheng).Where(d=>d.Severity=="错误"&&!originalErrors.Contains(d.Message)).ToArray();
+            var cuowuJi=ConfigValidator.Validate(gongcheng).Where(d=>d.Severity=="错误"&&!yuanshiCuowujihe.Contains(d.Message)).ToArray();
             if(cuowuJi.Length>0){foreach(var candidate in group)Reject(candidate.Title,string.Join("；",cuowuJi.Select(e=>e.Message)));continue;}
-            working=proposed;accepted+=group.Count();
+            working=proposed;yijieshouXiang+=group.Count();
         }
-        return new(Result(working.Values),accepted,rejected.Count,usage,rejected,unchanged);
+        return new(Result(working.Values),yijieshouXiang,rejected.Count,usage,rejected,unchanged);
     }
 
     private static string SignalInstance(string function)=>Regex.Match(function,@"^(.+?\d+)_").Groups[1].Value;
-    private static bool IsUsbInstance(string instance)=>Regex.IsMatch(instance,@"^USB(?:Device|SerialJTAG)?\d+$");
+    private static bool sfusbsl(string instance)=>Regex.IsMatch(instance,@"^USB(?:Device|SerialJTAG)?\d+$");
     private static bool IsSupply(string net)=>Regex.IsMatch(net.Trim().TrimStart('+','-'),@"^(?:GND|AGND|VSS|VBUS|VBAT|VCC|VDD|\d+V\d*|\d+\.\d+V)$",RegexOptions.IgnoreCase);
-    private static string CanonicalFunction(PinDefinition definition,string function)
+    private static string gfhgn(PinDefinition definition,string function)
     {
-        if(definition.Functions.FirstOrDefault(f=>f.Equals(function.Trim(),StringComparison.OrdinalIgnoreCase)) is string direct)return direct;
+        if(definition.Functions.FirstOrDefault(f=>f.Equals(function.Trim(),StringComparison.OrdinalIgnoreCase)) is string zhijieXiang)return zhijieXiang;
         if(SchematicRecognizer.UsbRole(function,true)&&definition.Functions.Contains(DedicatedPinFunctions.UsbPlus))return DedicatedPinFunctions.UsbPlus;
         if(SchematicRecognizer.UsbRole(function,false)&&definition.Functions.Contains(DedicatedPinFunctions.UsbMinus))return DedicatedPinFunctions.UsbMinus;
         string guifanhuaJieguo=Regex.Replace(function.ToUpperInvariant(),"[^A-Z0-9]","");
@@ -237,19 +237,19 @@ public static class SchematicAiAssistant
     {
         bool Has(string part)=>part.Length>0&&Regex.IsMatch(evidence,$@"(?<![A-Z0-9_]){Regex.Escape(part)}(?![A-Z0-9_])",RegexOptions.IgnoreCase);
         if(Has(net))return true;
-        var direct=recognition.Snapshot.Components.Where(c=>c.Reference!=recognition.SelectedController?.Reference&&c.Pins.Any(p=>p.Net==net)).ToArray();
-        if(direct.Any(c=>Has(c.Reference)))return true;
-        var nearby=direct.SelectMany(c=>c.Pins).Where(p=>p.Net is not null&&!IsSupply(p.Net)).Select(p=>p.Net!).ToHashSet();
+        var zhijieXiang=recognition.Snapshot.Components.Where(c=>c.Reference!=recognition.SelectedController?.Reference&&c.Pins.Any(p=>p.Net==net)).ToArray();
+        if(zhijieXiang.Any(c=>Has(c.Reference)))return true;
+        var nearby=zhijieXiang.SelectMany(c=>c.Pins).Where(p=>p.Net is not null&&!IsSupply(p.Net)).Select(p=>p.Net!).ToHashSet();
         return recognition.Snapshot.Components.Any(c=>c.Reference!=recognition.SelectedController?.Reference&&c.Pins.Any(p=>p.Net is not null&&nearby.Contains(p.Net))&&Has(c.Reference));
     }
     private static string Evidence(JsonElement item)
     {
-        var parts=new List<string>{Text(item,"evidence")};
+        var zuchengBufen=new List<string>{Text(item,"evidence")};
         foreach(string jian in new[]{"nets","components"})if(item.TryGetProperty(jian,out var zhiJi)&&zhiJi.ValueKind==JsonValueKind.Array)
-            parts.AddRange(zhiJi.EnumerateArray().Where(v=>v.ValueKind==JsonValueKind.String).Select(v=>v.GetString()??""));
-        string jieguo=string.Join("；",parts.Where(p=>!string.IsNullOrWhiteSpace(p)));return jieguo.Length>900?jieguo[..900]:jieguo;
+            zuchengBufen.AddRange(zhiJi.EnumerateArray().Where(v=>v.ValueKind==JsonValueKind.String).Select(v=>v.GetString()??""));
+        string jieguo=string.Join("；",zuchengBufen.Where(p=>!string.IsNullOrWhiteSpace(p)));return jieguo.Length>900?jieguo[..900]:jieguo;
     }
     private static bool TryInt(JsonElement value,out int n)=>int.TryParse(value.ValueKind==JsonValueKind.String?value.GetString():value.ToString(),out n);
-    private static string Text(JsonElement item,string name)=>item.TryGetProperty(name,out var field)&&field.ValueKind==JsonValueKind.String?field.GetString()??"":"";
-    private static bool Flag(JsonElement item,string name)=>item.TryGetProperty(name,out var field)&&field.ValueKind==JsonValueKind.True;
+    private static string Text(JsonElement item,string name)=>item.TryGetProperty(name,out var ziduan)&&ziduan.ValueKind==JsonValueKind.String?ziduan.GetString()??"":"";
+    private static bool Flag(JsonElement item,string name)=>item.TryGetProperty(name,out var ziduan)&&ziduan.ValueKind==JsonValueKind.True;
 }

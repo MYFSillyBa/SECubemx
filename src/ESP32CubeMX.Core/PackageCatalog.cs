@@ -153,8 +153,8 @@ public static class PackageCatalog
 
     private static DevicePackage ApplyOfficialLands(DevicePackage package)
     {
-        string sourceName=package.Name=="ESP32-WROOM-32E"?"ESP32-WROOM-E":package.Name;
-        var imported=HardwareDatabase.Packages.FirstOrDefault(p=>p.Name==sourceName);
+        string laiyuanMingcheng=package.Name=="ESP32-WROOM-32E"?"ESP32-WROOM-E":package.Name;
+        var imported=HardwareDatabase.Packages.FirstOrDefault(p=>p.Name==laiyuanMingcheng);
         if(imported is null||imported.Pins.Count!=package.Pins.Count||Math.Abs(imported.Geometry.WidthMm-package.Geometry.WidthMm)>.1||Math.Abs(imported.Geometry.HeightMm-package.Geometry.HeightMm)>.1)return package;
         return package with {Pins=package.Pins.Select(pin=>
         {
@@ -167,12 +167,12 @@ public static class PackageCatalog
 
     private static IEnumerable<DevicePackage> Variants()
     {
-        foreach(var variant in HardwareDatabase.Variants)
+        foreach(var bianti in HardwareDatabase.Variants)
         {
-            var fengzhuang=PackageLayouts.Single(p=>p.Id==variant.Template);
-            yield return fengzhuang with {Id="part-"+variant.Name.ToLowerInvariant(),Name=variant.Name,ImportedGeometry=fengzhuang.Geometry,
-                IntegratedFlashMb=variant.IntegratedFlashMb,IntegratedPsramMb=variant.IntegratedPsramMb,
-                OctalMemoryRequired=variant.OctalMemoryRequired,OctalFlashRequired=variant.OctalFlashRequired,
+            var fengzhuang=PackageLayouts.Single(p=>p.Id==bianti.Template);
+            yield return fengzhuang with {Id="part-"+bianti.Name.ToLowerInvariant(),Name=bianti.Name,ImportedGeometry=fengzhuang.Geometry,
+                IntegratedFlashMb=bianti.IntegratedFlashMb,IntegratedPsramMb=bianti.IntegratedPsramMb,
+                OctalMemoryRequired=bianti.OctalMemoryRequired,OctalFlashRequired=bianti.OctalFlashRequired,
                 Documentation=fengzhuang.IsModule?fengzhuang.Documentation:"https://www.espressif.com/en/products/socs/"};
         }
     }
@@ -222,22 +222,22 @@ public static class PackageCatalog
         var mingchengJi=pads.Split(' ',StringSplitOptions.RemoveEmptyEntries);
         if(mingchengJi.Length!=sides.Sum()+1)throw new InvalidDataException($"{name}: 封装引脚数量不正确。");
         var liebiao=new List<PhysicalPin>();
-        int number=1;
+        int shuzi=1;
         for(int side=0;side<4;side++)
             for(int order=0;order<sides[side];order++)
             {
-                liebiao.Add(Pin(number,mingchengJi[number-1],side,order));
-                number++;
+                liebiao.Add(Pin(shuzi,mingchengJi[shuzi-1],side,order));
+                shuzi++;
             }
-        liebiao.Add(Pin(number,mingchengJi[number-1],4,0));
+        liebiao.Add(Pin(shuzi,mingchengJi[shuzi-1],4,0));
         return new(id,target,name,type,sides,liebiao);
     }
 
     private static PhysicalPin Pin(int number,string token,int side,int order)
     {
-        var parts=token.Split(':',2);
-        string mingcheng=parts[0];
-        int? tongyongYinjiao=parts.Length==2?int.Parse(parts[1]):Regex.IsMatch(mingcheng,@"^GPIO\d+$")?int.Parse(mingcheng[4..]):null;
+        var zuchengBufen=token.Split(':',2);
+        string mingcheng=zuchengBufen[0];
+        int? tongyongYinjiao=zuchengBufen.Length==2?int.Parse(zuchengBufen[1]):Regex.IsMatch(mingcheng,@"^GPIO\d+$")?int.Parse(mingcheng[4..]):null;
         string category=mingcheng.StartsWith("VDD")||mingcheng is "GND" or "3V3" or "VBAT"?"Power":
             mingcheng=="NC"?"NC":tongyongYinjiao.HasValue?"GPIO":mingcheng.StartsWith("ANT")||mingcheng.StartsWith("LNA")?"RF":
             mingcheng.StartsWith("CHIP")||mingcheng=="EN"?"Enable":"Dedicated";

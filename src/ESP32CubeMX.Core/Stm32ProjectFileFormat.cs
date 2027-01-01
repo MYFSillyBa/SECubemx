@@ -17,12 +17,12 @@ public static class Stm32ProjectFileFormat
         {
             using var d=JsonDocument.Parse(fs,new JsonDocumentOptions{MaxDepth=64});
             if(d.RootElement.ValueKind!=JsonValueKind.Object) throw new InvalidDataException("Expected a STM32 project object.");
-            var fields=new Dictionary<string,JsonElement>(StringComparer.OrdinalIgnoreCase);
+            var ziduanJi=new Dictionary<string,JsonElement>(StringComparer.OrdinalIgnoreCase);
             foreach(var p in d.RootElement.EnumerateObject())
-                if(!fields.TryAdd(p.Name,p.Value)) throw new InvalidDataException("Ambiguous duplicate project field: "+p.Name);
-            string? Text(string key)=>fields.TryGetValue(key,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString():null;
-            bool Has(string key)=>fields.ContainsKey(key);
-            bool Of(string key,JsonValueKind kind)=>fields.TryGetValue(key,out var v)&&v.ValueKind==kind;
+                if(!ziduanJi.TryAdd(p.Name,p.Value)) throw new InvalidDataException("Ambiguous duplicate project field: "+p.Name);
+            string? Text(string key)=>ziduanJi.TryGetValue(key,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString():null;
+            bool Has(string key)=>ziduanJi.ContainsKey(key);
+            bool Of(string key,JsonValueKind kind)=>ziduanJi.TryGetValue(key,out var v)&&v.ValueKind==kind;
             if(Has("Format"))
             {
                 if(Text("Format")!=Hal2Format || Has("FormatVersion") || Has("Target") || Has("DeviceId") ||
@@ -34,7 +34,7 @@ public static class Stm32ProjectFileFormat
                 return Stm32ProjectFormat.Hal2;
             }
             if(!Has("FormatVersion")) return Stm32ProjectFormat.Unknown;
-            if(!Of("FormatVersion",JsonValueKind.Number)||!fields["FormatVersion"].TryGetInt32(out int banben))
+            if(!Of("FormatVersion",JsonValueKind.Number)||!ziduanJi["FormatVersion"].TryGetInt32(out int banben))
                 throw new InvalidDataException("Invalid STM32 project version.");
             if(banben==2 && !Has("Target") && Text("DeviceId") is {Length:>0} && Text("ReferenceName") is {Length:>0})
                 return Stm32ProjectFormat.Official;
@@ -44,7 +44,7 @@ public static class Stm32ProjectFileFormat
                 return Stm32ProjectFormat.Legacy;
             throw new InvalidDataException("Unknown, ambiguous or unsupported STM32 project version.");
         }
-        catch(JsonException ex){throw new InvalidDataException("Malformed STM32 project JSON.",ex);}
+        catch(JsonException yichang){throw new InvalidDataException("Malformed STM32 project JSON.",yichang);}
     }
     public static void Require(string path,Stm32ProjectFormat expected)
     {

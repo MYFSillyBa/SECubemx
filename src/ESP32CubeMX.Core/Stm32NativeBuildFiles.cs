@@ -76,8 +76,8 @@ public static partial class Stm32NativeProjectGenerator
         using var shujuliu=Assembly.GetExecutingAssembly().GetManifestResourceStream("ESP32CubeMX.Core.Templates.stm32_keil.uvprojx")
             ??throw Bad("Keil XML base template missing.");
         using var duquqi=new StreamReader(shujuliu);
-        XDocument doc=XDocument.Parse(duquqi.ReadToEnd());
-        var mubiao=doc.Root!.Element("Targets")!.Element("Target")!;
+        XDocument wendang=XDocument.Parse(duquqi.ReadToEnd());
+        var mubiao=wendang.Root!.Element("Targets")!.Element("Target")!;
         void Set(XElement container,string key,string value)
         {
             var node=container.Element(key);if(node is null)container.Add(new XElement(key,value));else node.Value=value;
@@ -86,11 +86,11 @@ public static partial class Stm32NativeProjectGenerator
         string Win(string path)=>path.Replace('/','\\');
         Set(mubiao,"TargetName",name);Set(mubiao,"uAC6","1");
         var xuanxiang=mubiao.Element("TargetOption")!;
-        var common=xuanxiang.Element("TargetCommonOption")!;
-        Set(common,"OutputDirectory","build_keil\\");Set(common,"OutputName",name);Set(common,"ListingPath",".\\build_keil\\");
-        Set(common,"Device",spec.Reference);Set(common,"Vendor","STMicroelectronics");Set(common,"CreateHexFile","1");
+        var gongtongXiang=xuanxiang.Element("TargetCommonOption")!;
+        Set(gongtongXiang,"OutputDirectory","build_keil\\");Set(gongtongXiang,"OutputName",name);Set(gongtongXiang,"ListingPath",".\\build_keil\\");
+        Set(gongtongXiang,"Device",spec.Reference);Set(gongtongXiang,"Vendor","STMicroelectronics");Set(gongtongXiang,"CreateHexFile","1");
         string fpu=spec.Family is "F1" or "G0"?"":spec.Family is "F4" or "G4" or "L4"?" FPU2":" FPU3";
-        Set(common,"Cpu",$"IRAM({Hex(spec.RamBase)}-{Hex(spec.RamBase+(uint)spec.RamK*1024-1)}) IROM(0x08000000-{Hex(0x08000000u+(uint)spec.FlashK*1024-1)}) CLOCK({model.Clock.Hclk}) CPUTYPE(\"{spec.Cpu}\"){fpu}");
+        Set(gongtongXiang,"Cpu",$"IRAM({Hex(spec.RamBase)}-{Hex(spec.RamBase+(uint)spec.RamK*1024-1)}) IROM(0x08000000-{Hex(0x08000000u+(uint)spec.FlashK*1024-1)}) CLOCK({model.Clock.Hclk}) CPUTYPE(\"{spec.Cpu}\"){fpu}");
         var arm=xuanxiang.Element("TargetArmAds")!;
         var armMisc=arm.Element("ArmAdsMisc")!;
         Set(armMisc,"AdsCpuType","\""+spec.Cpu+"\"");
@@ -123,9 +123,9 @@ public static partial class Stm32NativeProjectGenerator
             fenzuJi.Add(fenzu);
         }
         // No stale Discovery BSP, Pack component auto-injection or RTE source.
-        doc.Root.Element("RTE")?.Remove();
-        doc.Root.Add(new XElement("RTE",new XElement("apis"),new XElement("components"),new XElement("files")));
-        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"+doc.Root+"\n";
+        wendang.Root.Element("RTE")?.Remove();
+        wendang.Root.Add(new XElement("RTE",new XElement("apis"),new XElement("components"),new XElement("files")));
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"+wendang.Root+"\n";
     }
     private static string RenderNativeReadme(Spec spec,Stm32OfficialProject p,string name,Model model,string sdk)
     {

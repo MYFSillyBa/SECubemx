@@ -61,7 +61,7 @@ public sealed class App : Application
                 chuangkou.Show();
                 splash.Close();
                 desktop.ShutdownMode=ShutdownMode.OnMainWindowClose;
-                if(startupFailure!=null)await ShowProjectOpenFailure(chuangkou,startup!,startupFailure);
+                if(startupFailure!=null)await xsgcdksb(chuangkou,startup!,startupFailure);
                 else if(stm32) _=chuangkou.OpenStm32Async(startup);
             };
         }
@@ -69,7 +69,7 @@ public sealed class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static async Task ShowProjectOpenFailure(MainWindow owner,string path,Exception error)
+    private static async Task xsgcdksb(MainWindow owner,string path,Exception error)
     {
         string yuanyin=error switch
         {

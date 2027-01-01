@@ -47,10 +47,10 @@ public static class SchematicSnapshotReader
         string jiegouMoshi = Text(gen, "schema");
         if (jiegouMoshi != Schema) throw new InvalidDataException($"不支持此原理图快照版本：{(jiegouMoshi.Length == 0 ? "未声明" : jiegouMoshi)}。");
         JsonElement laiyuan = default;
-        if (Property(gen, "source", out JsonElement rawSource) && rawSource.ValueKind == JsonValueKind.Object) laiyuan = rawSource;
+        if (Property(gen, "source", out JsonElement yuanshiLaiyuan) && yuanshiLaiyuan.ValueKind == JsonValueKind.Object) laiyuan = yuanshiLaiyuan;
 
-        List<SchematicComponent> components = ReadComponents(gen);
-        List<SchematicNet> nets = gjwl(components);
+        List<SchematicComponent> zujianJi = dqzjjh(gen);
+        List<SchematicNet> nets = gjwl(zujianJi);
         SchematicSnapshot kuaizhao = new()
         {
             ProjectId = laiyuan.ValueKind == JsonValueKind.Object ? Text(laiyuan, "projectId") : "",
@@ -58,7 +58,7 @@ public static class SchematicSnapshotReader
             SchematicUuid = laiyuan.ValueKind == JsonValueKind.Object ? Text(laiyuan, "schematicUuid") : "",
             ClientVersion = laiyuan.ValueKind == JsonValueKind.Object ? Text(laiyuan, "clientVersion") : "",
             CapturedAt = laiyuan.ValueKind == JsonValueKind.Object && DateTimeOffset.TryParse(Text(laiyuan, "capturedAt"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTimeOffset captured) ? captured : DateTimeOffset.MinValue,
-            Components = components,
+            Components = zujianJi,
             Nets = nets
         };
         return new SchematicSnapshot
@@ -75,63 +75,63 @@ public static class SchematicSnapshotReader
         };
     }
 
-    private static List<SchematicComponent> ReadComponents(JsonElement root)
+    private static List<SchematicComponent> dqzjjh(JsonElement root)
     {
-        if (!Property(root, "components", out JsonElement rawComponents) || rawComponents.ValueKind != JsonValueKind.Array)
+        if (!Property(root, "components", out JsonElement yuanshiZujianjihe) || yuanshiZujianjihe.ValueKind != JsonValueKind.Array)
             throw new InvalidDataException("原理图快照缺少 components 数组。");
-        List<SchematicComponent> components = [];
+        List<SchematicComponent> zujianJi = [];
         HashSet<string> references = new(StringComparer.OrdinalIgnoreCase);
-        foreach (JsonElement xiangmuXiang in rawComponents.EnumerateArray())
+        foreach (JsonElement xiangmuXiang in yuanshiZujianjihe.EnumerateArray())
         {
             if (xiangmuXiang.ValueKind != JsonValueKind.Object) throw new InvalidDataException("原理图快照中的器件格式无效。");
-            string reference = Text(xiangmuXiang, "reference");
-            if (reference.Length == 0) throw new InvalidDataException("原理图快照中的器件缺少位号。");
-            if (!references.Add(reference)) throw new InvalidDataException($"原理图快照中的器件位号重复：{reference}。");
+            string yinyong = Text(xiangmuXiang, "reference");
+            if (yinyong.Length == 0) throw new InvalidDataException("原理图快照中的器件缺少位号。");
+            if (!references.Add(yinyong)) throw new InvalidDataException($"原理图快照中的器件位号重复：{yinyong}。");
             List<SchematicPin> yinjiaoJi = [];
-            if (Property(xiangmuXiang, "pins", out JsonElement rawPins))
+            if (Property(xiangmuXiang, "pins", out JsonElement yuanshiYinjiaojihe))
             {
-                if (rawPins.ValueKind != JsonValueKind.Array) throw new InvalidDataException($"器件 {reference} 的引脚格式无效。");
-                foreach (JsonElement rawPin in rawPins.EnumerateArray())
+                if (yuanshiYinjiaojihe.ValueKind != JsonValueKind.Array) throw new InvalidDataException($"器件 {yinyong} 的引脚格式无效。");
+                foreach (JsonElement yuanshiYinjiao in yuanshiYinjiaojihe.EnumerateArray())
                 {
-                    if (rawPin.ValueKind != JsonValueKind.Object) continue;
-                    string number = Text(rawPin, "number");
-                    if (number.Length == 0) continue;
-                    string mingcheng = Text(rawPin, "name");
-                    string net = Text(rawPin, "net");
-                    yinjiaoJi.Add(new(number, mingcheng.Length == 0 ? number : mingcheng, net.Length == 0 ? null : net));
+                    if (yuanshiYinjiao.ValueKind != JsonValueKind.Object) continue;
+                    string shuzi = Text(yuanshiYinjiao, "number");
+                    if (shuzi.Length == 0) continue;
+                    string mingcheng = Text(yuanshiYinjiao, "name");
+                    string net = Text(yuanshiYinjiao, "net");
+                    yinjiaoJi.Add(new(shuzi, mingcheng.Length == 0 ? shuzi : mingcheng, net.Length == 0 ? null : net));
                 }
             }
             Dictionary<string, string> attributes = new(StringComparer.OrdinalIgnoreCase);
             if (Property(xiangmuXiang, "attributes", out JsonElement rawAttributes) && rawAttributes.ValueKind == JsonValueKind.Object)
             {
-                foreach (JsonProperty property in rawAttributes.EnumerateObject())
+                foreach (JsonProperty shuxing in rawAttributes.EnumerateObject())
                 {
-                    if (property.Value.ValueKind is JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False)
-                        attributes[property.Name] = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString() ?? "" : property.Value.GetRawText();
+                    if (shuxing.Value.ValueKind is JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False)
+                        attributes[shuxing.Name] = shuxing.Value.ValueKind == JsonValueKind.String ? shuxing.Value.GetString() ?? "" : shuxing.Value.GetRawText();
                 }
-            foreach(var (jsonName,attribute) in new[]{("deviceName","DeviceName"),("value","Value"),("description","Description")})
+            foreach(var (jsonMingcheng,attribute) in new[]{("deviceName","DeviceName"),("value","Value"),("description","Description")})
             {
-                string zhi=Text(xiangmuXiang,jsonName);
-                if(!string.IsNullOrWhiteSpace(zhi)&&(!attributes.TryGetValue(attribute,out var existing)||string.IsNullOrWhiteSpace(existing)))
+                string zhi=Text(xiangmuXiang,jsonMingcheng);
+                if(!string.IsNullOrWhiteSpace(zhi)&&(!attributes.TryGetValue(attribute,out var yiyouXiang)||string.IsNullOrWhiteSpace(yiyouXiang)))
                     attributes[attribute]=zhi;
             }
             }
             yinjiaoJi.Sort((left, right) => ComparePinNumbers(left.Number, right.Number));
-            components.Add(new(reference, Text(xiangmuXiang, "name"), NullIfEmpty(Text(xiangmuXiang, "footprint")), yinjiaoJi, attributes));
+            zujianJi.Add(new(yinyong, Text(xiangmuXiang, "name"), NullIfEmpty(Text(xiangmuXiang, "footprint")), yinjiaoJi, attributes));
         }
-        components.Sort((left, right) => CompareReferences(left.Reference, right.Reference));
-        return components;
+        zujianJi.Sort((left, right) => bjyyjh(left.Reference, right.Reference));
+        return zujianJi;
     }
 
     private static List<SchematicNet> gjwl(IEnumerable<SchematicComponent> components)
     {
         Dictionary<string, SortedSet<string>> jiedianJi = new(StringComparer.Ordinal);
-        foreach (SchematicComponent component in components)
-            foreach (SchematicPin yinjiao in component.Pins)
+        foreach (SchematicComponent zujian in components)
+            foreach (SchematicPin yinjiao in zujian.Pins)
             {
                 if (string.IsNullOrEmpty(yinjiao.Net)) continue;
                 if (!jiedianJi.TryGetValue(yinjiao.Net, out SortedSet<string>? set)) jiedianJi[yinjiao.Net] = set = new(StringComparer.Ordinal);
-                set.Add($"{component.Reference}.{yinjiao.Number}");
+                set.Add($"{zujian.Reference}.{yinjiao.Number}");
             }
         return jiedianJi.Select(pair => new SchematicNet(pair.Key, pair.Value.ToArray()))
             .OrderBy(net => net.Name, StringComparer.Ordinal).ToList();
@@ -143,12 +143,12 @@ public static class SchematicSnapshotReader
         canonical.Append("schema=").Append(snapshot.Schema).Append('\n');
         canonical.Append("project=").Append(snapshot.ProjectId).Append('\n');
         canonical.Append("schematic=").Append(snapshot.SchematicUuid).Append('\n');
-        foreach (SchematicComponent component in snapshot.Components.OrderBy(c => c.Reference, StringComparer.Ordinal))
+        foreach (SchematicComponent zujian in snapshot.Components.OrderBy(c => c.Reference, StringComparer.Ordinal))
         {
-            canonical.Append("C|").Append(component.Reference).Append('|').Append(component.Name).Append('|').Append(component.Footprint ?? "").Append('\n');
-            foreach (var attribute in component.Attributes.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+            canonical.Append("C|").Append(zujian.Reference).Append('|').Append(zujian.Name).Append('|').Append(zujian.Footprint ?? "").Append('\n');
+            foreach (var attribute in zujian.Attributes.OrderBy(pair => pair.Key, StringComparer.Ordinal))
                 canonical.Append("A|").Append(attribute.Key).Append('|').Append(attribute.Value).Append('\n');
-            foreach (SchematicPin yinjiao in component.Pins.OrderBy(p => p.Number, StringComparer.Ordinal))
+            foreach (SchematicPin yinjiao in zujian.Pins.OrderBy(p => p.Number, StringComparer.Ordinal))
                 canonical.Append("P|").Append(yinjiao.Number).Append('|').Append(yinjiao.Name).Append('|').Append(yinjiao.Net ?? "").Append('\n');
         }
         foreach (SchematicNet net in snapshot.Nets.OrderBy(n => n.Name, StringComparer.Ordinal))
@@ -179,5 +179,5 @@ public static class SchematicSnapshotReader
         return StringComparer.OrdinalIgnoreCase.Compare(left, right);
     }
 
-    private static int CompareReferences(string left, string right) => StringComparer.OrdinalIgnoreCase.Compare(left, right);
+    private static int bjyyjh(string left, string right) => StringComparer.OrdinalIgnoreCase.Compare(left, right);
 }

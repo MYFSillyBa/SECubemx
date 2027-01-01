@@ -44,8 +44,8 @@ public static partial class Stm32NativeClock
                     // ST CubeWBA NUCLEO-WBA25 UART_Printf IOC uses the prefixed
                     // register names with the exact same DB.6.0.170 as this device profile.
                     // A saved old-format selector above is deliberately never reinterpreted.
-                    var versionFile=Path.Combine(db.InstallationPath,"db","package.xml");
-                    try{var doc=System.Xml.Linq.XDocument.Load(versionFile);if(doc.Root?.Attribute("Release")?.Value=="DB.6.0.170"||doc.Descendants().Any(x=>x.Attribute("Release")?.Value=="DB.6.0.170"))ahb5Prefix=true;}
+                    var banbenWenjian=Path.Combine(db.InstallationPath,"db","package.xml");
+                    try{var wendang=System.Xml.Linq.XDocument.Load(banbenWenjian);if(wendang.Root?.Attribute("Release")?.Value=="DB.6.0.170"||wendang.Descendants().Any(x=>x.Attribute("Release")?.Value=="DB.6.0.170"))ahb5Prefix=true;}
                     catch(IOException){}catch(System.Xml.XmlException){}
                 }
             }
@@ -57,7 +57,7 @@ public static partial class Stm32NativeClock
             if(Stm32OfficialTrustZone.ReadChoice(ioc) is {} tz){secureContext=tz==Stm32TrustZoneProjectMode.WithTrustZone;flags["S_SECURE"]=secureContext.Value;}
             Graph=db.LoadClock(d,flags);Nodes=Graph.Nodes.GroupBy(n=>n.Id,CI).Where(g=>g.Count()==1).ToDictionary(g=>g.Key,g=>g.First(),CI);
             if(Nodes.Count==0)throw new InvalidOperationException("此型号没有可求值的时钟图。");
-            Schema=ReadSchema(ip.SourceFile,Graph.SourceFile);
+            Schema=dqjgms(ip.SourceFile,Graph.SourceFile);
             foreach(var n in Nodes.Values.Where(n=>n.Kind.Equals("output",StringComparison.OrdinalIgnoreCase)||n.Kind.Equals("activeOutput",StringComparison.OrdinalIgnoreCase)))
                 foreach(var k in Keys(n))Derived.Add(k);
             foreach(var f in Schema.Signals.Values.Where(k=>k.Contains("Freq",StringComparison.OrdinalIgnoreCase)))Derived.Add(f);
@@ -68,8 +68,8 @@ public static partial class Stm32NativeClock
             .Select(k=>k.Split('/')[0].Trim()).Where(Defs.ContainsKey).ToArray();
         }
         public string Key(Stm32OfficialClockNode n){var jianJi=Keys(n);
-            var direct=jianJi.FirstOrDefault(k=>Edits.ContainsKey(k)||(Listed.Contains(k)&&Original.ContainsKey("RCC."+k)));
-            if(direct!=null)return direct;
+            var zhijieXiang=jianJi.FirstOrDefault(k=>Edits.ContainsKey(k)||(Listed.Contains(k)&&Original.ContainsKey("RCC."+k)));
+            if(zhijieXiang!=null)return zhijieXiang;
             // Some diagrams name a real HAL field backed by a virtual UI selector. The
             // .Ext placeholder for an unselected real field is not a mux choice.
             var virt=jianJi.FirstOrDefault(k=>k.EndsWith("Virtual",StringComparison.OrdinalIgnoreCase));
@@ -118,14 +118,14 @@ public static partial class Stm32NativeClock
                 var conditional=Rule(k);
                 if(conditional!=null&&conditional.Conditions.Count>0&&CI.Equals(conditional.DefaultValue,"true"))return true;
             }
-            string? ipFlag=k.EndsWith("Used_ForRCC",StringComparison.OrdinalIgnoreCase)?k[..^"Used_ForRCC".Length]:
+            string? ipBiaozhi=k.EndsWith("Used_ForRCC",StringComparison.OrdinalIgnoreCase)?k[..^"Used_ForRCC".Length]:
                 k.EndsWith("Enable",StringComparison.OrdinalIgnoreCase)?k[..^"Enable".Length]:null;
             // Some .Ext enable defaults are stale after a peripheral activation. A
             // real enabled exact instance and profile's corresponding flag wins over
             // unlisted placeholders, not over an explicit listed false value.
-            if(ipFlag!=null&&ActualIp(ipFlag)&&Original.ContainsKey("Mcu.IPNb")){
-                if(ActiveIps.Contains(ipFlag)&&!(Listed.Contains(k)&&truth==false))return true;
-                if(!ActiveIps.Contains(ipFlag)&&truth==null)return false;
+            if(ipBiaozhi!=null&&ActualIp(ipBiaozhi)&&Original.ContainsKey("Mcu.IPNb")){
+                if(ActiveIps.Contains(ipBiaozhi)&&!(Listed.Contains(k)&&truth==false))return true;
+                if(!ActiveIps.Contains(ipBiaozhi)&&truth==null)return false;
             }
             return truth;
         }
@@ -133,9 +133,9 @@ public static partial class Stm32NativeClock
         public bool HasActiveConsumer(Stm32OfficialClockNode node)=>node.Enable.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).Any(f=>Flag(f)==true);
         public bool ClockPathContains(Stm32OfficialClockNode root,string wanted)
         {
-            var seen=new HashSet<string>(CI);
+            var yijianXiang=new HashSet<string>(CI);
             bool Visit(Stm32OfficialClockNode n){
-                if(CI.Equals(n.Id,wanted))return true;if(!seen.Add(n.Id))return false;
+                if(CI.Equals(n.Id,wanted))return true;if(!yijianXiang.Add(n.Id))return false;
                 var ins=Inputs(n);
                 var dangqianZhi=Value(Key(n));return ins.Where(i=>!CI.Equals(n.Kind,"multiplexor")&&!CI.Equals(n.Kind,"xbar")||CI.Equals(i.RefValue,dangqianZhi))
                     .Any(i=>Visit(Nodes[i.From]));
@@ -165,8 +165,8 @@ public static partial class Stm32NativeClock
             try{
                 var yuanshiZhi=Rule(k)?.DefaultValue;
                 if(!string.IsNullOrEmpty(yuanshiZhi)&&yuanshiZhi[0] is '+' or '='){
-                    var reference=yuanshiZhi[1..].Trim();
-                    return Defs.ContainsKey(reference)?Value(reference):null;
+                    var yinyong=yuanshiZhi[1..].Trim();
+                    return Defs.ContainsKey(yinyong)?Value(yinyong):null;
                 }
                 // An invalid declaration default may be a legacy display spelling.
                 // Explicit user/IOC register values bypass this and are never silently changed.
@@ -214,11 +214,11 @@ public static partial class Stm32NativeClock
                 .Select(c=>c.Value).Distinct(CI).ToArray();
             if(aliases.Length==1)return aliases[0]; // same descriptor gives unique literal legacy label.
             // Historical MP2/N6 official IOC files explicitly saved these modern HAL names.
-            string? mapped=(Template,k,raw) switch{
+            string? yiyingsheXiang=(Template,k,raw) switch{
                 ("STM32N6","CKPERSourceSelection","RCC_CLKPSOURCE_HSI")=>"RCC_CLKPCLKSOURCE_HSI",
                 ("STM32N6","LPUART1ClockSelection","RCC_LPUART1CLKSOURCE_PCLK2")=>"RCC_LPUART1CLKSOURCE_PCLK4",
                 _=>null};
-            return mapped!=null&&p.Choices.Any(c=>CI.Equals(c.Value,mapped))?mapped:raw;
+            return yiyingsheXiang!=null&&p.Choices.Any(c=>CI.Equals(c.Value,yiyingsheXiang))?yiyingsheXiang:raw;
         }
         public Stm32OfficialParameter? Rule(string k)
         {
@@ -232,22 +232,22 @@ public static partial class Stm32NativeClock
         public decimal? Factor(string k,string? raw)
         {
             if(Num(raw) is {} n)return n;
-            if(!Defs.TryGetValue(k,out var defs))return null;
+            if(!Defs.TryGetValue(k,out var dingyiJi))return null;
             if(raw==null){
                 // Conditional register spellings can differ while encoding the same actual
                 // divider. Only permit the shared numeric meaning; never invent an enum.
-                var possible=defs.Where(p=>p.Conditions.All(c=>Expression(c,Value,Flag)!=false)).ToArray();
+                var possible=dingyiJi.Where(p=>p.Conditions.All(c=>Expression(c,Value,Flag)!=false)).ToArray();
                 if(possible.Length==0)return null;
                 var defaults=possible.SelectMany(p=>p.Choices.Where(c=>CI.Equals(c.Value,p.DefaultValue)).Select(c=>Num(c.Label))).ToArray();
                 return defaults.Length==possible.Length&&defaults.All(x=>x==defaults[0])?defaults[0]:null;
             }
-            var labels=defs.SelectMany(d=>d.Choices).Where(c=>CI.Equals(c.Value,raw)).Select(c=>Num(c.Label)).Where(x=>x.HasValue).Distinct().ToArray();
-            if(labels.Length==1)return labels[0];
+            var biaoqianJi=dingyiJi.SelectMany(d=>d.Choices).Where(c=>CI.Equals(c.Value,raw)).Select(c=>Num(c.Label)).Where(x=>x.HasValue).Distinct().ToArray();
+            if(biaoqianJi.Length==1)return biaoqianJi[0];
             // WBA variants use both prefixed SYSCLK_DIVn and short DIVn in the same
             // reference parameter; every candidate numeric label must agree.
             if(k=="AHB5CLKDivider"&&Template.StartsWith("STM32WBA",StringComparison.OrdinalIgnoreCase)&&raw.StartsWith("RCC_SYSCLK_DIV",StringComparison.OrdinalIgnoreCase)){
-                var matching=defs.SelectMany(d=>d.Choices).Where(c=>CI.Equals(c.Value,raw["RCC_SYSCLK_".Length..])).Select(c=>Num(c.Label)).Distinct().ToArray();
-                if(matching.Length==1)return matching[0];
+                var pipeiXiang=dingyiJi.SelectMany(d=>d.Choices).Where(c=>CI.Equals(c.Value,raw["RCC_SYSCLK_".Length..])).Select(c=>Num(c.Label)).Distinct().ToArray();
+                if(pipeiXiang.Length==1)return pipeiXiang[0];
             }
             return null;
         }
@@ -285,12 +285,12 @@ public static partial class Stm32NativeClock
             if(!Nodes.TryGetValue(id,out var n)||!resolving.Add("n:"+id))return null;
             try
             {
-                string jian=Key(n),leibie=n.Kind.ToLowerInvariant();var inputs=Inputs(n);
+                string jian=Key(n),leibie=n.Kind.ToLowerInvariant();var shuruJi=Inputs(n);
                 decimal? One(){
-                    var origins=inputs.Select(i=>i.From).Distinct(CI).ToArray();
+                    var origins=shuruJi.Select(i=>i.From).Distinct(CI).ToArray();
                     if(origins.Length==1)return Eval(origins[0]); // parallel typed edges into the same divider, e.g. LSIDIV.
                     if(origins.Length==0)return null;
-                    var yiXuanxiang=inputs.Where(i=>i.RefValue.Length>0&&CI.Equals(i.RefValue,Value(jian))).Select(i=>i.From).Distinct(CI).ToArray();
+                    var yiXuanxiang=shuruJi.Where(i=>i.RefValue.Length>0&&CI.Equals(i.RefValue,Value(jian))).Select(i=>i.From).Distinct(CI).ToArray();
                     if(yiXuanxiang.Length==1)return Eval(yiXuanxiang[0]);
                     // Legacy duplicate output inputs from alternate paths sometimes
                     // overlap conditionally. A numeric value is provable only if every
@@ -325,28 +325,28 @@ public static partial class Stm32NativeClock
                     case "output":case "activeoutput":v=One();break;
                     case "xbar": case "multiplexor":
                         var selector=Value(jian);
-                        var select=inputs.Where(i=>selector!=null&&CI.Equals(i.RefValue,selector)).Select(i=>i.From).Distinct(CI).ToArray();
-                        if(select.Length==1)v=Eval(select[0]);else if(inputs.Length==1&&inputs[0].RefValue.Length==0)v=One();break;
+                        var select=shuruJi.Where(i=>selector!=null&&CI.Equals(i.RefValue,selector)).Select(i=>i.From).Distinct(CI).ToArray();
+                        if(select.Length==1)v=Eval(select[0]);else if(shuruJi.Length==1&&shuruJi[0].RefValue.Length==0)v=One();break;
                     case "devisor":if(Mult(n) is >0 and {} d)v=One()/d;break;
                     case "multiplicator":
-                        if(Complex24Bit&&jian.StartsWith("FBDIV",StringComparison.Ordinal)&&inputs.Length==2){
-                            var fract=inputs.SingleOrDefault(i=>CI.Equals(Nodes[i.From].Kind,"fractional"));
-                            var basis=inputs.Where(i=>!CI.Equals(Nodes[i.From].Kind,"fractional")).ToArray();
+                        if(Complex24Bit&&jian.StartsWith("FBDIV",StringComparison.Ordinal)&&shuruJi.Length==2){
+                            var fract=shuruJi.SingleOrDefault(i=>CI.Equals(Nodes[i.From].Kind,"fractional"));
+                            var basis=shuruJi.Where(i=>!CI.Equals(Nodes[i.From].Kind,"fractional")).ToArray();
                             if(fract!=null&&basis.Length==1&&Eval(fract.From)==0)v=Eval(basis[0].From)*Mult(n);
                         }else v=One()*Mult(n);break;
-                    case "fractional":{var raw=Num(Value(jian));var parts=n.Parameter.Split('/');var denominator=parts.Length==2?Num(parts[1]):null;
-                        if(denominator==null&&(jian.Contains("FRACN",StringComparison.OrdinalIgnoreCase)||jian.EndsWith("FRACV",StringComparison.OrdinalIgnoreCase))&&Defs.GetValueOrDefault(jian)?.Any(p=>Num(p.Maximum)==8191)==true)denominator=8192;
+                    case "fractional":{var raw=Num(Value(jian));var zuchengBufen=n.Parameter.Split('/');var fenmu=zuchengBufen.Length==2?Num(zuchengBufen[1]):null;
+                        if(fenmu==null&&(jian.Contains("FRACN",StringComparison.OrdinalIgnoreCase)||jian.EndsWith("FRACV",StringComparison.OrdinalIgnoreCase))&&Defs.GetValueOrDefault(jian)?.Any(p=>Num(p.Maximum)==8191)==true)fenmu=8192;
                         if(raw==0&&Complex24Bit&&jian.EndsWith("FRACV",StringComparison.Ordinal))v=0;
-                        else if(denominator>0&&raw>=0){
+                        else if(fenmu>0&&raw>=0){
                             var rule=Rule(jian);
-                            if(!Complex24Bit||jian.EndsWith("FRACV",StringComparison.Ordinal)&&rule!=null&&Num(rule.Minimum)==0&&Num(rule.Maximum)==denominator-1&&raw<denominator){
+                            if(!Complex24Bit||jian.EndsWith("FRACV",StringComparison.Ordinal)&&rule!=null&&Num(rule.Minimum)==0&&Num(rule.Maximum)==fenmu-1&&raw<fenmu){
                                 string? moshi=jian.EndsWith("FRACV",StringComparison.Ordinal)?Value(jian[..^5]+"MODE"):null;
-                                if(!Complex24Bit||CI.Equals(moshi,"RCC_PLL_FRACTIONAL"))v=raw/denominator;
+                                if(!Complex24Bit||CI.Equals(moshi,"RCC_PLL_FRACTIONAL"))v=raw/fenmu;
                             }
                         }break;}
                     case "multiplicatorfrac":{
-                        var src=inputs.Where(i=>!CI.Equals(Nodes[i.From].Kind,"fractional")).ToArray();var frac=inputs.Where(i=>CI.Equals(Nodes[i.From].Kind,"fractional")).ToArray();
-                        if(src.Length==1&&frac.Length==1)v=Eval(src[0].From)*(Mult(n)+Eval(frac[0].From));break;}
+                        var laiyuan=shuruJi.Where(i=>!CI.Equals(Nodes[i.From].Kind,"fractional")).ToArray();var frac=shuruJi.Where(i=>CI.Equals(Nodes[i.From].Kind,"fractional")).ToArray();
+                        if(laiyuan.Length==1&&frac.Length==1)v=Eval(laiyuan[0].From)*(Mult(n)+Eval(frac[0].From));break;}
                 }
                 if(v<0||v>1000000000000m)v=null;
                 return memo[id]=v;
@@ -362,7 +362,7 @@ public static partial class Stm32NativeClock
                 if(n.Kind.Equals("output",StringComparison.OrdinalIgnoreCase)||n.Kind.Equals("activeOutput",StringComparison.OrdinalIgnoreCase)){
                     var k=Key(n);if(k.Length>0)Computed[k]=v.Value;}
                 foreach(var o in n.OutputConnections??[])if(Schema.Signals.TryGetValue(o.Signal,out var sk)&&Derived.Contains(sk))Computed[sk]=v.Value;
-                foreach(var inp in Inputs(n))if(Schema.Signals.TryGetValue(inp.Signal,out var sk)&&Derived.Contains(sk)&&Eval(inp.From) is {} src)Computed[sk]=src;
+                foreach(var inp in Inputs(n))if(Schema.Signals.TryGetValue(inp.Signal,out var sk)&&Derived.Contains(sk)&&Eval(inp.From) is {} laiyuan)Computed[sk]=laiyuan;
             }
             // Re-evaluate voltage, flash wait states and input ranges using the computed Hz, in declaration order.
             rules.Clear();
@@ -373,7 +373,7 @@ public static partial class Stm32NativeClock
                 var d=ds.FirstOrDefault(d=>d.Conditions.Count>0&&d.Conditions.All(c=>Expression(c,Value,Flag)==true))
                     ??ds.FirstOrDefault(d=>d.Conditions.Count==0);
                 if(d==null)continue;
-                var existing=Explicit(k);
+                var yiyouXiang=Explicit(k);
                 if(k=="PWR_Regulator_Voltage_Scale"){
                     // A Disable(!scaleN) row means the existing lower scale should
                     // not be proposed at the new frequency; its old choice may still
@@ -381,7 +381,7 @@ public static partial class Stm32NativeClock
                     // permitted scale; otherwise take the rule's valid default or a
                     // positively declared alternative.
                     bool Permitted(Stm32OfficialChoice c)=>!BlockedChoice(this,d,c)&&ChoiceEnabled(this,d,c);
-                    var suofang=d.Choices.FirstOrDefault(c=>CI.Equals(c.Value,existing)&&Permitted(c))
+                    var suofang=d.Choices.FirstOrDefault(c=>CI.Equals(c.Value,yiyouXiang)&&Permitted(c))
                         ??d.Choices.FirstOrDefault(c=>CI.Equals(c.Value,d.DefaultValue)&&ChoiceEnabled(this,d,c))
                         ??d.Choices.FirstOrDefault(Permitted);
                     if(suofang!=null)SystemFields[k]=suofang.Value;
@@ -393,10 +393,10 @@ public static partial class Stm32NativeClock
         }
         public string Write(string ioc,bool requireCompleteHistoricalClock=false)
         {
-            var fields=new Dictionary<string,string>(CI);
-            foreach(var (k,v) in Edits)fields[StoreKey(k)]=v;
-            foreach(var (k,v) in SystemFields)fields[k]=v;
-            foreach(var (k,v) in Computed)fields[k]=F(decimal.Round(v,9));
+            var ziduanJi=new Dictionary<string,string>(CI);
+            foreach(var (k,v) in Edits)ziduanJi[StoreKey(k)]=v;
+            foreach(var (k,v) in SystemFields)ziduanJi[k]=v;
+            foreach(var (k,v) in Computed)ziduanJi[k]=F(decimal.Round(v,9));
             var remove=Derived.Where(k=>!Computed.ContainsKey(k)).ToHashSet(CI); // unknown never displayed/persisted as a fresh frequency.
             // Do not destroy historical values when this model cannot yet verify an entire
             // previously saved tree (e.g. a complex multi-domain crossbar). A clock edit
@@ -414,31 +414,31 @@ public static partial class Stm32NativeClock
             foreach(var line in ioc.Replace("\r","").Split('\n')){
                 int i=line.IndexOf('=');if(i<=0||!line.StartsWith("RCC.",StringComparison.OrdinalIgnoreCase))continue;
                 string key=line[4..i];if(!key.EndsWith(".Ext",StringComparison.OrdinalIgnoreCase)&&key!="IPParameters"&&!remove.Contains(key))shuju[key]=line[(i+1)..];}
-            foreach(var (k,v) in fields)shuju[k]=v;
+            foreach(var (k,v) in ziduanJi)shuju[k]=v;
             var ip=(Stm32ClockReadback.Raw(Original,"IPParameters")??"").Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
-                .Where(k=>!remove.Contains(k)).Concat(Listed.Count==0?shuju.Keys.AsEnumerable():fields.Keys.AsEnumerable()).Distinct(CI).Order(StringComparer.OrdinalIgnoreCase);
-            fields["IPParameters"]=string.Join(',',ip);
+                .Where(k=>!remove.Contains(k)).Concat(Listed.Count==0?shuju.Keys.AsEnumerable():ziduanJi.Keys.AsEnumerable()).Distinct(CI).Order(StringComparer.OrdinalIgnoreCase);
+            ziduanJi["IPParameters"]=string.Join(',',ip);
             var duohangWenben=new List<string>();var emitted=new HashSet<string>(CI);
             foreach(var line in ioc.Replace("\r","").Split('\n')){
                 int i=line.IndexOf('=');
                 if(i>4&&line.StartsWith("RCC.",StringComparison.OrdinalIgnoreCase)){
                     var key=line[4..i];bool ext=key.EndsWith(".Ext",StringComparison.OrdinalIgnoreCase);var k=ext?key[..^4]:key;
-                    if(remove.Contains(k)||(!ext&&Listed.Count>0&&!Listed.Contains(k)&&Original.ContainsKey("RCC."+k+".Ext")&&!fields.ContainsKey(k)))continue;
-                    if(fields.TryGetValue(k,out var v)){if(!ext&&emitted.Add(k))duohangWenben.Add("RCC."+k+"="+v);continue;}}
+                    if(remove.Contains(k)||(!ext&&Listed.Count>0&&!Listed.Contains(k)&&Original.ContainsKey("RCC."+k+".Ext")&&!ziduanJi.ContainsKey(k)))continue;
+                    if(ziduanJi.TryGetValue(k,out var v)){if(!ext&&emitted.Add(k))duohangWenben.Add("RCC."+k+"="+v);continue;}}
                 if(line.Length!=0)duohangWenben.Add(line);}
-            foreach(var (k,v) in fields)if(emitted.Add(k))duohangWenben.Add("RCC."+k+"="+v);
+            foreach(var (k,v) in ziduanJi)if(emitted.Add(k))duohangWenben.Add("RCC."+k+"="+v);
             // Explicitly materialize unambiguous numeric controls and selectors only on
             // fresh projects. .Ext carries a display/default value, not peripheral enablement.
             // Do not rewrite an imported IOC or promote defaults into RCC.IPParameters.
             if(!Original.Keys.Any(k=>k.StartsWith("RCC.",StringComparison.OrdinalIgnoreCase))){
                 var added=new HashSet<string>(CI);
                 foreach(var n in Nodes.Values){
-                    var k=Key(n); var yuanshiZhi=Value(k);var rule=Rule(k);
-                    if(k.Length==0||yuanshiZhi==null||rule==null||Derived.Contains(k)||fields.ContainsKey(k)
+                    var k=Key(n); var yuanshiZhi=Value(k);var guize=Rule(k);
+                    if(k.Length==0||yuanshiZhi==null||guize==null||Derived.Contains(k)||ziduanJi.ContainsKey(k)
                         ||n.Kind is "output" or "activeOutput" ||Stm32ClockReadback.HasUnverifiedCompositeWrite(n,k)
                         ||Stm32ClockReadback.IsEditLocked(n,Original,Parameters,true,out _)||Eval(n.Id)==null)continue;
-                    if((rule.Choices.Count!=0&&!rule.Choices.Any(c=>CI.Equals(c.Value,yuanshiZhi)&&string.IsNullOrWhiteSpace(c.Condition)))
-                        ||(rule.Choices.Count==0&&Num(yuanshiZhi)==null))continue;
+                    if((guize.Choices.Count!=0&&!guize.Choices.Any(c=>CI.Equals(c.Value,yuanshiZhi)&&string.IsNullOrWhiteSpace(c.Condition)))
+                        ||(guize.Choices.Count==0&&Num(yuanshiZhi)==null))continue;
                     if(Defs[k].Any(d=>d.DefaultValue.StartsWith('='))||!added.Add(k))continue;
                     duohangWenben.Add("RCC."+k+".Ext="+yuanshiZhi);
                     if(StoreKey(k)!=k&&added.Add(StoreKey(k)))duohangWenben.Add("RCC."+StoreKey(k)+".Ext="+yuanshiZhi);

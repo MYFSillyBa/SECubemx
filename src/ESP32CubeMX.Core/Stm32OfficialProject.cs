@@ -91,13 +91,13 @@ public sealed class Stm32OfficialProject
     // Retain nulls from legacy/deserialized projects so callers see the same input semantics.
     internal Stm32OfficialProject DeepCopy()
     {
-        var copy=(Stm32OfficialProject)MemberwiseClone();
-        copy.Actions=Actions is null?null!:new(Actions);
-        copy.PinEditLocks=PinEditLocks is null?null!:new(PinEditLocks);
-        copy.AutomaticPeripheralPins=AutomaticPeripheralPins is null?null!:new(AutomaticPeripheralPins);
-        copy.ConfirmedPeripheralModes=ConfirmedPeripheralModes is null?null!:
+        var fuben=(Stm32OfficialProject)MemberwiseClone();
+        fuben.Actions=Actions is null?null!:new(Actions);
+        fuben.PinEditLocks=PinEditLocks is null?null!:new(PinEditLocks);
+        fuben.AutomaticPeripheralPins=AutomaticPeripheralPins is null?null!:new(AutomaticPeripheralPins);
+        fuben.ConfirmedPeripheralModes=ConfirmedPeripheralModes is null?null!:
             ConfirmedPeripheralModes.ToDictionary(p=>p.Key,p=>p.Value is null?null!:(string[])p.Value.Clone(),ConfirmedPeripheralModes.Comparer);
-        return copy;
+        return fuben;
     }
 }
 
@@ -163,13 +163,13 @@ public static class Stm32OfficialProjectStore
 
         var wenben = File.ReadAllText(filename);
         var zhiJi = Stm32IocDocument.Parse(wenben);
-        var reference = Stm32IocDocument.IdentifyReference(zhiJi)
+        var yinyong = Stm32IocDocument.IdentifyReference(zhiJi)
             ?? throw new InvalidDataException("IOC file does not identify an STM32 device (Mcu.UserName/Mcu.Name).");
 
         var tiaomu = db.Entries.FirstOrDefault(e =>
-                string.Equals(e.ReferenceName, reference, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(e.DescriptorName, reference, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidDataException($"Device '{reference}' is not present in the official STM32 database.");
+                string.Equals(e.ReferenceName, yinyong, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(e.DescriptorName, yinyong, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidDataException($"Device '{yinyong}' is not present in the official STM32 database.");
 
         var gongcheng = Create(tiaomu);
         gongcheng.InitialIoc = wenben;
@@ -183,8 +183,8 @@ public static class Stm32OfficialProjectStore
             gongcheng.Compiler=compiler;
         if(zhiJi.TryGetValue("ProjectManager.CoupleFile",out var split)&&bool.TryParse(split,out bool parsedSplit))
             gongcheng.SplitPeripheralFiles=parsedSplit;
-        if(zhiJi.TryGetValue("ProjectManager.LibraryCopy",out var copy)&&!string.IsNullOrWhiteSpace(copy))
-            gongcheng.LibraryCopyMode=copy switch { "0"=>"copy all", "1"=>"copy only", "2"=>"copy as reference", _=>"IOC("+copy+")" };
+        if(zhiJi.TryGetValue("ProjectManager.LibraryCopy",out var fuben)&&!string.IsNullOrWhiteSpace(fuben))
+            gongcheng.LibraryCopyMode=fuben switch { "0"=>"copy all", "1"=>"copy only", "2"=>"copy as reference", _=>"IOC("+fuben+")" };
         gongcheng.TrustZoneMode = Stm32OfficialTrustZone.ReadChoice(wenben);
         if (gongcheng.TrustZoneMode is null) gongcheng.ContextProjectName = Stm32OfficialTrustZone.ReadContext(wenben);
         // Imported IOC is only a starting point; it must be validated by STM32CubeMX before it is trusted.
@@ -213,9 +213,9 @@ public static class Stm32OfficialProjectStore
         set("ProjectManager.TargetToolchain",p.Toolchain,toolchain);
         set("ProjectManager.CompilerLinker",p.Compiler,compiler);
         set("ProjectManager.CoupleFile",p.SplitPeripheralFiles?"true":"false",split?"true":"false");
-        string? copy=copyMode switch { "copy all"=>"0", "copy only"=>"1", "copy as reference"=>"2", _=>null };
-        if(copy is not null&&(!zhiJi.ContainsKey("ProjectManager.LibraryCopy")||p.LibraryCopyMode!=copyMode))
-            zhiJi["ProjectManager.LibraryCopy"]=copy;
+        string? fuben=copyMode switch { "copy all"=>"0", "copy only"=>"1", "copy as reference"=>"2", _=>null };
+        if(fuben is not null&&(!zhiJi.ContainsKey("ProjectManager.LibraryCopy")||p.LibraryCopyMode!=copyMode))
+            zhiJi["ProjectManager.LibraryCopy"]=fuben;
         p.Name=cleanName;p.Toolchain=toolchain;p.Compiler=compiler;p.FirmwarePath=firmwarePath;
         p.SplitPeripheralFiles=split;p.LibraryCopyMode=copyMode;
         p.InitialIoc=Stm32NativeEngine.Serialize(zhiJi);
@@ -229,16 +229,16 @@ public static class Stm32OfficialProjectStore
             using var shujuliu = File.OpenRead(filename);
             using var wendang = JsonDocument.Parse(shujuliu);
             if (wendang.RootElement.ValueKind != JsonValueKind.Object) return false;
-            foreach (var property in wendang.RootElement.EnumerateObject())
+            foreach (var shuxing in wendang.RootElement.EnumerateObject())
             {
-                if (!string.Equals(property.Name, "FormatVersion", StringComparison.OrdinalIgnoreCase)) continue;
-                return property.Value.ValueKind == JsonValueKind.Number
-                    && property.Value.TryGetInt32(out var banben)
+                if (!string.Equals(shuxing.Name, "FormatVersion", StringComparison.OrdinalIgnoreCase)) continue;
+                return shuxing.Value.ValueKind == JsonValueKind.Number
+                    && shuxing.Value.TryGetInt32(out var banben)
                     && banben == CurrentFormatVersion;
             }
             return false;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+        catch (Exception yichang) when (yichang is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             return false;
         }
@@ -354,13 +354,13 @@ public static class Stm32IocDocument
         // count. They are not active pads. Older IOC files may omit a usable count.
         var counted = int.TryParse(GetValue(zhiJi, "Mcu.PinsNb")?.Trim(), NumberStyles.None,
             CultureInfo.InvariantCulture, out int yinjiaoShuliang);
-        foreach (var pair in zhiJi)
+        foreach (var peidui in zhiJi)
         {
-            var pipeiJieguo = PinKeyRegex.Match(pair.Key);
+            var pipeiJieguo = PinKeyRegex.Match(peidui.Key);
             if (!pipeiJieguo.Success) continue;
             if (counted && (!int.TryParse(pipeiJieguo.Groups["n"].Value, NumberStyles.None,
                 CultureInfo.InvariantCulture, out int n) || n >= yinjiaoShuliang)) continue;
-            var yinjiao = pair.Value.Trim();
+            var yinjiao = peidui.Value.Trim();
             if (yinjiao.Length == 0) continue;
 
             // Official CubeMX stores the signal under the referenced pin name (e.g. PA9.Signal=USART1_TX).
@@ -378,7 +378,7 @@ public static class Stm32IocDocument
     public static string? GetValue(IReadOnlyDictionary<string, string> values, string key)
     {
         if (values is null || string.IsNullOrEmpty(key)) return null;
-        if (values.TryGetValue(key, out var direct)) return direct;
+        if (values.TryGetValue(key, out var zhijieXiang)) return zhijieXiang;
         if (values.TryGetValue(key + ".Ext", out var extended)) return extended;
         return null;
     }
@@ -396,9 +396,9 @@ public static class Stm32IocDocument
     public static bool MatchesReference(IReadOnlyDictionary<string, string> values, string referenceName)
     {
         if (string.IsNullOrWhiteSpace(referenceName)) return false;
-        var reference = IdentifyReference(values);
-        if (string.IsNullOrWhiteSpace(reference)) return false;
-        return string.Equals(reference, referenceName.Trim(), StringComparison.OrdinalIgnoreCase);
+        var yinyong = IdentifyReference(values);
+        if (string.IsNullOrWhiteSpace(yinyong)) return false;
+        return string.Equals(yinyong, referenceName.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool EndsWithOddBackslashes(ReadOnlySpan<char> segment)
@@ -438,26 +438,26 @@ public static class Stm32IocDocument
     {
         if (value.IndexOf('\\') < 0) return value;
         var builder = new StringBuilder(value.Length);
-        for (var i = 0; i < value.Length; i++)
+        for (var xunhuanSuoyin = 0; xunhuanSuoyin < value.Length; xunhuanSuoyin++)
         {
-            var ch = value[i];
-            if (ch != '\\' || i + 1 >= value.Length) { builder.Append(ch); continue; }
-            var next = value[++i];
-            switch (next)
+            var ch = value[xunhuanSuoyin];
+            if (ch != '\\' || xunhuanSuoyin + 1 >= value.Length) { builder.Append(ch); continue; }
+            var xiayiXiang = value[++xunhuanSuoyin];
+            switch (xiayiXiang)
             {
                 case 't': builder.Append('\t'); break;
                 case 'n': builder.Append('\n'); break;
                 case 'r': builder.Append('\r'); break;
                 case 'f': builder.Append('\f'); break;
                 case 'u':
-                    if (i + 4 < value.Length && int.TryParse(value.AsSpan(i + 1, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code))
+                    if (xunhuanSuoyin + 4 < value.Length && int.TryParse(value.AsSpan(xunhuanSuoyin + 1, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var daima))
                     {
-                        builder.Append((char)code);
-                        i += 4;
+                        builder.Append((char)daima);
+                        xunhuanSuoyin += 4;
                     }
                     else builder.Append('u');
                     break;
-                default: builder.Append(next); break;
+                default: builder.Append(xiayiXiang); break;
             }
         }
         return builder.ToString();

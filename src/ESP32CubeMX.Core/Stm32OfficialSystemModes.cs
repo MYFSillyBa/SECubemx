@@ -22,10 +22,10 @@ public static class Stm32OfficialSystemModes
         if(string.IsNullOrWhiteSpace(condition))return false;
         bool? ReadVariable(string name)
         {
-            if(device.Properties.TryGetValue(name,out var property))
+            if(device.Properties.TryGetValue(name,out var shuxing))
             {
-                if(bool.TryParse(property,out var b))return b;
-                if(property=="1")return true;if(property=="0")return false;
+                if(bool.TryParse(shuxing,out var b))return b;
+                if(shuxing=="1")return true;if(shuxing=="0")return false;
             }
             if(name.EndsWith("_Exist",StringComparison.OrdinalIgnoreCase))
             {

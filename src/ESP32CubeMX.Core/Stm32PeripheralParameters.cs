@@ -13,13 +13,13 @@ public static class Stm32PeripheralParameters
     public static IReadOnlyList<Stm32PeripheralField> Project(Stm32OfficialDevice device, Stm32OfficialIpProfile profile,
             IReadOnlyList<string> modes, IReadOnlyDictionary<string,string> ioc, IEnumerable<Stm32OfficialAction> actions)
     {
-        if(Stm32NativeAdc.Project(device,profile,modes,ioc) is {} adc)return adc;
+        if(Stm32NativeAdc.Project(device,profile,modes,ioc) is {} moshuZhuanhuan)return moshuZhuanhuan;
         var fixedValues=new Dictionary<string,string>(CI);
         bool fixedKnown=true;
         try{
             foreach(var m in modes)foreach(var (mingcheng,zhi) in Stm32NativeModeRules.FixedSettings(profile,m))
             {
-                if(fixedValues.TryGetValue(mingcheng,out var old)&&old!=zhi)fixedKnown=false;
+                if(fixedValues.TryGetValue(mingcheng,out var jiuXiang)&&jiuXiang!=zhi)fixedKnown=false;
                 fixedValues[mingcheng]=zhi;
             }
         }catch(InvalidDataException){fixedKnown=false;}
@@ -31,20 +31,20 @@ public static class Stm32PeripheralParameters
             recorded.TryAdd(item.Key[qianzhui.Length..^4],item.Value);
         foreach(var a in actions.Where(a=>a.Kind==Stm32OfficialActionKind.IpParameter&&CI.Equals(a.Target,profile.Ip.Instance)))
             recorded[a.Name]=a.Value;
-        var mingchengJi=new HashSet<string>(CI); var seen=new HashSet<string>(CI);
+        var mingchengJi=new HashSet<string>(CI); var yijianXiang=new HashSet<string>(CI);
         var definitions=profile.Modes.GroupBy(x=>x.Name,CI).ToDictionary(g=>g.Key,g=>g.ToList(),CI);
         void Inherit(string? mode)
         {
-            if(string.IsNullOrEmpty(mode)||!seen.Add(mode)||!definitions.TryGetValue(mode,out var defs))return;
+            if(string.IsNullOrEmpty(mode)||!yijianXiang.Add(mode)||!definitions.TryGetValue(mode,out var defs))return;
             foreach(var m in defs){mingchengJi.UnionWith(m.Parameters);Inherit(m.BaseMode);}
         }
         foreach(var moshi in modes)Inherit(moshi);
-        var defaultValues=profile.Parameters.Where(p=>p.Conditions.Count==0&&!string.IsNullOrWhiteSpace(p.DefaultValue))
+        var morenZhijihe=profile.Parameters.Where(p=>p.Conditions.Count==0&&!string.IsNullOrWhiteSpace(p.DefaultValue))
             .GroupBy(p=>p.Name,CI).Where(g=>g.Select(x=>x.DefaultValue).Distinct().Count()==1)
             .ToDictionary(g=>g.Key,g=>g.First().DefaultValue,CI);
         var suoyin=Regex.Match(profile.Ip.Instance,@"\d+$").Value;
         string? Value(string key)=>key=="$Index" ? suoyin.Length==0?null:suoyin :
-            recorded.GetValueOrDefault(key)??defaultValues.GetValueOrDefault(key)??device.Properties.GetValueOrDefault(key);
+            recorded.GetValueOrDefault(key)??morenZhijihe.GetValueOrDefault(key)??device.Properties.GetValueOrDefault(key);
         // Confirm the single selected SPI mode contributes the master semaphore in every
         // corresponding XML leaf. Missing/mixed evidence does not prove a role false.
         bool? provedSpiMaster=null;
@@ -75,7 +75,7 @@ public static class Stm32PeripheralParameters
         {
             bool? jieguo=true;foreach(var c in p.Conditions){var r=Condition(c);if(r==false)return false;if(r is null)jieguo=null;}return jieguo;
         }
-        var rows=new List<Stm32PeripheralField>();
+        var hangJi=new List<Stm32PeripheralField>();
         foreach(var fenzu in profile.Parameters.Where(p=>p.Visible&&!string.IsNullOrWhiteSpace(p.Name)&&(mingchengJi.Count==0||mingchengJi.Contains(p.Name))).GroupBy(p=>p.Name,CI))
         {
             var houxuanJi=fenzu.Select(p=>(P:p,Applicable:Allowed(p))).Where(x=>x.Applicable!=false).ToList();
@@ -83,24 +83,24 @@ public static class Stm32PeripheralParameters
             var p=houxuanJi[0].P;
             bool unambiguous=houxuanJi.Count==1&&houxuanJi[0].Applicable==true;
             var yuanshiZhi=recorded.GetValueOrDefault(p.Name); var dangqianZhi=yuanshiZhi??p.DefaultValue;
-            var choices=p.Choices.Where(c=>!string.IsNullOrWhiteSpace(c.Value)&&Condition(c.Condition)==true).DistinctBy(c=>c.Value).ToArray();
+            var xuanzeXiangJi=p.Choices.Where(c=>!string.IsNullOrWhiteSpace(c.Value)&&Condition(c.Condition)==true).DistinctBy(c=>c.Value).ToArray();
             bool plain=p.Display.Length==0||CI.Equals(p.Display,"value");
-            bool leixing=choices.Length>0||Numeric(p.Type);
-            bool declared=mingchengJi.Contains(p.Name);
-            bool edit=declared&&unambiguous&&plain&&leixing;
-            string yuanyin=modes.Count==0?"请先启用工作模式":!declared?"此模式未声明可编辑字段":!unambiguous?"当前条件或参数版本不明确，仅显示":!plain||!leixing?"由原厂计算或当前不支持直接修改":"";
+            bool leixing=xuanzeXiangJi.Length>0||Numeric(p.Type);
+            bool yishengmingXiang=mingchengJi.Contains(p.Name);
+            bool edit=yishengmingXiang&&unambiguous&&plain&&leixing;
+            string yuanyin=modes.Count==0?"请先启用工作模式":!yishengmingXiang?"此模式未声明可编辑字段":!unambiguous?"当前条件或参数版本不明确，仅显示":!plain||!leixing?"由原厂计算或当前不支持直接修改":"";
             if(!edit&&yuanshiZhi==null)dangqianZhi="";
-            if(choices.Length!=0&&yuanshiZhi==null&&choices.All(x=>x.Value!=dangqianZhi))dangqianZhi=""; // e.g. unresolved XML sentinel, never present it as an actual option.
-            if(fixedValues.TryGetValue(p.Name,out var modeValue))
+            if(xuanzeXiangJi.Length!=0&&yuanshiZhi==null&&xuanzeXiangJi.All(x=>x.Value!=dangqianZhi))dangqianZhi=""; // e.g. unresolved XML sentinel, never present it as an actual option.
+            if(fixedValues.TryGetValue(p.Name,out var moshiZhi))
             {
-                edit=false;dangqianZhi=yuanshiZhi??modeValue;
-                yuanyin=yuanshiZhi is not null&&yuanshiZhi!=modeValue?"导入的值与模式固定参数不一致，保留原值，不自动更改。":"由已选原生模式固定，切换模式时更新。";
-                choices=choices.Where(c=>c.Value==modeValue).ToArray();
+                edit=false;dangqianZhi=yuanshiZhi??moshiZhi;
+                yuanyin=yuanshiZhi is not null&&yuanshiZhi!=moshiZhi?"导入的值与模式固定参数不一致，保留原值，不自动更改。":"由已选原生模式固定，切换模式时更新。";
+                xuanzeXiangJi=xuanzeXiangJi.Where(c=>c.Value==moshiZhi).ToArray();
             }
             if(!fixedKnown){edit=false;yuanyin="固定模式参数无法独立确认。";}
-            rows.Add(new(p,dangqianZhi,edit,yuanshiZhi is not null,yuanyin,choices));
+            hangJi.Add(new(p,dangqianZhi,edit,yuanshiZhi is not null,yuanyin,xuanzeXiangJi));
         }
-        return Stm32NativeAdc.Supports(device,profile.Ip)?rows.Select(x=>x with{Editable=false,Reason="当前 ADC 通道/采样序列不是已核验的单通道模式，保留原配置。"}).ToArray():rows;
+        return Stm32NativeAdc.Supports(device,profile.Ip)?hangJi.Select(x=>x with{Editable=false,Reason="当前 ADC 通道/采样序列不是已核验的单通道模式，保留原配置。"}).ToArray():hangJi;
     }
 
     public static bool Numeric(string t)=>t.Contains("int",StringComparison.OrdinalIgnoreCase)
@@ -116,8 +116,8 @@ public static class Stm32PeripheralParameters
             if(!decimal.TryParse(value,NumberStyles.Float,CultureInfo.InvariantCulture,out var n)||
                 (p.Type.Contains("int",StringComparison.OrdinalIgnoreCase)&&n!=decimal.Truncate(n)))
             {error="请输入有效的"+(p.Type.Contains("int",StringComparison.OrdinalIgnoreCase)?"整数":"数值")+"。";return false;}
-            if((decimal.TryParse(p.Minimum,NumberStyles.Float,CultureInfo.InvariantCulture,out var min)&&n<min)
-                ||(decimal.TryParse(p.Maximum,NumberStyles.Float,CultureInfo.InvariantCulture,out var max)&&n>max))
+            if((decimal.TryParse(p.Minimum,NumberStyles.Float,CultureInfo.InvariantCulture,out var zuixiaoZhi)&&n<zuixiaoZhi)
+                ||(decimal.TryParse(p.Maximum,NumberStyles.Float,CultureInfo.InvariantCulture,out var zuidaZhi)&&n>zuidaZhi))
             {error=$"超出允许范围 {p.Minimum} ～ {p.Maximum} {p.Unit}。";return false;}
         }
         return true;

@@ -22,7 +22,7 @@ public sealed partial class Stm32SupportPackageManager
                 }
             }
         }
-        catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){}
+        catch(Exception yichang)when(yichang is IOException or UnauthorizedAccessException){}
         return null;
     }
     private static string[] sxyczgml(IEnumerable<string?> candidates)
@@ -35,7 +35,7 @@ public sealed partial class Stm32SupportPackageManager
                 if(string.IsNullOrWhiteSpace(p)||!Path.IsPathFullyQualified(p)||!Directory.Exists(p))continue;
                 string full=Path.GetFullPath(p);jclj(full);jieguo.Add(full);
             }
-            catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){}
+            catch(Exception yichang)when(yichang is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){}
         }
         return jieguo.ToArray();
     }
@@ -46,7 +46,7 @@ public sealed partial class Stm32SupportPackageManager
             return Directory.Exists(folder)?Directory.EnumerateDirectories(folder,search,SearchOption.TopDirectoryOnly)
                 .Where(d=>!Reparse(d)&&!Path.GetFileName(d).StartsWith('.')).Take(512).ToArray():[];
         }
-        catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){return [];}
+        catch(Exception yichang)when(yichang is IOException or UnauthorizedAccessException or ArgumentException){return [];}
     }
     private static string[] wbckjh()
     {
@@ -63,10 +63,10 @@ public sealed partial class Stm32SupportPackageManager
             Environment.GetEnvironmentVariable("STM32CUBE_F4_REPOSITORY")
         };
         // Read ONLY the repository path key from the official user's updater settings.
-        foreach(var dir in new[]{".stm32cubemx",".stm32cubemx2"})
+        foreach(var mulu in new[]{".stm32cubemx",".stm32cubemx2"})
         {
-            houxuanJi.Add(IniValue(Path.Combine(home,dir,"plugins","updater","updater.ini"),"RepositoryPath"));
-            houxuanJi.Add(IniValue(Path.Combine(home,dir,"updater.ini"),"RepositoryPath"));
+            houxuanJi.Add(IniValue(Path.Combine(home,mulu,"plugins","updater","updater.ini"),"RepositoryPath"));
+            houxuanJi.Add(IniValue(Path.Combine(home,mulu,"updater.ini"),"RepositoryPath"));
         }
         foreach(string xilie in new[]{"C0","F0","F1","F2","F3","F4","F7","G0","G4","H5","H7","H7RS","L0","L1","L4","L5","N6","U0","U3","U5","WB","WB0","WBA","WL","WL3"})
         {
@@ -80,19 +80,19 @@ public sealed partial class Stm32SupportPackageManager
     {
         var visited=new HashSet<string>(Eq);
         foreach(string jichuLujing in wbckjh())
-        foreach(string dir in new[]{jichuLujing}.Concat(Immediate(jichuLujing,family==null?"STM32Cube_FW_*":"STM32Cube_FW_"+FamilyName(family)[5..]+"_*")))
+        foreach(string mulu in new[]{jichuLujing}.Concat(Immediate(jichuLujing,family==null?"STM32Cube_FW_*":"STM32Cube_FW_"+FamilyName(family)[5..]+"_*")))
         {
-            if(!visited.Add(dir))continue;
+            if(!visited.Add(mulu))continue;
             Stm32SupportPackageVersion? hang=null;
             try
             {
-                if(!File.Exists(Path.Combine(dir,"package.xml")))continue;
-                var z=FirmwareInfo(dir);
+                if(!File.Exists(Path.Combine(mulu,"package.xml")))continue;
+                var z=FirmwareInfo(mulu);
                 if(family!=null&&z.Family!=FamilyName(family))continue;
-                hang=Row(z.Family,z.Id,z.Version,"Firmware",true,true,false,dir,null,
+                hang=Row(z.Family,z.Id,z.Version,"Firmware",true,true,false,mulu,null,
                     "电脑上已有的完整 SDK，自动识别并供匹配的原生生成器只读使用；软件不会卸载或修改。","外部已安装");
             }
-            catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or InvalidDataException or XmlException or InvalidOperationException or ArgumentException){}
+            catch(Exception yichang)when(yichang is IOException or UnauthorizedAccessException or InvalidDataException or XmlException or InvalidOperationException or ArgumentException){}
             if(hang!=null)yield return new(hang,true);
         }
     }
@@ -101,17 +101,17 @@ public sealed partial class Stm32SupportPackageManager
         if(!OperatingSystem.IsWindows())yield break;
         var paths=new List<string>();
         foreach(var hive in new[]{RegistryHive.LocalMachine,RegistryHive.CurrentUser})
-        foreach(var view in new[]{RegistryView.Registry32,RegistryView.Registry64})
+        foreach(var shitu in new[]{RegistryView.Registry32,RegistryView.Registry64})
         {
             try
             {
-                using var k=RegistryKey.OpenBaseKey(hive,view);
+                using var k=RegistryKey.OpenBaseKey(hive,shitu);
                 using var m=k.OpenSubKey(@"SOFTWARE\Keil\Products\MDK",false);
                 if(m!=null)
                 foreach(var jian in new[]{"Path","RTEPath","PackRoot","PackPath"})
                     if(m.GetValue(jian) is string s&&!string.IsNullOrWhiteSpace(s))paths.Add(s.Trim('"'));
             }
-            catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException){}
+            catch(Exception yichang)when(yichang is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException){}
         }
         foreach(var p in paths.Distinct(Eq))yield return p;
     }
@@ -119,12 +119,12 @@ public sealed partial class Stm32SupportPackageManager
     {
         string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            common=Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+            gongtongXiang=Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         var houxuanJi=new List<string?>
         {
             Environment.GetEnvironmentVariable("CMSIS_PACK_ROOT"),Environment.GetEnvironmentVariable("CMSIS_PACK_PATH"),
             Environment.GetEnvironmentVariable("SECUBEMX_HAL2_DFP_PATH"),
-            Path.Combine(local,"Arm","Packs"),Path.Combine(local,"Keil","Packs"),Path.Combine(common,"Arm","Packs"),
+            Path.Combine(local,"Arm","Packs"),Path.Combine(local,"Keil","Packs"),Path.Combine(gongtongXiang,"Arm","Packs"),
             Path.Combine(home,".cmsis","packs"),Path.Combine(home,".cmsis","pack"),
             Path.Combine(home,"STM32CubeMX2","Packs"),Path.Combine(home,".stm32cubemx2","packs")
         };
@@ -155,7 +155,7 @@ public sealed partial class Stm32SupportPackageManager
             return Immediate(path).Any(d=>Directory.EnumerateFiles(d,"*",SearchOption.TopDirectoryOnly).Any()||
                 Immediate(d).Any(n=>Directory.EnumerateFiles(n,"*",SearchOption.TopDirectoryOnly).Any()));
         }
-        catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){return false;}
+        catch(Exception yichang)when(yichang is IOException or UnauthorizedAccessException){return false;}
     }
     private static string PackFamily(string vendor,string name)
     {
@@ -192,27 +192,27 @@ public sealed partial class Stm32SupportPackageManager
                 houxuanJi.Add(Path.Combine(gen,spec.Id));
                 houxuanJi.Add(Path.Combine(gen,spec.Id.Replace('-','_')));
             }
-            foreach(var dir in sxyczgml(houxuanJi))
+            foreach(var mulu in sxyczgml(houxuanJi))
             {
-                if(bundled.Contains(dir)||!visited.Add(dir))continue;
+                if(bundled.Contains(mulu)||!visited.Add(mulu))continue;
                 ExternalPack? pack=null;
                 try
                 {
-                    var wenjianJi=Directory.EnumerateFiles(dir,"*.pdsc",SearchOption.TopDirectoryOnly).Take(2).ToArray();
-                    if(wenjianJi.Length!=1||Reparse(wenjianJi[0])||!IsPackPayload(dir))continue;
+                    var wenjianJi=Directory.EnumerateFiles(mulu,"*.pdsc",SearchOption.TopDirectoryOnly).Take(2).ToArray();
+                    if(wenjianJi.Length!=1||Reparse(wenjianJi[0])||!IsPackPayload(mulu))continue;
                     var x=Xml(wenjianJi[0]);string vendor=(string?)x.Root?.Element("vendor")??"",name=(string?)x.Root?.Element("name")??"";
                     string banben=(string?)x.Root?.Element("releases")?.Element("release")?.Attribute("version")??"";
                     if(!Segment.IsMatch(vendor)||!Segment.IsMatch(name)||!Version.TryParse(banben,out _))continue;
-                    string leaf=Path.GetFileName(dir);
-                    if(Version.TryParse(leaf,out var versionInPath)&&versionInPath!=Version.Parse(banben))continue;
+                    string yejiedian=Path.GetFileName(mulu);
+                    if(Version.TryParse(yejiedian,out var versionInPath)&&versionInPath!=Version.Parse(banben))continue;
                     bool dfp=name.EndsWith("_DFP",StringComparison.OrdinalIgnoreCase);
                     var spec=specs.FirstOrDefault(s=>Eq.Equals(s.Id.Replace('-','_'),name)&&s.Version==banben&&(family==null||s.Family==FamilyName(family)));
                     if(spec!=null)
                     {
                         try
                         {
-                            var verified=VerifyDfp(dir);
-                            pack=new(Row(verified.Family,verified.Id,banben,"DFP",true,true,false,dir,null,
+                            var verified=VerifyDfp(mulu);
+                            pack=new(Row(verified.Family,verified.Id,banben,"DFP",true,true,false,mulu,null,
                                 "已安装的官方器件描述包；版本和数据 SHA256 与软件的已验证原生目录完全匹配，外部目录只读。","外部已安装"),true);
                         }
                         catch(Exception ex)when(ex is IOException or InvalidDataException or JsonException or InvalidOperationException or UnauthorizedAccessException or XmlException){}
@@ -224,7 +224,7 @@ public sealed partial class Stm32SupportPackageManager
                             (vendor.Equals("Keil",StringComparison.OrdinalIgnoreCase)||vendor.Equals("STMicroelectronics",StringComparison.OrdinalIgnoreCase))&&
                             (name.StartsWith("STM32",StringComparison.OrdinalIgnoreCase)||name.StartsWith("X-CUBE-",StringComparison.OrdinalIgnoreCase));
                         if(!related)continue;
-                        pack=new(Row(PackFamily(vendor,name),vendor+"."+name,banben,dfp?"CMSIS DFP":"CMSIS / 扩展包",true,true,false,dir,null,
+                        pack=new(Row(PackFamily(vendor,name),vendor+"."+name,banben,dfp?"CMSIS DFP":"CMSIS / 扩展包",true,true,false,mulu,null,
                             "已识别安装目录和 PDSC 版本及实际数据；外部只读。该包未验证可直接用于 SECubemx 的配置或工程生成。","已识别（只读）"),false);
                     }
                 }

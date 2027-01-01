@@ -34,40 +34,40 @@ public sealed partial class MainWindow
             return;
         }
         SchematicRecognitionResult houxuanJi = SchematicRecognizer.Recognize(kuaizhao);
-        SchematicControllerCandidate? controller = houxuanJi.Controllers.FirstOrDefault(c =>
+        SchematicControllerCandidate? kongzhiqi = houxuanJi.Controllers.FirstOrDefault(c =>
             c.Reference.Equals(zhuangtai.ControllerRef,StringComparison.OrdinalIgnoreCase)&&c.Target==zhuangtai.Target&&SchematicSyncPlanner.CompatiblePackage(zhuangtai.PackageId,c.PackageId));
-        if (controller is null)
+        if (kongzhiqi is null)
         {
             await ConfirmAsync("主控资料已变化", $"未在最新原理图中找到上次选择的主控 {zhuangtai.ControllerRef}（{zhuangtai.Target} / {zhuangtai.PackageId}）。\n请确认主控型号和封装没有改动，或从欢迎页重新导入。");
             return;
         }
-        SchematicRecognitionResult recognition = SchematicRecognizer.Recognize(kuaizhao, controller);
-        SchematicUpdatePlan plan = SchematicSyncPlanner.PlanUpdate(project, recognition);
-        if (plan.Changes.Count == 0&&!recognition.Proposals.Any(p=>p.IsPin&&p.Confidence!=SchematicConfidence.Confirmed))
+        SchematicRecognitionResult recognition = SchematicRecognizer.Recognize(kuaizhao, kongzhiqi);
+        SchematicUpdatePlan fangan = SchematicSyncPlanner.PlanUpdate(project, recognition);
+        if (fangan.Changes.Count == 0&&!recognition.Proposals.Any(p=>p.IsPin&&p.Confidence!=SchematicConfidence.Confirmed))
         {
             SetStatus("从嘉立创读取成功，没有需要应用的配置变化。");
             return;
         }
-        string yuqiZhi=SerializeProject();
-        var duihuakuang = new SchematicImportWindow(kuaizhao,recognition,plan,project,project.SdkPath);
+        string yuqiZhi=xlhgc();
+        var duihuakuang = new SchematicImportWindow(kuaizhao,recognition,fangan,project,project.SdkPath);
         if (await duihuakuang.ShowDialog<bool>(this) != true) return;
         if(!ClockDraftAllowsReplacement("同步原理图"))return;
-        if(SerializeProject()!=yuqiZhi){await ConfirmAsync("工程已修改","收到原理图后，当前工程又发生了修改，请重新同步。");return;}
-        ProjectConfig next = SchematicSyncPlanner.ApplyUpdate(project,duihuakuang.FinalPlan??plan,duihuakuang.SelectedChangeIds);
+        if(xlhgc()!=yuqiZhi){await ConfirmAsync("工程已修改","收到原理图后，当前工程又发生了修改，请重新同步。");return;}
+        ProjectConfig xiayiXiang = SchematicSyncPlanner.ApplyUpdate(project,duihuakuang.FinalPlan??fangan,duihuakuang.SelectedChangeIds);
         HashSet<string> previousErrors = ConfigValidator.Validate(project).Where(d => d.Severity == "错误").Select(d => d.Message).ToHashSet();
-        Diagnostic[] newErrors = ConfigValidator.Validate(next).Where(d => d.Severity == "错误" && !previousErrors.Contains(d.Message)).ToArray();
-        if (newErrors.Length > 0)
+        Diagnostic[] xinjianCuowujihe = ConfigValidator.Validate(xiayiXiang).Where(d => d.Severity == "错误" && !previousErrors.Contains(d.Message)).ToArray();
+        if (xinjianCuowujihe.Length > 0)
         {
-            await ConfirmAsync("同步结果需要检查","配置未通过校验，已保留原工程。\n"+string.Join("\n",newErrors.Select(e=>"• "+e.Message)));
+            await ConfirmAsync("同步结果需要检查","配置未通过校验，已保留原工程。\n"+string.Join("\n",xinjianCuowujihe.Select(e=>"• "+e.Message)));
             return;
         }
-        project = next;
-        MarkChanged();
-        RefreshAll();
+        project = xiayiXiang;
+        bjybg();
+        sxqb();
         SetStatus("已从嘉立创EDA更新配置 · 可以撤销");
     }
 
-    private async Task ImportSnapshotFileAsync()
+    private async Task ybdrkzwj()
     {
         if (schematicSyncRunning) return;
         if (hasProject && IsDirty && !await ConfirmAsync("导入原理图快照", "当前工程有未保存的修改。导入将新建工程，是否继续？")) return;
@@ -89,9 +89,9 @@ public sealed partial class MainWindow
         schematicSyncRunning = true;
         try
         {
-            using CancellationTokenSource cancellation = new();
+            using CancellationTokenSource quxiaoCaozuo = new();
             SchematicConnectorServer fuwuqi;
-            try { fuwuqi = SchematicConnectorServer.Start(cancellation.Token); }
+            try { fuwuqi = SchematicConnectorServer.Start(quxiaoCaozuo.Token); }
             catch (Exception error)
             {
                 await ConfirmAsync("无法打开本机连接", error.Message);
@@ -99,21 +99,21 @@ public sealed partial class MainWindow
             }
             await using (fuwuqi)
             {
-                Task<string> snapshotTask = fuwuqi.WaitForSnapshotAsync(cancellation.Token);
+                Task<string> kuaizhaoRenwu = fuwuqi.WaitForSnapshotAsync(quxiaoCaozuo.Token);
                 var wait = new SchematicWaitWindow(fuwuqi.Port);
-                Task<bool> dialogTask = wait.ShowDialog<bool>(this);
-                Task completed = await Task.WhenAny(snapshotTask, dialogTask);
-                if (completed == snapshotTask)
+                Task<bool> duihuakuangRenwu = wait.ShowDialog<bool>(this);
+                Task completed = await Task.WhenAny(kuaizhaoRenwu, duihuakuangRenwu);
+                if (completed == kuaizhaoRenwu)
                 {
                     wait.Close();
                     string jsonShuju;
-                    try { jsonShuju = await snapshotTask; }
+                    try { jsonShuju = await kuaizhaoRenwu; }
                     catch (Exception error)
                     {
                         await ConfirmAsync("无法读取原理图", error.Message);
                         return null;
                     }
-                    try { await dialogTask; } catch { }
+                    try { await duihuakuangRenwu; } catch { }
                     try { return SchematicSnapshotReader.Parse(jsonShuju); }
                     catch (Exception error)
                     {
@@ -121,8 +121,8 @@ public sealed partial class MainWindow
                         return null;
                     }
                 }
-                cancellation.Cancel();
-                try { await snapshotTask; } catch (OperationCanceledException) { }
+                quxiaoCaozuo.Cancel();
+                try { await kuaizhaoRenwu; } catch (OperationCanceledException) { }
                 return null;
             }
         }
@@ -141,10 +141,10 @@ public sealed partial class MainWindow
         var duihuakuang = new SchematicImportWindow(snapshot,recognition,sdkPath:preferred);
         if (await duihuakuang.ShowDialog<bool>(this) != true || duihuakuang.FinalRecognition?.SelectedController is null) return;
         string mubiao=duihuakuang.FinalRecognition.SelectedController.Target;
-        string sdk=IdfVersionSupport.SupportsTarget(SdkRunner.ReadVersion(preferred),mubiao)?preferred:
+        string kaifabao=IdfVersionSupport.SupportsTarget(SdkRunner.ReadVersion(preferred),mubiao)?preferred:
             SdkRunner.DiscoverAll().FirstOrDefault(s=>IdfVersionSupport.SupportsTarget(s.Version,mubiao))?.Path??"";
-        ProjectConfig imported = SchematicSyncPlanner.CreateProject(duihuakuang.FinalRecognition, duihuakuang.SelectedProposals, sdk);
-        StartProjectConfig(imported);
+        ProjectConfig imported = SchematicSyncPlanner.CreateProject(duihuakuang.FinalRecognition, duihuakuang.SelectedProposals, kaifabao);
+        qdgcpz(imported);
         SetStatus("已从嘉立创EDA导入 · 请检查配置后保存工程");
     }
 }

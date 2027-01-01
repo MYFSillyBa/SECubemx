@@ -23,7 +23,7 @@ public static class Stm32ActionRules
     private static readonly Regex SafeModeNameRegex=new(@"^[A-Za-z0-9_.\-+/():,\[\] ]{1,256}$",RegexOptions.Compiled|RegexOptions.CultureInvariant);
     public static bool CanAddressModeName(string? name) =>
         !string.IsNullOrWhiteSpace(name) && name==name.Trim() && SafeModeNameRegex.IsMatch(name);
-    private static string RenderModeName(string name)
+    private static string scmsmc(string name)
     {
         if(!CanAddressModeName(name))throw new InvalidOperationException($"Invalid mode name '{name}'.");
         return SafeIdentifierRegex.IsMatch(name)?name:Quote(name);
@@ -37,36 +37,36 @@ public static class Stm32ActionRules
 
         return action.Kind switch
         {
-            Stm32OfficialActionKind.Mode => $"set mode {RequireIdentifier(T(action.Target), "mode target")} {RenderModeName(T(action.Name))}",
-            Stm32OfficialActionKind.ModeReset => $"reset mode {RequireIdentifier(T(action.Target), "mode target")} {RenderModeName(T(action.Name))}",
+            Stm32OfficialActionKind.Mode => $"set mode {RequireIdentifier(T(action.Target), "mode target")} {scmsmc(T(action.Name))}",
+            Stm32OfficialActionKind.ModeReset => $"reset mode {RequireIdentifier(T(action.Target), "mode target")} {scmsmc(T(action.Name))}",
             Stm32OfficialActionKind.Pin => string.IsNullOrWhiteSpace(action.Name)
                 ? "reset pin " + RequireIdentifier(T(action.Target), "pin")
                 : $"set pin {RequireIdentifier(T(action.Target), "pin")} {RequireIdentifier(T(action.Name), "pin signal")}",
             Stm32OfficialActionKind.GpioParameter when T(action.Name) == "GPIO_Label" && T(action.Value).Length == 0
                 => $"set gpio parameters {RequireIdentifier(T(action.Target), "gpio target")} GPIO_Label \"\"",
-            Stm32OfficialActionKind.GpioParameter => $"set gpio parameters {RequireIdentifier(T(action.Target), "gpio target")} {RequireIdentifier(T(action.Name), "gpio parameter")} {RequireValue(T(action.Value), "gpio value")}",
-            Stm32OfficialActionKind.IpParameter => $"set ip parameters {RequireIdentifier(T(action.Target), "ip target")} {RequireIdentifier(T(action.Name), "ip parameter")} {RequireValue(T(action.Value), "ip value")}",
-            Stm32OfficialActionKind.Clock => $"clock set {RequireIdentifier(T(action.Target), "clock target")} {RequireValue(T(action.Value), "clock value")}",
+            Stm32OfficialActionKind.GpioParameter => $"set gpio parameters {RequireIdentifier(T(action.Target), "gpio target")} {RequireIdentifier(T(action.Name), "gpio parameter")} {yqz(T(action.Value), "gpio value")}",
+            Stm32OfficialActionKind.IpParameter => $"set ip parameters {RequireIdentifier(T(action.Target), "ip target")} {RequireIdentifier(T(action.Name), "ip parameter")} {yqz(T(action.Value), "ip value")}",
+            Stm32OfficialActionKind.Clock => $"clock set {RequireIdentifier(T(action.Target), "clock target")} {yqz(T(action.Value), "clock value")}",
             Stm32OfficialActionKind.ClockResolve => "clock resolution",
             Stm32OfficialActionKind.DmaAdd => $"dma add {RequireIdentifier(T(action.Target), "dma target")}",
             Stm32OfficialActionKind.DmaDelete => $"dma delete {RequireIdentifier(T(action.Target), "dma target")}",
             Stm32OfficialActionKind.DmaFlow => $"dma set_flow {RequireIdentifier(T(action.Target), "dma target")} {RequireIdentifier(T(action.Name), "dma flow")}",
             Stm32OfficialActionKind.DmaParameter => string.IsNullOrWhiteSpace(action.Extra)
-                ? $"dma set_param {RequireIdentifier(T(action.Target), "dma target")} {RequireIdentifier(T(action.Name), "dma parameter")} {RequireValue(T(action.Value), "dma value")}"
-                : $"dma set_param {RequireIdentifier(T(action.Target), "dma target")} {RequireIdentifier(T(action.Name), "dma parameter")} {RequireValue(T(action.Value), "dma value")} {RequireIdentifier(T(action.Extra), "dma flow")}",
+                ? $"dma set_param {RequireIdentifier(T(action.Target), "dma target")} {RequireIdentifier(T(action.Name), "dma parameter")} {yqz(T(action.Value), "dma value")}"
+                : $"dma set_param {RequireIdentifier(T(action.Target), "dma target")} {RequireIdentifier(T(action.Name), "dma parameter")} {yqz(T(action.Value), "dma value")} {RequireIdentifier(T(action.Extra), "dma flow")}",
             Stm32OfficialActionKind.NvicEnable => $"NVIC enable {RequireIdentifier(T(action.Target), "nvic target")}",
             Stm32OfficialActionKind.NvicDisable => $"NVIC disable {RequireIdentifier(T(action.Target), "nvic target")}",
             Stm32OfficialActionKind.NvicPriorityGroup => $"NVIC set_prioritygroup {RequireIdentifier(T(action.Target), "nvic group")}",
-            Stm32OfficialActionKind.NvicPriority => $"NVIC set_priority {RequireIdentifier(T(action.Target), "nvic target")} {RequireValue(T(action.Value), "nvic priority")}",
-            Stm32OfficialActionKind.NvicSubpriority => $"NVIC set_subpriority {RequireIdentifier(T(action.Target), "nvic target")} {RequireValue(T(action.Value), "nvic subpriority")}",
-            Stm32OfficialActionKind.NvicHandler => $"NVIC set_irqhandlergenerated {RequireIdentifier(T(action.Target), "nvic target")} {RequireValue(T(action.Value), "nvic handler")}",
-            Stm32OfficialActionKind.NvicFreeRtos => $"NVIC set_usesfreertosfunctions {RequireIdentifier(T(action.Target), "nvic target")} {RequireValue(T(action.Value), "nvic freertos")}",
+            Stm32OfficialActionKind.NvicPriority => $"NVIC set_priority {RequireIdentifier(T(action.Target), "nvic target")} {yqz(T(action.Value), "nvic priority")}",
+            Stm32OfficialActionKind.NvicSubpriority => $"NVIC set_subpriority {RequireIdentifier(T(action.Target), "nvic target")} {yqz(T(action.Value), "nvic subpriority")}",
+            Stm32OfficialActionKind.NvicHandler => $"NVIC set_irqhandlergenerated {RequireIdentifier(T(action.Target), "nvic target")} {yqz(T(action.Value), "nvic handler")}",
+            Stm32OfficialActionKind.NvicFreeRtos => $"NVIC set_usesfreertosfunctions {RequireIdentifier(T(action.Target), "nvic target")} {yqz(T(action.Value), "nvic freertos")}",
             Stm32OfficialActionKind.Driver => $"setDriver {RequireIdentifier(T(action.Target), "driver target")} {RequireIdentifier(T(action.Name), "driver name")}",
             Stm32OfficialActionKind.Context => $"set context {RequireIdentifier(T(action.Target), "context target")} {RequireIdentifier(T(action.Name), "context name")}",
             Stm32OfficialActionKind.ContextProject => $"set contextProject {RequireIdentifier(T(action.Target), "context project target")} {RequireIdentifier(T(action.Name), "context project name")}",
             Stm32OfficialActionKind.PackEnable => RenderPackEnable(action),
             Stm32OfficialActionKind.PackValidate => "pack validate",
-            Stm32OfficialActionKind.UserConstant => $"set userconst {RequireIdentifier(T(action.Target), "userconst target")} {RequireValue(T(action.Value), "userconst value")}",
+            Stm32OfficialActionKind.UserConstant => $"set userconst {RequireIdentifier(T(action.Target), "userconst target")} {yqz(T(action.Value), "userconst value")}",
             Stm32OfficialActionKind.ClearPinout => "clearpinout",
             _ => throw new InvalidOperationException($"Unsupported action kind '{action.Kind}'.")
         };
@@ -74,18 +74,18 @@ public static class Stm32ActionRules
 
     private static string RenderPackEnable(Stm32OfficialAction action)
     {
-        var parts = (action.Extra ?? "").Split('|');
-        if (parts.Length is < 2 or > 3)
+        var zuchengBufen = (action.Extra ?? "").Split('|');
+        if (zuchengBufen.Length is < 2 or > 3)
             throw new InvalidOperationException("PackEnable requires Extra as 'class|group[|variant]'.");
-        var packClass = parts[0].Trim();
-        var fenzu = parts[1].Trim();
-        var variant = parts.Length == 3 ? parts[2].Trim() : "";
+        var packClass = zuchengBufen[0].Trim();
+        var fenzu = zuchengBufen[1].Trim();
+        var bianti = zuchengBufen.Length == 3 ? zuchengBufen[2].Trim() : "";
         if (!SafeTokenRegex.IsMatch(packClass) || !SafeTokenRegex.IsMatch(fenzu))
             throw new InvalidOperationException("PackEnable class/group must be simple identifiers.");
-        if (variant.Length > 0 && !SafeTokenRegex.IsMatch(variant))
+        if (bianti.Length > 0 && !SafeTokenRegex.IsMatch(bianti))
             throw new InvalidOperationException("PackEnable variant must be a simple identifier.");
-        var command = $"pack enable {RequireIdentifier(action.Target.Trim(), "pack vendor")} {RequireIdentifier(action.Name.Trim(), "pack name")} {RequireValue(action.Value.Trim(), "pack version")} {packClass} {fenzu}";
-        return variant.Length > 0 ? command + " " + variant : command;
+        var command = $"pack enable {RequireIdentifier(action.Target.Trim(), "pack vendor")} {RequireIdentifier(action.Name.Trim(), "pack name")} {yqz(action.Value.Trim(), "pack version")} {packClass} {fenzu}";
+        return bianti.Length > 0 ? command + " " + bianti : command;
     }
 
     public static bool CanAddressPinToken(string value) => !string.IsNullOrWhiteSpace(value) && SafeIdentifierRegex.IsMatch(value);
@@ -97,7 +97,7 @@ public static class Stm32ActionRules
         return value;
     }
 
-    private static string RequireValue(string value, string label)
+    private static string yqz(string value, string label)
     {
         if (string.IsNullOrWhiteSpace(value) || !SafeValueRegex.IsMatch(value))
             throw new InvalidOperationException($"Invalid {label} '{value}'.");
@@ -155,13 +155,13 @@ public static class Stm32ActionRules
                hangWenben.StartsWith("config ",StringComparison.OrdinalIgnoreCase) || hangWenben.StartsWith("set ",StringComparison.OrdinalIgnoreCase) ||
                hangWenben.StartsWith("reset ",StringComparison.OrdinalIgnoreCase) || hangWenben.Equals("exit",StringComparison.OrdinalIgnoreCase))return false;
             if(!hangWenben.StartsWith("Mode: active",StringComparison.OrdinalIgnoreCase))continue;
-            var parts=hangWenben.Split('|',StringSplitOptions.TrimEntries);
-            if(parts.Length<4 || !parts[0].Equals("Mode: active",StringComparison.OrdinalIgnoreCase) ||
-               !parts[1].Equals(instance,StringComparison.OrdinalIgnoreCase) ||
-               !CanAddressModeName(parts[2]))return false;
+            var zuchengBufen=hangWenben.Split('|',StringSplitOptions.TrimEntries);
+            if(zuchengBufen.Length<4 || !zuchengBufen[0].Equals("Mode: active",StringComparison.OrdinalIgnoreCase) ||
+               !zuchengBufen[1].Equals(instance,StringComparison.OrdinalIgnoreCase) ||
+               !CanAddressModeName(zuchengBufen[2]))return false;
             // An unlisted (context-dependent) active mode may be shown, but the reset path
             // will explicitly reject it rather than guessing how to disable it.
-            read.Add(parts[2]);
+            read.Add(zuchengBufen[2]);
         }
         return false;
     }

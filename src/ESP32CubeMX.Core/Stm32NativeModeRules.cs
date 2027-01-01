@@ -31,16 +31,16 @@ public static class Stm32NativeModeRules
         IReadOnlyDictionary<string,string> pins,string expression)
     {
         if(expression.Length>4096)return null;
-        string number=Regex.Match(ip.Instance,@"\d+$").Value;
-        string? Value(string key)=>key switch{"$IpInstance"=>ip.Instance,"$IpNumber" or "$Index"=>number.Length>0?number:null,_=>null};
+        string shuzi=Regex.Match(ip.Instance,@"\d+$").Value;
+        string? Value(string key)=>key switch{"$IpInstance"=>ip.Instance,"$IpNumber" or "$Index"=>shuzi.Length>0?shuzi:null,_=>null};
         bool Present(string instance)=>active.Contains(instance)||pins.Any(p=>p.Value.StartsWith(instance+"_",StringComparison.OrdinalIgnoreCase)||
             p.Key.StartsWith("VP_"+instance+"_",StringComparison.OrdinalIgnoreCase));
         bool? Flag(string raw)
         {
             if(Eq.Equals(raw,"true"))return true;
             if(Eq.Equals(raw,"false"))return false;
-            if(raw.Contains("$IpNumber",StringComparison.Ordinal)&&number.Length==0)return null;
-            var lingpai=raw.Replace("$IpNumber",number,StringComparison.Ordinal).Replace("$IpInstance",ip.Instance,StringComparison.Ordinal);
+            if(raw.Contains("$IpNumber",StringComparison.Ordinal)&&shuzi.Length==0)return null;
+            var lingpai=raw.Replace("$IpNumber",shuzi,StringComparison.Ordinal).Replace("$IpInstance",ip.Instance,StringComparison.Ordinal);
             if(lingpai.Contains('$'))return null;
             // The SPI parent condition is explicitly the competing I2S activation, not hardware existence.
             if(Regex.IsMatch(lingpai,@"^I2S\d+_Used$"))return Present(lingpai[..^5]);
@@ -57,12 +57,12 @@ public static class Stm32NativeModeRules
 
     internal static XElement SelectLeaf(XDocument document,string mode,Func<string,bool?> predicate)
     {
-        var available=new List<XElement>();bool uncertain=false;
-        foreach(var leaf in LeafModes(document,mode))
+        var keyongXiang=new List<XElement>();bool uncertain=false;
+        foreach(var yejiedian in LeafModes(document,mode))
         {
             bool? eligible=true;
             void Combine(bool? value){if(value==false)eligible=false;else if(value==null&&eligible!=false)eligible=null;}
-            foreach(var suoyouzhe in leaf.AncestorsAndSelf().Where(e=>K(e,"Mode")||K(e,"ModeLogicOperator")||K(e,"IP")))
+            foreach(var suoyouzhe in yejiedian.AncestorsAndSelf().Where(e=>K(e,"Mode")||K(e,"ModeLogicOperator")||K(e,"IP")))
             {
                 if(A(suoyouzhe,"RemoveCondition") is {Length:>0} remove)Combine(!predicate(remove));
                 if(A(suoyouzhe,"Condition") is {Length:>0} condition)Combine(predicate(condition));
@@ -73,11 +73,11 @@ public static class Stm32NativeModeRules
                     else Combine(K(c,"RemoveCondition")?!predicate(expression):predicate(expression));
                 }
             }
-            if(eligible==true)available.Add(leaf);
+            if(eligible==true)keyongXiang.Add(yejiedian);
             else if(eligible==null)uncertain=true;
         }
-        if(available.Count!=1||uncertain)throw new InvalidDataException("原生模式条件无法唯一证明（含不支持的约束或不满足条件）："+mode);
-        return available[0];
+        if(keyongXiang.Count!=1||uncertain)throw new InvalidDataException("原生模式条件无法唯一证明（含不支持的约束或不满足条件）："+mode);
+        return keyongXiang[0];
     }
 
     internal static string[] MandatorySignals(XElement leaf)
@@ -107,26 +107,26 @@ public static class Stm32NativeModeRules
             "USART" when UsartProfiles.Contains(profile.Ip.Version)&&ExpandedModes(profile.Ip).Contains(mode,Eq)=>new[]{"VirtualMode"},
             _=>Array.Empty<string>()};
         var jieguo=new Dictionary<string,string>(Eq);if(qingqiuZhi.Length==0)return jieguo;
-        var definitions=Stm32NativeAuxiliary.Schema(profile).Elements().Where(e=>K(e,"RefMode")&&Eq.Equals(A(e,"Name"),mode)).ToArray();
-        if(definitions.Length==0)throw new InvalidDataException("模式固定参数无法证明："+mode);
-        foreach(var field in qingqiuZhi)
+        var dingyiJi=Stm32NativeAuxiliary.Schema(profile).Elements().Where(e=>K(e,"RefMode")&&Eq.Equals(A(e,"Name"),mode)).ToArray();
+        if(dingyiJi.Length==0)throw new InvalidDataException("模式固定参数无法证明："+mode);
+        foreach(var ziduan in qingqiuZhi)
         {
             var zhiJi=new HashSet<string>(Eq);
-            foreach(var definition in definitions)
+            foreach(var dingyi in dingyiJi)
             {
-                var rows=definition.Elements().Where(e=>K(e,"Parameter")&&A(e,"Name")==field).ToArray();
-                if(rows.Length!=1||rows[0].Attributes().Any(a=>a.Name.LocalName!="Name")||
-                    rows[0].Elements().Count()!=1||!K(rows[0].Elements().Single(),"PossibleValue")||
-                    rows[0].Elements().Single().HasAttributes||rows[0].Elements().Single().HasElements)
-                    throw new InvalidDataException("模式固定参数不明确："+field);
-                string zhi=rows[0].Elements().Single().Value.Trim();
-                if(zhi.Length==0)throw new InvalidDataException("模式固定参数为空："+field);
+                var hangJi=dingyi.Elements().Where(e=>K(e,"Parameter")&&A(e,"Name")==ziduan).ToArray();
+                if(hangJi.Length!=1||hangJi[0].Attributes().Any(a=>a.Name.LocalName!="Name")||
+                    hangJi[0].Elements().Count()!=1||!K(hangJi[0].Elements().Single(),"PossibleValue")||
+                    hangJi[0].Elements().Single().HasAttributes||hangJi[0].Elements().Single().HasElements)
+                    throw new InvalidDataException("模式固定参数不明确："+ziduan);
+                string zhi=hangJi[0].Elements().Single().Value.Trim();
+                if(zhi.Length==0)throw new InvalidDataException("模式固定参数为空："+ziduan);
                 zhiJi.Add(zhi);
             }
             // Conditional duplicate RefModes can be left unresolved only if the fixed field
             // is identical in every variant. A differing variant remains unsupported.
-            if(zhiJi.Count!=1)throw new InvalidDataException("模式固定参数在分支之间不一致："+field);
-            jieguo[field]=zhiJi.Single();
+            if(zhiJi.Count!=1)throw new InvalidDataException("模式固定参数在分支之间不一致："+ziduan);
+            jieguo[ziduan]=zhiJi.Single();
         }
 
         return jieguo;
@@ -141,8 +141,8 @@ public static class Stm32NativeModeRules
         var ip=device.Peripherals.Where(i=>choice.Value.StartsWith(i.Instance+"_",StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(i=>i.Instance.Length).FirstOrDefault();
         if(ip is null||!ExpandedModes(ip).Contains(mode,Eq))return choice;
-        var profile=db.LoadProfile(ip);
-        var gen=Stm32NativeAuxiliary.Schema(profile);
+        var peizhiZiliao=db.LoadProfile(ip);
+        var gen=Stm32NativeAuxiliary.Schema(peizhiZiliao);
         string local=choice.Value[(ip.Instance.Length+1)..];
         var xuanxiang=LeafModes(gen,mode).SelectMany(l=>l.Descendants().Where(e=>K(e,"Signal")&&Eq.Equals(A(e,"Name"),local)))
             .Select(e=>A(e,"IOMode")).Distinct(Eq).ToArray();
@@ -157,22 +157,22 @@ public static class Stm32NativeModeRules
         if(device.Entry.Family!="STM32F1"||signal.StartsWith("GPIO_",StringComparison.Ordinal))return true;
         var ip=device.Peripherals.FirstOrDefault(p=>p.Name=="GPIO");
         if(ip is null)return false;
-        var profile=db.LoadProfile(ip);
-        var mappings=F1Defaults.GetOrAdd(profile.SourceFile,_=>{
-            var map=new Dictionary<string,HashSet<string>>(Eq);
-            foreach(var tiaomu in Stm32NativeAuxiliary.Schema(profile).Descendants().Where(e=>K(e,"PinSignal")))
+        var peizhiZiliao=db.LoadProfile(ip);
+        var mappings=F1Defaults.GetOrAdd(peizhiZiliao.SourceFile,_=>{
+            var yingshe=new Dictionary<string,HashSet<string>>(Eq);
+            foreach(var tiaomu in Stm32NativeAuxiliary.Schema(peizhiZiliao).Descendants().Where(e=>K(e,"PinSignal")))
             {
                 var blocks=tiaomu.Elements().Where(e=>K(e,"RemapBlock")).ToArray();
                 if(blocks.Length==0)continue;
                 string mingcheng=A(tiaomu,"Name"),yinjiao=A(tiaomu.Parent!,"Name");
-                if(!map.TryGetValue(mingcheng,out var allowed))map[mingcheng]=allowed=new(Eq);
-                if(blocks.Any(b=>Eq.Equals(A(b,"DefaultRemap"),"true"))){string physicalPin=Regex.Match(yinjiao,@"^P[A-Z]+\d+",RegexOptions.IgnoreCase).Value;if(physicalPin.Length>0)allowed.Add(physicalPin);}
+                if(!yingshe.TryGetValue(mingcheng,out var yunxuXiang))yingshe[mingcheng]=yunxuXiang=new(Eq);
+                if(blocks.Any(b=>Eq.Equals(A(b,"DefaultRemap"),"true"))){string wuliYinjiao=Regex.Match(yinjiao,@"^P[A-Z]+\d+",RegexOptions.IgnoreCase).Value;if(wuliYinjiao.Length>0)yunxuXiang.Add(wuliYinjiao);}
             }
-            return map;
+            return yingshe;
         });
         if(!mappings.TryGetValue(signal,out var permitted))return true;
-        string physical=Regex.Match(pad,@"^P[A-Z]+\d+",RegexOptions.IgnoreCase).Value;
-        return physical.Length>0&&permitted.Contains(physical);
+        string wuliXiang=Regex.Match(pad,@"^P[A-Z]+\d+",RegexOptions.IgnoreCase).Value;
+        return wuliXiang.Length>0&&permitted.Contains(wuliXiang);
     }
 
 }

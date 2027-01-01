@@ -14,8 +14,8 @@ public static class ConfigurationReport
         static string Cell(string s)=>s.Replace("|","\\|").Replace("\r"," ").Replace("\n"," ");
         foreach(var yinjiao in fengzhuang.Pins)
         {
-            var assignment=project.Pins.FirstOrDefault(a=>a.Pin==yinjiao.Gpio);
-            wenben.AppendLine($"| {yinjiao.Number} | {Cell(yinjiao.Name)} | {Cell(assignment?.Function??"—")} | {Cell(assignment?.Label??"")} | {Cell(assignment is null?"—":PinRouting.Describe(project,assignment.Pin,assignment.Function).Label)} |");
+            var fenpei=project.Pins.FirstOrDefault(a=>a.Pin==yinjiao.Gpio);
+            wenben.AppendLine($"| {yinjiao.Number} | {Cell(yinjiao.Name)} | {Cell(fenpei?.Function??"—")} | {Cell(fenpei?.Label??"")} | {Cell(fenpei is null?"—":PinRouting.Describe(project,fenpei.Pin,fenpei.Function).Label)} |");
         }
         wenben.AppendLine("\n## 外设参数\n\n| 外设 | 工作模式 | 参数 |\n|---|---|---|");
         foreach(var p in ConfigValidator.EffectivePeripherals(project))
@@ -28,9 +28,9 @@ public static class ConfigurationReport
         if(project.Firmware is { } firmware)
         {
             wenben.AppendLine("\n### AI 业务程序\n");
-            foreach(var job in firmware.Jobs)wenben.AppendLine($"- {job.Name} · 周期 {job.PeriodMs} ms · 截止 {job.DeadlineMs} ms · 优先级 {job.Priority} · 执行预算 {job.ExecutionUs} μs");
-            foreach(var register in firmware.Registers)wenben.AppendLine($"- {register.Device}.{register.Name} · 0x{register.Address:X2} · {register.Width} B · {register.Access} · {Cell(register.Evidence)}");
-            foreach(var scenario in firmware.Scenarios)wenben.AppendLine($"- 仿真 {scenario.Name} · {scenario.DurationMs} ms · {scenario.Assertions.Count} 项断言");
+            foreach(var zuoye in firmware.Jobs)wenben.AppendLine($"- {zuoye.Name} · 周期 {zuoye.PeriodMs} ms · 截止 {zuoye.DeadlineMs} ms · 优先级 {zuoye.Priority} · 执行预算 {zuoye.ExecutionUs} μs");
+            foreach(var jicunqi in firmware.Registers)wenben.AppendLine($"- {jicunqi.Device}.{jicunqi.Name} · 0x{jicunqi.Address:X2} · {jicunqi.Width} B · {jicunqi.Access} · {Cell(jicunqi.Evidence)}");
+            foreach(var changjing in firmware.Scenarios)wenben.AppendLine($"- 仿真 {changjing.Name} · {changjing.DurationMs} ms · {changjing.Assertions.Count} 项断言");
         }
         foreach(var wendang in project.Datasheets)
         {

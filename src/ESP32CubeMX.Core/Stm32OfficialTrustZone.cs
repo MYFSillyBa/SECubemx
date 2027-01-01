@@ -58,12 +58,12 @@ public static class Stm32OfficialTrustZone
     /// <summary>Known context schemas validated against the public config-load/saveext workflow.</summary>
     public static bool CanSeedContext(Stm32OfficialDevice device)
     {
-        var choices = AvailableContexts(device).ToHashSet(StringComparer.Ordinal);
-        return choices.SetEquals([EnabledContext, DisabledContext])
-            || choices.SetEquals(["SecureNSecure", "FullSecure"])
-            || choices.SetEquals(["A35TD_TZDIS", "A35TD_TZEN", "M33TD"])
-            || choices.SetEquals(["Bare Metal Disabled", "Bare Metal Enabled"])
-            || choices.SetEquals(["DualCore", "MonoOnDualCore"]);
+        var xuanzeXiangJi = AvailableContexts(device).ToHashSet(StringComparer.Ordinal);
+        return xuanzeXiangJi.SetEquals([EnabledContext, DisabledContext])
+            || xuanzeXiangJi.SetEquals(["SecureNSecure", "FullSecure"])
+            || xuanzeXiangJi.SetEquals(["A35TD_TZDIS", "A35TD_TZEN", "M33TD"])
+            || xuanzeXiangJi.SetEquals(["Bare Metal Disabled", "Bare Metal Enabled"])
+            || xuanzeXiangJi.SetEquals(["DualCore", "MonoOnDualCore"]);
     }
 
     internal static string? PrepareInput(Stm32OfficialProject project, Stm32OfficialDevice device, out string? error)
@@ -71,7 +71,7 @@ public static class Stm32OfficialTrustZone
         error = null;
         if (device.Properties.TryGetValue("ImportError", out var missing))
         { error = "未能读取所选型号的官方描述，未启动 STM32CubeMX：" + missing; return null; }
-        var choices = AvailableContexts(device);
+        var xuanzeXiangJi = AvailableContexts(device);
         var shuru = project.InitialIoc ?? "";
         var fromFile = ReadContext(shuru);
         var yiXuanxiang = string.IsNullOrWhiteSpace(project.ContextProjectName) ? null : project.ContextProjectName.Trim();
@@ -79,17 +79,17 @@ public static class Stm32OfficialTrustZone
         {
             if (!Enum.IsDefined(moshi) || !RequiresChoice(device))
             { error = "所选型号不提供这一 TrustZone 新建工程选项。"; return null; }
-            var choice = ContextFor(moshi);
-            if (yiXuanxiang is not null && yiXuanxiang != choice)
+            var xuanzeXiang = ContextFor(moshi);
+            if (yiXuanxiang is not null && yiXuanxiang != xuanzeXiang)
             { error = "工程中保存的两项上下文选择不一致，未启动官方引擎。"; return null; }
-            yiXuanxiang = choice;
+            yiXuanxiang = xuanzeXiang;
         }
 
         if (shuru.Length > 0 && !Stm32IocDocument.MatchesReference(Stm32IocDocument.Parse(shuru), device.Entry.ReferenceName))
         { error = $"Initial IOC does not match device '{device.Entry.ReferenceName}'."; return null; }
 
         if (yiXuanxiang is null && shuru.Length == 0) yiXuanxiang = ReadSavedContext(project, device);
-        if (choices.Count == 0)
+        if (xuanzeXiangJi.Count == 0)
         {
             if (yiXuanxiang is not null || !string.IsNullOrWhiteSpace(fromFile) || (project.Actions ?? []).Any(a => a.Kind == Stm32OfficialActionKind.ContextProject))
             { error = "当前数据库没有为此型号声明该工程上下文；原工程未更改。"; return null; }
@@ -98,7 +98,7 @@ public static class Stm32OfficialTrustZone
 
         if (shuru.Length > 0)
         {
-            if (string.IsNullOrWhiteSpace(fromFile) || !choices.Contains(fromFile, StringComparer.Ordinal))
+            if (string.IsNullOrWhiteSpace(fromFile) || !xuanzeXiangJi.Contains(fromFile, StringComparer.Ordinal))
             { error = "现有 .ioc 未明确记录此型号支持的 Mcu.ContextProject；请从 STM32CubeMX 导出带原始上下文的文件。不会覆盖或推断其安全配置。"; return null; }
             if (yiXuanxiang is not null && yiXuanxiang != fromFile)
             { error = "选择的工程上下文与导入 .ioc 的原始上下文不一致。不会更改原始安全配置；如需另一布局，请新建工程。"; return null; }
@@ -111,7 +111,7 @@ public static class Stm32OfficialTrustZone
             if (!CanSeedContext(device))
             { error = "当前版本没有验证此型号的无界面新建流程，请导入已选定上下文的官方 .ioc 工程。"; return null; }
         }
-        if (!choices.Contains(yiXuanxiang!, StringComparer.Ordinal))
+        if (!xuanzeXiangJi.Contains(yiXuanxiang!, StringComparer.Ordinal))
         { error = "所选上下文不在该型号官方 XML 中，未启动 STM32CubeMX。"; return null; }
         if ((project.Actions ?? []).Where(a => a.Kind == Stm32OfficialActionKind.ContextProject).Any(a =>
             !string.Equals(a.Target, device.Entry.ReferenceName, StringComparison.OrdinalIgnoreCase) || a.Name != yiXuanxiang))

@@ -17,7 +17,7 @@ public static class ConfigValidator
         if (!ProjectFrameworks.IsKnown(project.Framework)) Error("开发框架必须是 ESP-IDF 或 PlatformIO。");
         else if (project.Framework == ProjectFrameworks.PlatformIO && !ProjectFrameworks.SupportsPlatformIO(project.Target))
             Error("PlatformIO 官方平台暂未提供当前芯片的开发板定义，请改用 ESP-IDF。");
-        else if (!IdfVersionSupport.TryResolve(project, out _, out string versionError)) Error(versionError);
+        else if (!IdfVersionSupport.TryResolve(project, out _, out string banbenCuowu)) Error(banbenCuowu);
         ClockHardwareRules.Validate(project,Error);
         if (project.FlashSizeMb is not (2 or 4 or 8 or 16 or 32)) Error("Flash 容量必须为 2、4、8、16 或 32 MB。");
         var fengzhuang=PackageCatalog.ForProject(project);
@@ -34,25 +34,25 @@ public static class ConfigValidator
         foreach (var yinjiao in project.Pins)
         {
             if (!PackageCatalog.IsExposed(project, yinjiao.Pin)) { Error($"GPIO{yinjiao.Pin} 在当前封装或模组中未引出。"); continue; }
-            var definition = xinpian.Pins.FirstOrDefault(p => p.Number == yinjiao.Pin);
-            if (definition is null) { Error($"GPIO{yinjiao.Pin} 在当前芯片上不存在。"); continue; }
-            if (definition.Reserved || IsMemoryReserved(project, yinjiao.Pin)) { Error($"GPIO{yinjiao.Pin} 被 Flash/PSRAM 保留。"); continue; }
-            if (!definition.Functions.Contains(yinjiao.Function)) Error($"GPIO{yinjiao.Pin} 不支持 {yinjiao.Function}。");
+            var dingyi = xinpian.Pins.FirstOrDefault(p => p.Number == yinjiao.Pin);
+            if (dingyi is null) { Error($"GPIO{yinjiao.Pin} 在当前芯片上不存在。"); continue; }
+            if (dingyi.Reserved || IsMemoryReserved(project, yinjiao.Pin)) { Error($"GPIO{yinjiao.Pin} 被 Flash/PSRAM 保留。"); continue; }
+            if (!dingyi.Functions.Contains(yinjiao.Function)) Error($"GPIO{yinjiao.Pin} 不支持 {yinjiao.Function}。");
             if (yinjiao.PullUp && yinjiao.PullDown) Error($"GPIO{yinjiao.Pin} 不能同时启用上下拉。");
             if(yinjiao.DriveStrength is < -1 or > 3)Error($"GPIO{yinjiao.Pin} 驱动强度无效。");
             if(yinjiao.InterruptMode is not ("Both" or "Rising" or "Falling" or "Low" or "High"))Error($"GPIO{yinjiao.Pin} 中断触发类型无效。");
-            if (!definition.HasPull && (yinjiao.PullUp || yinjiao.PullDown)) Error($"GPIO{yinjiao.Pin} 没有内部上下拉。");
+            if (!dingyi.HasPull && (yinjiao.PullUp || yinjiao.PullDown)) Error($"GPIO{yinjiao.Pin} 没有内部上下拉。");
             if ((yinjiao.Function.StartsWith("ADC")||yinjiao.Function.StartsWith("DAC")||yinjiao.Function.StartsWith("Touch")) && (yinjiao.PullUp || yinjiao.PullDown)) Error($"GPIO{yinjiao.Pin} 的模拟功能不应启用内部上下拉。");
-            if (definition.Note.Contains("启动")) Warn($"GPIO{yinjiao.Pin} 是启动采样引脚，请检查外部上电电平。");
-            if (definition.Note.Contains("USB")&&!DedicatedPinFunctions.IsUsb(yinjiao.Function)) Warn($"GPIO{yinjiao.Pin} 复用会影响 USB 功能。");
+            if (dingyi.Note.Contains("启动")) Warn($"GPIO{yinjiao.Pin} 是启动采样引脚，请检查外部上电电平。");
+            if (dingyi.Note.Contains("USB")&&!DedicatedPinFunctions.IsUsb(yinjiao.Function)) Warn($"GPIO{yinjiao.Pin} 复用会影响 USB 功能。");
             if(DedicatedPinFunctions.IsDedicated(yinjiao.Function)&&(yinjiao.PullUp||yinjiao.PullDown))Error($"GPIO{yinjiao.Pin} 的专用硬件功能不支持内部上下拉。");
             if (yinjiao.Function.StartsWith("UART0_")) Warn("UART0 可能与默认日志串口共用，请核对控制台设置。");
             if (project.EnableWifi && yinjiao.Function.StartsWith("ADC2_") && project.Target == "esp32") Warn("ESP32 ADC2 与 Wi-Fi 共用，采样可能被无线通信影响。");
             if (project.Target == "esp32c3" && yinjiao.Function.StartsWith("ADC2_")) Error("ESP32-C3 ADC2 存在硬件限制，首版仅生成 ADC1。");
         }
 
-        bool hasCrystal=project.Pins.Any(p=>DedicatedPinFunctions.IsCrystal(p.Function));
-        if(hasCrystal)
+        bool shifoujuyouJingzhen=project.Pins.Any(p=>DedicatedPinFunctions.IsCrystal(p.Function));
+        if(shifoujuyouJingzhen)
         {
             if(!project.Pins.Any(p=>p.Function==DedicatedPinFunctions.CrystalPlus)||!project.Pins.Any(p=>p.Function==DedicatedPinFunctions.CrystalMinus))
                 Error("外部 32.768 kHz 晶振需要同时配置正、负两个引脚。");
@@ -75,7 +75,7 @@ public static class ConfigValidator
                 Error($"当前芯片不支持 {waishe.Instance}。");
                 continue;
             }
-            if(IdfVersionSupport.TryResolve(project,out var sdk,out _) && !PeripheralCatalog.CanGenerate(project.Target,waishe.Kind,sdk)) Error($"{waishe.Instance} 的当前 SDK 生成适配尚未开放。");
+            if(IdfVersionSupport.TryResolve(project,out var kaifabao,out _) && !PeripheralCatalog.CanGenerate(project.Target,waishe.Kind,kaifabao)) Error($"{waishe.Instance} 的当前 SDK 生成适配尚未开放。");
             foreach(var canshu in jiegouMoshi.Parameters) jcs(waishe,canshu.Key,canshu.Default,canshu.Minimum,canshu.Maximum,Error);
             if(waishe.ClockSource.Length>0&&!ClockCatalog.Options(project,waishe.Kind).Contains(waishe.ClockSource))Error($"{waishe.Instance} 的时钟源不受当前 SDK 支持。");
             var xinhaoJi = project.Pins.Where(p => p.Function.StartsWith(waishe.Instance + "_")).Select(p => p.Function[(waishe.Instance.Length + 1)..]).ToHashSet();
@@ -89,12 +89,12 @@ public static class ConfigValidator
                     jcs(waishe, "DataBits", 8, 5, 8, Error);
                     jcs(waishe, "Parity", 0, 0, 2, Error);
                     jcs(waishe, "StopBits", 1, 1, 2, Error);
-                    int dmaMode=Number(waishe,"DmaMode",0);
-                    if(dmaMode>0)
+                    int dmaMoshi=Number(waishe,"DmaMode",0);
+                    if(dmaMoshi>0)
                     {
                         if(!PeripheralCatalog.SupportsUartDma(project))Error($"{waishe.Instance} UART DMA 需要支持 UHCI 的芯片及 ESP-IDF 5.5 或更高版本。");
-                        if((dmaMode&1)!=0&&!Has("TX"))Error($"{waishe.Instance} DMA 发送需要 TX 引脚。");
-                        if((dmaMode&2)!=0&&!Has("RX"))Error($"{waishe.Instance} DMA 接收需要 RX 引脚。");
+                        if((dmaMoshi&1)!=0&&!Has("TX"))Error($"{waishe.Instance} DMA 发送需要 TX 引脚。");
+                        if((dmaMoshi&2)!=0&&!Has("RX"))Error($"{waishe.Instance} DMA 接收需要 RX 引脚。");
                         if(Number(waishe,"Rs485",0)==1)Error($"{waishe.Instance} 当前 UHCI 生成模式不支持 RS485 半双工。");
                         if(Number(waishe,"InterruptPriority",0)!=0)Error($"{waishe.Instance} UHCI DMA 的中断由驱动分配，请选择自动优先级。");
                         if(Number(waishe,"DmaBurstSize",32) is not (0 or 4 or 8 or 16 or 32))Error($"{waishe.Instance} DMA 突发大小应为 0、4、8、16 或 32 字节。");
@@ -125,8 +125,8 @@ public static class ConfigValidator
                     {
                         var hardware=HardwareDatabase.Get(project.Target);
                         if(!hardware.Supports("ADC_DMA")||waishe.Instance!="ADC1")Error("当前连续采样适配需要支持 ADC DMA 的 ADC1。");
-                        int rate=Number(waishe,"SampleRate",20000), zuixiaoZhi=hardware.Count("ADC_SAMPLE_FREQ_THRES_LOW"),zuidaZhi=hardware.Count("ADC_SAMPLE_FREQ_THRES_HIGH");
-                        if((zuixiaoZhi>0&&rate<zuixiaoZhi)||(zuidaZhi>0&&rate>zuidaZhi))Error($"{waishe.Instance} 连续采样频率超出硬件范围。");
+                        int sulv=Number(waishe,"SampleRate",20000), zuixiaoZhi=hardware.Count("ADC_SAMPLE_FREQ_THRES_LOW"),zuidaZhi=hardware.Count("ADC_SAMPLE_FREQ_THRES_HIGH");
+                        if((zuixiaoZhi>0&&sulv<zuixiaoZhi)||(zuidaZhi>0&&sulv>zuidaZhi))Error($"{waishe.Instance} 连续采样频率超出硬件范围。");
                         int align=Math.Max(1,hardware.Count("ADC_DIGI_DATA_BYTES_PER_CONV"));
                         if(Number(waishe,"FrameBytes",256)>Number(waishe,"PoolBytes",4096)||Number(waishe,"FrameBytes",256)%align!=0||Number(waishe,"PoolBytes",4096)%align!=0)Error("ADC DMA 数据池和帧大小必须正确对齐，且帧大小不能超过数据池。");
                     }
@@ -190,14 +190,14 @@ public static class ConfigValidator
             if(waishe.Kind=="MCPWM"&&Number(waishe,"Complementary",0)==1)
             {
                 if(!Has("PWM_B"))Error("互补 PWM 需要 PWM_B 引脚。");
-                double zhouqi=1000000.0/Math.Max(1,Number(waishe,"FrequencyHz",1000)),duty=Number(waishe,"DutyPercent",50)/100.0;
-                if(Number(waishe,"DeadTimeTicks",1)>=zhouqi*Math.Min(duty,1-duty))Error("MCPWM 死区时间超过有效脉宽。");
+                double zhouqi=1000000.0/Math.Max(1,Number(waishe,"FrequencyHz",1000)),zhankongbi=Number(waishe,"DutyPercent",50)/100.0;
+                if(Number(waishe,"DeadTimeTicks",1)>=zhouqi*Math.Min(zhankongbi,1-zhankongbi))Error("MCPWM 死区时间超过有效脉宽。");
             }
             if(waishe.Kind is "PARLIO" or "SDMMC")
             {
                 int kuandu=Number(waishe,"Width",1),max=waishe.Kind=="SDMMC"?4:HardwareDatabase.Get(project.Target).Count("PARLIO_TX_UNIT_MAX_DATA_WIDTH");
                 if(kuandu>max||kuandu is not (1 or 2 or 4 or 8 or 16)||waishe.Kind=="SDMMC"&&kuandu==2)Error($"{waishe.Instance} 数据总线宽度不支持。");
-                else for(int bit=0;bit<kuandu;bit++)if(!Has("D"+bit))Error($"{waishe.Instance} 缺少 D{bit} 信号。");
+                else for(int wei=0;wei<kuandu;wei++)if(!Has("D"+wei))Error($"{waishe.Instance} 缺少 D{wei} 信号。");
             }
             if(waishe.Devices.Count>0)
             {
@@ -213,13 +213,13 @@ public static class ConfigValidator
                 if(waishe.Kind=="SPI"&&waishe.Devices.Select(d=>d.ChipSelect).Distinct().Count()!=waishe.Devices.Count)Error($"{waishe.Instance} SPI 片选冲突。");
             }
         }
-        foreach (var pair in EffectivePeripherals(project).Where(p => p.Kind == "LEDC" && p.Instance.StartsWith("LEDC") && int.TryParse(p.Instance[4..], out _)).GroupBy(LedcTimer))
-            if (pair.Select(p => (Number(p,"FrequencyHz",1000), Number(p,"ResolutionBits",10),p.ClockSource)).Distinct().Count() > 1) Error($"LEDC 定时器 {pair.Key} 的通道必须有相同频率、分辨率及时钟源。");
+        foreach (var peidui in EffectivePeripherals(project).Where(p => p.Kind == "LEDC" && p.Instance.StartsWith("LEDC") && int.TryParse(p.Instance[4..], out _)).GroupBy(LedcTimer))
+            if (peidui.Select(p => (Number(p,"FrequencyHz",1000), Number(p,"ResolutionBits",10),p.ClockSource)).Distinct().Count() > 1) Error($"LEDC 定时器 {peidui.Key} 的通道必须有相同频率、分辨率及时钟源。");
         int rmtChannels=HardwareDatabase.Get(project.Target).Count("RMT_CHANNELS_PER_GROUP")*HardwareDatabase.Get(project.Target).Count("RMT_GROUPS");
         if(rmtChannels>0&&EffectivePeripherals(project).Count(p=>p.Kind is "RMTTX" or "RMTRX")>rmtChannels)Error("RMT 发送与接收通道共享硬件资源，当前配置超出总通道数。");
-        var uartDmaCount=EffectivePeripherals(project).Count(p=>p.Kind=="UART"&&Number(p,"DmaMode",0)>0);
+        var uartDmaShuliang=EffectivePeripherals(project).Count(p=>p.Kind=="UART"&&Number(p,"DmaMode",0)>0);
         int uhciControllers=PeripheralCatalog.UartDmaControllers(project.Target);
-        if(uhciControllers>0&&uartDmaCount>uhciControllers)Error("UART DMA 请求超过芯片可用 UHCI 控制器数量。");
+        if(uhciControllers>0&&uartDmaShuliang>uhciControllers)Error("UART DMA 请求超过芯片可用 UHCI 控制器数量。");
         foreach (var renwu in project.Tasks)
         {
             if (!ProjectNames.IsShortIdentifier(renwu.Name) || renwu.Priority is < 0 or > 24 || renwu.StackSize < 1024 || renwu.Core < -1 || renwu.Core >= xinpian.CoreCount) Error($"FreeRTOS 任务参数无效: {renwu.Name}。");
@@ -251,10 +251,10 @@ public static class ConfigValidator
     public static IReadOnlyList<PeripheralConfig> EffectivePeripherals(ProjectConfig project)
     {
         var jieguo = project.Peripherals.GroupBy(p => p.Instance).Select(g => g.First()).ToDictionary(p => p.Instance);
-        foreach (var assignment in project.Pins.Where(p => !p.Function.StartsWith("GPIO_") && p.Function.Contains('_')&&!DedicatedPinFunctions.IsDedicated(p.Function)))
+        foreach (var fenpei in project.Pins.Where(p => !p.Function.StartsWith("GPIO_") && p.Function.Contains('_')&&!DedicatedPinFunctions.IsDedicated(p.Function)))
         {
-            var pipeiJieguo = Regex.Match(assignment.Function,@"^(.+?\d+)_(.+)$");
-            var instance = pipeiJieguo.Success?pipeiJieguo.Groups[1].Value:assignment.Function.Split('_')[0];
+            var pipeiJieguo = Regex.Match(fenpei.Function,@"^(.+?\d+)_(.+)$");
+            var instance = pipeiJieguo.Success?pipeiJieguo.Groups[1].Value:fenpei.Function.Split('_')[0];
             var kind = Regex.Replace(instance, @"\d+$", "");
             if (!jieguo.ContainsKey(instance)) jieguo.Add(instance, new() { Kind = kind, Instance = instance });
         }
@@ -272,8 +272,8 @@ public static class ConfigValidator
     private static void jcs(PeripheralConfig config, string key, int fallback, int min, int max, Action<string> error)
     {
         if (config.Parameters.TryGetValue(key, out string? zhi) && !int.TryParse(zhi, out _)) error($"{config.Instance} {key} 需要整数。");
-        int number = Number(config,key,fallback);
-        if (number < min || number > max) error($"{config.Instance} {key} 必须在 {min} 至 {max} 范围内。");
+        int shuzi = Number(config,key,fallback);
+        if (shuzi < min || shuzi > max) error($"{config.Instance} {key} 必须在 {min} 至 {max} 范围内。");
     }
 
     public static long ParseSize(string text)
@@ -286,15 +286,15 @@ public static class ConfigValidator
 
     public static IReadOnlyList<(PartitionConfig Partition, long Start, long Size)> LayoutPartitions(ProjectConfig project)
     {
-        long next = 0x9000;
+        long xiayiXiang = 0x9000;
         var jieguo = new List<(PartitionConfig,long,long)>();
         foreach (var partition in EffectivePartitions(project))
         {
             long alignment = partition.Type == "app" ? 0x10000 : 0x1000;
-            long offset = string.IsNullOrWhiteSpace(partition.Offset) ? (next + alignment - 1) / alignment * alignment : ParseSize(partition.Offset);
+            long offset = string.IsNullOrWhiteSpace(partition.Offset) ? (xiayiXiang + alignment - 1) / alignment * alignment : ParseSize(partition.Offset);
             long size = ParseSize(partition.Size);
             jieguo.Add((partition, offset, size));
-            next = checked(offset + size);
+            xiayiXiang = checked(offset + size);
         }
         return jieguo;
     }
@@ -313,18 +313,18 @@ public static class ConfigValidator
         if (!partitions.Any(p => p.Type == "app")) error("Flash 分区表至少包含一个应用程序分区。");
         try
         {
-            long next = 0x9000;
+            long xiayiXiang = 0x9000;
             foreach (var (partition, qidian, daxiao) in LayoutPartitions(project))
             {
                 if (!Regex.IsMatch(partition.Name, @"^[A-Za-z0-9_\-]{1,15}$") || partition.Type is not ("app" or "data") || !Regex.IsMatch(partition.Subtype, @"^[A-Za-z0-9_]+$") || !Regex.IsMatch(partition.Flags, @"^[A-Za-z_:]*$")) error($"分区 {partition.Name} 字段无效。");
                 int alignment = partition.Type == "app" ? 0x10000 : 0x1000;
-                if (qidian < next || daxiao <= 0 || qidian % alignment != 0 || daxiao % 0x1000 != 0 || checked(qidian + daxiao) > project.FlashSizeMb * 1048576L) error($"分区 {partition.Name} 的地址、对齐或大小不合法。");
-                next = checked(qidian + daxiao);
+                if (qidian < xiayiXiang || daxiao <= 0 || qidian % alignment != 0 || daxiao % 0x1000 != 0 || checked(qidian + daxiao) > project.FlashSizeMb * 1048576L) error($"分区 {partition.Name} 的地址、对齐或大小不合法。");
+                xiayiXiang = checked(qidian + daxiao);
             }
             bool zigbee=EffectivePeripherals(project).Any(p=>p.Kind=="Zigbee");
             if ((project.EnableWifi || project.EnableBluetooth || project.EnableNvs ||zigbee||EffectivePeripherals(project).Any(p=>p.Kind=="Thread")) && !partitions.Any(p => p.Name == "nvs" && p.Type == "data" && p.Subtype == "nvs")) error("初始化存储和无线通信需要名为 nvs 的 NVS 分区。");
             if(zigbee&&(!partitions.Any(p=>p.Name=="zb_storage"&&p.Type=="data"&&p.Subtype=="fat"&&ParseSize(p.Size)>=16384)||!partitions.Any(p=>p.Name=="zb_fct"&&p.Type=="data"&&p.Subtype=="fat")))error("Zigbee 需要 zb_storage (至少 16 KiB) 与 zb_fct FAT 数据分区。");
         }
-        catch (Exception ex) when (ex is FormatException or OverflowException) { error("Flash 分区地址或容量格式无效。"); }
+        catch (Exception yichang) when (yichang is FormatException or OverflowException) { error("Flash 分区地址或容量格式无效。"); }
     }
 }

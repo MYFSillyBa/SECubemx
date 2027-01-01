@@ -50,23 +50,23 @@ public sealed class Stm32OfficialDatabase
     private static readonly Regex CanonicalPinRegex = new("^P[A-Z][0-9]+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex AfRegex = new("^GPIO_AF([0-9]+)_", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-    private readonly string _installationPath;
+    private readonly string _anzhuangLujing;
     private readonly string _mcuDir;
     private readonly string _ipDir;
     private readonly string _clockDir;
     private readonly IReadOnlyList<Stm32DeviceEntry> _tiaomuJi;
     private readonly Dictionary<string, Stm32DeviceEntry> _entryById;
     private readonly Dictionary<string, Stm32DeviceEntry> _entryByDescriptor;
-    private readonly BoundedCache<string, Lazy<Stm32OfficialDevice>> _deviceCache = new(64,StringComparer.OrdinalIgnoreCase);
-    private readonly BoundedCache<string, Lazy<Stm32OfficialIpProfile>> _profileCache = new(128,StringComparer.OrdinalIgnoreCase);
-    private readonly BoundedCache<string, Lazy<Stm32OfficialClockGraph>> _clockCache = new(96,StringComparer.OrdinalIgnoreCase);
+    private readonly BoundedCache<string, Lazy<Stm32OfficialDevice>> _qijianHuancun = new(64,StringComparer.OrdinalIgnoreCase);
+    private readonly BoundedCache<string, Lazy<Stm32OfficialIpProfile>> _peizhiziliaoHuancun = new(128,StringComparer.OrdinalIgnoreCase);
+    private readonly BoundedCache<string, Lazy<Stm32OfficialClockGraph>> _shizhongHuancun = new(96,StringComparer.OrdinalIgnoreCase);
     private readonly BoundedCache<string, Lazy<Dictionary<string, int?>>> _gpioAfCache = new(64,StringComparer.OrdinalIgnoreCase);
-    private readonly Lazy<IReadOnlyDictionary<string, string>> _ipModeIndex;
+    private readonly Lazy<IReadOnlyDictionary<string, string>> _ipMoshiSuoyin;
     private readonly Lazy<IReadOnlyDictionary<string, string>> _clockImages;
 
     private Stm32OfficialDatabase(string installationPath, string mcuDir, string ipDir, string clockDir, IReadOnlyList<Stm32DeviceEntry> entries)
     {
-        _installationPath = installationPath;
+        _anzhuangLujing = installationPath;
         _mcuDir = mcuDir;
         _ipDir = ipDir;
         _clockDir = clockDir;
@@ -80,11 +80,11 @@ public sealed class Stm32OfficialDatabase
                 _entryByDescriptor.TryAdd(tiaomu.DescriptorName, tiaomu);
         }
 
-        _ipModeIndex = new Lazy<IReadOnlyDictionary<string, string>>(gjwsmssy, LazyThreadSafetyMode.ExecutionAndPublication);
+        _ipMoshiSuoyin = new Lazy<IReadOnlyDictionary<string, string>>(gjwsmssy, LazyThreadSafetyMode.ExecutionAndPublication);
         _clockImages = new Lazy<IReadOnlyDictionary<string, string>>(IndexClockImages, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
-    public string InstallationPath => _installationPath;
+    public string InstallationPath => _anzhuangLujing;
     public IReadOnlyList<Stm32DeviceEntry> Entries => _tiaomuJi;
 
     public static string? DiscoverInstallation()
@@ -163,15 +163,15 @@ public sealed class Stm32OfficialDatabase
     public Stm32OfficialDevice LoadDevice(Stm32DeviceEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        var cacheKey = $"{entry.Id}|{entry.DescriptorName}";
-        return _deviceCache.GetOrAdd(cacheKey, _ => new Lazy<Stm32OfficialDevice>(() => jzqjhx(entry), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+        var huancunJian = $"{entry.Id}|{entry.DescriptorName}";
+        return _qijianHuancun.GetOrAdd(huancunJian, _ => new Lazy<Stm32OfficialDevice>(() => jzqjhx(entry), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
     }
 
     public Stm32OfficialIpProfile LoadProfile(Stm32OfficialIp ip)
     {
         ArgumentNullException.ThrowIfNull(ip);
         var jian = $"{ip.Name}|{ip.Version}|{ip.ConfigFile}";
-        var cached = _profileCache.GetOrAdd(jian, _ => new Lazy<Stm32OfficialIpProfile>(() => jzpzzlhx(ip), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+        var cached = _peizhiziliaoHuancun.GetOrAdd(jian, _ => new Lazy<Stm32OfficialIpProfile>(() => jzpzzlhx(ip), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
         return ReferenceEquals(cached.Ip, ip) ? cached : cached with { Ip = ip };
     }
 
@@ -181,9 +181,9 @@ public sealed class Stm32OfficialDatabase
     public Stm32OfficialClockGraph LoadClock(Stm32OfficialDevice device, IReadOnlyDictionary<string, bool>? contextFlags = null)
     {
         ArgumentNullException.ThrowIfNull(device);
-        var clockTree = device.ClockTree ?? "";
-        var jian = string.IsNullOrWhiteSpace(clockTree) ? "<none>" : clockTree;
-        var yuanshiZhi = _clockCache.GetOrAdd(jian, _ => new Lazy<Stm32OfficialClockGraph>(() => jzszhx(clockTree), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+        var shizhongShu = device.ClockTree ?? "";
+        var jian = string.IsNullOrWhiteSpace(shizhongShu) ? "<none>" : shizhongShu;
+        var yuanshiZhi = _shizhongHuancun.GetOrAdd(jian, _ => new Lazy<Stm32OfficialClockGraph>(() => jzszhx(shizhongShu), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
         if (yuanshiZhi.Nodes.Count == 0) return yuanshiZhi;
 
         // Cache predicates only for this descriptor+project context. A shared XML can serve
@@ -192,9 +192,9 @@ public sealed class Stm32OfficialDatabase
         bool? Condition(string condition)
         {
             if (string.IsNullOrWhiteSpace(condition)) return true;
-            if (!predicates.TryGetValue(condition, out var known))
-                predicates[condition] = known = EvaluateClockCondition(condition, device, contextFlags);
-            return known;
+            if (!predicates.TryGetValue(condition, out var yizhiXiang))
+                predicates[condition] = yizhiXiang = EvaluateClockCondition(condition, device, contextFlags);
+            return yizhiXiang;
         }
         // Shared artwork can include HRTIM or LCD branches for a larger sibling.
         // Enable describes run-time configuration (an off peripheral can still be
@@ -217,19 +217,19 @@ public sealed class Stm32OfficialDatabase
         var order = new List<string>();
         foreach (var jiedian in filtered)
         {
-            if (byId.TryGetValue(jiedian.Id, out var existing))
+            if (byId.TryGetValue(jiedian.Id, out var yiyouXiang))
             {
-                byId[jiedian.Id] = existing with
+                byId[jiedian.Id] = yiyouXiang with
                 {
-                    Kind = string.IsNullOrWhiteSpace(existing.Kind) ? jiedian.Kind : existing.Kind,
-                    Parameter = string.IsNullOrWhiteSpace(existing.Parameter) ? jiedian.Parameter : existing.Parameter,
-                    Enable = string.IsNullOrWhiteSpace(existing.Enable) ? jiedian.Enable : existing.Enable,
-                    LockParameter = MergeClockLocks(existing.LockParameter, jiedian.LockParameter),
-                    IsTrustZoneResource = existing.IsTrustZoneResource || jiedian.IsTrustZoneResource,
-                    SecureParameter = MergeClockLocks(existing.SecureParameter, jiedian.SecureParameter),
-                    OutputConnections = (existing.OutputConnections ?? []).Concat(jiedian.OutputConnections ?? []).Distinct().ToArray(),
-                    Inputs = existing.Inputs.Concat(jiedian.Inputs).GroupBy(i => (i.Signal, i.From, i.RefValue)).Select(g => g.First()).ToArray(),
-                    Outputs = existing.Outputs.Concat(jiedian.Outputs).Distinct(StringComparer.Ordinal).ToArray()
+                    Kind = string.IsNullOrWhiteSpace(yiyouXiang.Kind) ? jiedian.Kind : yiyouXiang.Kind,
+                    Parameter = string.IsNullOrWhiteSpace(yiyouXiang.Parameter) ? jiedian.Parameter : yiyouXiang.Parameter,
+                    Enable = string.IsNullOrWhiteSpace(yiyouXiang.Enable) ? jiedian.Enable : yiyouXiang.Enable,
+                    LockParameter = MergeClockLocks(yiyouXiang.LockParameter, jiedian.LockParameter),
+                    IsTrustZoneResource = yiyouXiang.IsTrustZoneResource || jiedian.IsTrustZoneResource,
+                    SecureParameter = MergeClockLocks(yiyouXiang.SecureParameter, jiedian.SecureParameter),
+                    OutputConnections = (yiyouXiang.OutputConnections ?? []).Concat(jiedian.OutputConnections ?? []).Distinct().ToArray(),
+                    Inputs = yiyouXiang.Inputs.Concat(jiedian.Inputs).GroupBy(i => (i.Signal, i.From, i.RefValue)).Select(g => g.First()).ToArray(),
+                    Outputs = yiyouXiang.Outputs.Concat(jiedian.Outputs).Distinct(StringComparer.Ordinal).ToArray()
                 };
             }
             else
@@ -238,12 +238,12 @@ public sealed class Stm32OfficialDatabase
                 byId[jiedian.Id] = jiedian;
             }
         }
-        var labels = (yuanshiZhi.Labels ?? []).Where(label => Condition(label.Condition) != false&&DescriptorAllows(label.Enable)).ToArray();
+        var biaoqianJi = (yuanshiZhi.Labels ?? []).Where(label => Condition(label.Condition) != false&&DescriptorAllows(label.Enable)).ToArray();
         var anniuJi = (yuanshiZhi.Buttons ?? []).Where(button => Condition(button.Condition) != false&&DescriptorAllows(button.Parameter)).ToArray();
         // An unknown overlay can literally paint over the correct diagram. Use only
         // positively selected overlays and keep their XML order (multiple share a name).
         var backgrounds = (yuanshiZhi.Backgrounds ?? []).Where(bg => Condition(bg.Condition) == true).ToArray();
-        return yuanshiZhi with { Nodes = order.Select(id => byId[id]).ToArray(), Labels = labels, Buttons = anniuJi, Backgrounds = backgrounds };
+        return yuanshiZhi with { Nodes = order.Select(id => byId[id]).ToArray(), Labels = biaoqianJi, Buttons = anniuJi, Backgrounds = backgrounds };
     }
 
     private static string MergeClockLocks(string left, string right) =>
@@ -305,7 +305,7 @@ public sealed class Stm32OfficialDatabase
 
     internal static bool? ResolveClockConditionToken(string token, Stm32OfficialDevice device, IReadOnlyDictionary<string, bool>? contextFlags)
     {
-        if (contextFlags is not null && contextFlags.TryGetValue(token, out var explicitFlag)) return explicitFlag;
+        if (contextFlags is not null && contextFlags.TryGetValue(token, out var mingquezhidingBiaozhi)) return mingquezhidingBiaozhi;
         if (token.Equals("true", StringComparison.OrdinalIgnoreCase)) return true;
         if (token.Equals("false", StringComparison.OrdinalIgnoreCase)) return false;
 
@@ -327,7 +327,7 @@ public sealed class Stm32OfficialDatabase
             // F0/G0/L0/WB value-line tokens use underscores in condition XML.
             if (device.Entry.Line.Replace(' ', '_').Equals(token, StringComparison.OrdinalIgnoreCase)) return true;
             if (token.EndsWith("_Value_Line", StringComparison.OrdinalIgnoreCase)) return false;
-            var reference = device.Entry.ReferenceName;
+            var yinyong = device.Entry.ReferenceName;
             string[] alternatives;
             if (token.Contains('_'))
             {
@@ -343,7 +343,7 @@ public sealed class Stm32OfficialDatabase
             foreach (var alternative in alternatives)
             {
                 // Product references end with an orderable suffix (for example H743VITx).
-                if (Regex.IsMatch(reference, "^" + Regex.Escape(alternative).Replace("x", "[0-9A-Za-z]").Replace("X", "[0-9A-Za-z]"), RegexOptions.IgnoreCase))
+                if (Regex.IsMatch(yinyong, "^" + Regex.Escape(alternative).Replace("x", "[0-9A-Za-z]").Replace("X", "[0-9A-Za-z]"), RegexOptions.IgnoreCase))
                     return true;
             }
             return false;
@@ -378,8 +378,8 @@ public sealed class Stm32OfficialDatabase
             var full = Path.GetFullPath(path.Trim().Trim('"'));
             if (File.Exists(full))
             {
-                var dir = Path.GetDirectoryName(full);
-                if (dir is not null && HasFamilies(dir)) return dir;
+                var mulu = Path.GetDirectoryName(full);
+                if (mulu is not null && HasFamilies(mulu)) return mulu;
                 return null;
             }
 
@@ -390,7 +390,7 @@ public sealed class Stm32OfficialDatabase
                 if (HasFamilies(nested)) return nested;
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception yichang) when (yichang is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return null;
         }
@@ -404,7 +404,7 @@ public sealed class Stm32OfficialDatabase
         {
             return File.Exists(Path.Combine(root, "db", "mcu", "families.xml"));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (Exception yichang) when (yichang is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return false;
         }
@@ -413,11 +413,11 @@ public sealed class Stm32OfficialDatabase
     private static IReadOnlyList<Stm32DeviceEntry> dqtm(string mcuDir)
     {
         var familiesPath = Path.Combine(mcuDir, "families.xml");
-        var doc = jzxml(familiesPath);
-        var gen = doc.Root ?? throw new InvalidDataException("families.xml has no root element.");
+        var wendang = jzxml(familiesPath);
+        var gen = wendang.Root ?? throw new InvalidDataException("families.xml has no root element.");
 
         var jieguo = new List<Stm32DeviceEntry>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var yijianXiang = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var idCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var xilie in gen.DescendantsAndSelf().Where(e => NameIs(e, "Family")))
@@ -426,7 +426,7 @@ public sealed class Stm32OfficialDatabase
             foreach (var mcu in xilie.Descendants().Where(e => NameIs(e, "Mcu")))
             {
                 var subFamily = mcu.Ancestors().FirstOrDefault(a => NameIs(a, "SubFamily"));
-                var lineName = subFamily is not null ? Attr(subFamily, "Name") : "";
+                var hangMingcheng = subFamily is not null ? Attr(subFamily, "Name") : "";
 
                 var descriptor = Attr(mcu, "Name");
                 var refName = Attr(mcu, "RefName");
@@ -436,17 +436,17 @@ public sealed class Stm32OfficialDatabase
                 if (string.IsNullOrWhiteSpace(descriptor) && string.IsNullOrWhiteSpace(refName)) continue;
 
                 var baseId = !string.IsNullOrWhiteSpace(refName) ? refName : descriptor;
-                var referenceName = !string.IsNullOrWhiteSpace(refName) ? refName : descriptor;
-                var descriptorName = !string.IsNullOrWhiteSpace(descriptor) ? descriptor : referenceName;
+                var yinyongMingcheng = !string.IsNullOrWhiteSpace(refName) ? refName : descriptor;
+                var miaoshufuMingcheng = !string.IsNullOrWhiteSpace(descriptor) ? descriptor : yinyongMingcheng;
 
-                var dedupKey = $"{baseId}|{descriptorName}";
-                if (!seen.Add(dedupKey)) continue;
+                var dedupKey = $"{baseId}|{miaoshufuMingcheng}";
+                if (!yijianXiang.Add(dedupKey)) continue;
 
                 var shuliang = idCounts.TryGetValue(baseId, out var c) ? c : 0;
                 idCounts[baseId] = shuliang + 1;
                 var biaoshi = shuliang == 0 ? baseId : $"{baseId}#{shuliang + 1}";
 
-                jieguo.Add(new Stm32DeviceEntry(biaoshi, referenceName, descriptorName, rpn, xilieMingcheng, lineName, fengzhuang));
+                jieguo.Add(new Stm32DeviceEntry(biaoshi, yinyongMingcheng, miaoshufuMingcheng, rpn, xilieMingcheng, hangMingcheng, fengzhuang));
             }
         }
 
@@ -455,8 +455,8 @@ public sealed class Stm32OfficialDatabase
 
     private Stm32OfficialDevice jzqjhx(Stm32DeviceEntry entry)
     {
-        var descriptorPath = jxmsflj(entry);
-        if (descriptorPath is null)
+        var miaoshufuLujing = jxmsflj(entry);
+        if (miaoshufuLujing is null)
         {
             var missingProperties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -470,10 +470,10 @@ public sealed class Stm32OfficialDatabase
                 missingProperties);
         }
 
-        var doc = jzxml(descriptorPath);
-        var gen = doc.Root ?? throw new InvalidDataException($"Descriptor '{descriptorPath}' has no root element.");
+        var wendang = jzxml(miaoshufuLujing);
+        var gen = wendang.Root ?? throw new InvalidDataException($"Descriptor '{miaoshufuLujing}' has no root element.");
 
-        var clockTree = Attr(gen, "ClockTree");
+        var shizhongShu = Attr(gen, "ClockTree");
         var xilie = Attr(gen, "Family");
         var hangWenben = Attr(gen, "Line");
         var fengzhuang = Attr(gen, "Package");
@@ -511,41 +511,41 @@ public sealed class Stm32OfficialDatabase
             properties[jian] = attrs.Length == 0 ? zhi : $"{zhi} | {string.Join("; ", attrs)}";
         }
 
-        var ips = new List<Stm32OfficialIp>();
-        foreach (var ipElement in gen.Elements().Where(e => NameIs(e, "IP")))
+        var waisheIPJi = new List<Stm32OfficialIp>();
+        foreach (var ipYuansu in gen.Elements().Where(e => NameIs(e, "IP")))
         {
-            var name = Attr(ipElement, "Name");
-            var shili = Attr(ipElement, "InstanceName");
-            var banben = Attr(ipElement, "Version");
-            var peizhiWenjian = Attr(ipElement, "ConfigFile");
+            var name = Attr(ipYuansu, "Name");
+            var shili = Attr(ipYuansu, "InstanceName");
+            var banben = Attr(ipYuansu, "Version");
+            var peizhiWenjian = Attr(ipYuansu, "ConfigFile");
             if (string.IsNullOrWhiteSpace(name) && string.IsNullOrWhiteSpace(shili)) continue;
-            ips.Add(new Stm32OfficialIp(name, shili, banben, peizhiWenjian));
+            waisheIPJi.Add(new Stm32OfficialIp(name, shili, banben, peizhiWenjian));
         }
 
-        var gpioAf = LoadGpioAlternateFunctions(ips);
+        var gpioAf = jzgpiofygnjh(waisheIPJi);
 
         var yinjiaoJi = new List<Stm32OfficialPin>();
-        foreach (var pinElement in gen.Elements().Where(e => NameIs(e, "Pin")))
+        foreach (var yinjiaoYuansu in gen.Elements().Where(e => NameIs(e, "Pin")))
         {
-            var name = Attr(pinElement, "Name");
-            var weizhi = Attr(pinElement, "Position");
-            var leixing = Attr(pinElement, "Type");
+            var name = Attr(yinjiaoYuansu, "Name");
+            var weizhi = Attr(yinjiaoYuansu, "Position");
+            var leixing = Attr(yinjiaoYuansu, "Type");
             if (string.IsNullOrWhiteSpace(name)) continue;
 
             var xinhaoJi = new List<Stm32OfficialSignal>();
-            foreach (var signalElement in pinElement.Elements().Where(e => NameIs(e, "Signal")))
+            foreach (var xinhaoYuansu in yinjiaoYuansu.Elements().Where(e => NameIs(e, "Signal")))
             {
-                var signalName = Attr(signalElement, "Name");
-                if (string.IsNullOrWhiteSpace(signalName)) continue;
-                var ioModes = Attr(signalElement, "IOModes");
-                int? alternate = jxfy(name, signalName, gpioAf);
-                xinhaoJi.Add(new Stm32OfficialSignal(signalName, ioModes, alternate));
+                var xinhaoMingcheng = Attr(xinhaoYuansu, "Name");
+                if (string.IsNullOrWhiteSpace(xinhaoMingcheng)) continue;
+                var ioModes = Attr(xinhaoYuansu, "IOModes");
+                int? alternate = jxfy(name, xinhaoMingcheng, gpioAf);
+                xinhaoJi.Add(new Stm32OfficialSignal(xinhaoMingcheng, ioModes, alternate));
             }
 
-            yinjiaoJi.Add(new Stm32OfficialPin(name, weizhi, leixing, xinhaoJi, Attr(pinElement, "Variant")));
+            yinjiaoJi.Add(new Stm32OfficialPin(name, weizhi, leixing, xinhaoJi, Attr(yinjiaoYuansu, "Variant")));
         }
 
-        return new Stm32OfficialDevice(effectiveEntry, clockTree, yinjiaoJi, ips, properties);
+        return new Stm32OfficialDevice(effectiveEntry, shizhongShu, yinjiaoJi, waisheIPJi, properties);
     }
 
     private string? jxmsflj(Stm32DeviceEntry entry)
@@ -557,34 +557,34 @@ public sealed class Stm32OfficialDatabase
 
         foreach (var houxuanXiang in houxuanJi)
         {
-            var leaf = aqyjd(houxuanXiang);
-            if (leaf is null) continue;
-            var lujing = Path.Combine(_mcuDir, leaf + ".xml");
+            var yejiedian = aqyjd(houxuanXiang);
+            if (yejiedian is null) continue;
+            var lujing = Path.Combine(_mcuDir, yejiedian + ".xml");
             if (File.Exists(lujing)) return lujing;
         }
 
         return null;
     }
 
-    private Dictionary<string, int?> LoadGpioAlternateFunctions(IReadOnlyList<Stm32OfficialIp> ips)
+    private Dictionary<string, int?> jzgpiofygnjh(IReadOnlyList<Stm32OfficialIp> ips)
     {
         var tongyongYinjiao = ips.FirstOrDefault(ip => string.Equals(ip.Name, "GPIO", StringComparison.OrdinalIgnoreCase));
         if (tongyongYinjiao is null) return new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
 
-        var cacheKey = $"{tongyongYinjiao.Name}|{tongyongYinjiao.Version}|{tongyongYinjiao.ConfigFile}";
-        return _gpioAfCache.GetOrAdd(cacheKey, _ => new Lazy<Dictionary<string, int?>>(() => jzgfygnhx(tongyongYinjiao), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+        var huancunJian = $"{tongyongYinjiao.Name}|{tongyongYinjiao.Version}|{tongyongYinjiao.ConfigFile}";
+        return _gpioAfCache.GetOrAdd(huancunJian, _ => new Lazy<Dictionary<string, int?>>(() => jzgfygnhx(tongyongYinjiao), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
     }
 
     private Dictionary<string, int?> jzgfygnhx(Stm32OfficialIp gpio)
     {
         var jieguo = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
-        var modesPath = czwsmswj(gpio);
-        if (modesPath is null) return jieguo;
+        var moshijiheLujing = czwsmswj(gpio);
+        if (moshijiheLujing is null) return jieguo;
 
         try
         {
-            var doc = jzxml(modesPath);
-            var gen = doc.Root;
+            var wendang = jzxml(moshijiheLujing);
+            var gen = wendang.Root;
             if (gen is null) return jieguo;
 
             foreach (var yinjiao in gen.Descendants().Where(e => NameIs(e, "GPIO_Pin")))
@@ -592,12 +592,12 @@ public sealed class Stm32OfficialDatabase
                 var yinjiaoMingcheng = Attr(yinjiao, "Name");
                 if (string.IsNullOrWhiteSpace(yinjiaoMingcheng)) continue;
 
-                foreach (var pinSignal in yinjiao.Descendants().Where(e => NameIs(e, "PinSignal")))
+                foreach (var yinjiaoXinhao in yinjiao.Descendants().Where(e => NameIs(e, "PinSignal")))
                 {
-                    var signalName = Attr(pinSignal, "Name");
-                    if (string.IsNullOrWhiteSpace(signalName)) continue;
+                    var xinhaoMingcheng = Attr(yinjiaoXinhao, "Name");
+                    if (string.IsNullOrWhiteSpace(xinhaoMingcheng)) continue;
 
-                    foreach (var specific in pinSignal.Descendants().Where(e => NameIs(e, "SpecificParameter")))
+                    foreach (var specific in yinjiaoXinhao.Descendants().Where(e => NameIs(e, "SpecificParameter")))
                     {
                         if (!string.Equals(Attr(specific, "Name"), "GPIO_AF", StringComparison.OrdinalIgnoreCase)) continue;
                         foreach (var possible in specific.Descendants().Where(e => NameIs(e, "PossibleValue")))
@@ -605,16 +605,16 @@ public sealed class Stm32OfficialDatabase
                             var zhi = Attr(possible, "Value");
                             if (string.IsNullOrWhiteSpace(zhi)) zhi = possible.Value.Trim();
                             var pipeiJieguo = AfRegex.Match(zhi);
-                            if (!pipeiJieguo.Success || !int.TryParse(pipeiJieguo.Groups[1].Value, out var af)) continue;
+                            if (!pipeiJieguo.Success || !int.TryParse(pipeiJieguo.Groups[1].Value, out var fuyongGongneng)) continue;
 
-                            var jian = $"{yinjiaoMingcheng}|{signalName}";
-                            jieguo.TryAdd(jian, af);
+                            var jian = $"{yinjiaoMingcheng}|{xinhaoMingcheng}";
+                            jieguo.TryAdd(jian, fuyongGongneng);
                         }
                     }
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
+        catch (Exception yichang) when (yichang is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
         {
             return jieguo;
         }
@@ -626,26 +626,26 @@ public sealed class Stm32OfficialDatabase
     {
         if (gpioAf.Count == 0) return null;
 
-        var canonicalPin = CanonicalPin(pinName);
-        if (canonicalPin is not null && gpioAf.TryGetValue($"{canonicalPin}|{signalName}", out var af))
-            return af;
+        var guifanhuaYinjiao = gfhyj(pinName);
+        if (guifanhuaYinjiao is not null && gpioAf.TryGetValue($"{guifanhuaYinjiao}|{signalName}", out var fuyongGongneng))
+            return fuyongGongneng;
 
-        if (gpioAf.TryGetValue($"{pinName}|{signalName}", out af))
-            return af;
+        if (gpioAf.TryGetValue($"{pinName}|{signalName}", out fuyongGongneng))
+            return fuyongGongneng;
 
         return null;
     }
 
-    private static string? CanonicalPin(string pinName)
+    private static string? gfhyj(string pinName)
     {
         if (string.IsNullOrWhiteSpace(pinName)) return null;
-        var trimmed = pinName.Trim();
-        if (CanonicalPinRegex.IsMatch(trimmed)) return trimmed;
+        var yicaijianWenben = pinName.Trim();
+        if (CanonicalPinRegex.IsMatch(yicaijianWenben)) return yicaijianWenben;
 
-        var dash = trimmed.IndexOf('-');
+        var dash = yicaijianWenben.IndexOf('-');
         if (dash > 0)
         {
-            var qianzhui = trimmed[..dash];
+            var qianzhui = yicaijianWenben[..dash];
             if (CanonicalPinRegex.IsMatch(qianzhui)) return qianzhui;
         }
 
@@ -654,8 +654,8 @@ public sealed class Stm32OfficialDatabase
 
     private Stm32OfficialIpProfile jzpzzlhx(Stm32OfficialIp ip)
     {
-        var modesPath = czwsmswj(ip);
-        if (modesPath is null)
+        var moshijiheLujing = czwsmswj(ip);
+        if (moshijiheLujing is null)
         {
             return new Stm32OfficialIpProfile(
                 ip,
@@ -668,22 +668,22 @@ public sealed class Stm32OfficialDatabase
 
         try
         {
-            var doc = jzxml(modesPath);
-            var gen = doc.Root ?? throw new InvalidDataException("Mode file has no root element.");
+            var wendang = jzxml(moshijiheLujing);
+            var gen = wendang.Root ?? throw new InvalidDataException("Mode file has no root element.");
 
             var moshiJi = new List<Stm32OfficialMode>();
-            foreach (var modeElement in gen.Descendants().Where(e => NameIs(e, "RefMode")))
+            foreach (var moshiYuansu in gen.Descendants().Where(e => NameIs(e, "RefMode")))
             {
-                var name = Attr(modeElement, "Name");
-                var baseMode = Attr(modeElement, "BaseMode");
-                var halMode = Attr(modeElement, "HalMode");
-                var isAbstract = ParseBool(Attr(modeElement, "Abstract"));
+                var name = Attr(moshiYuansu, "Name");
+                var baseMode = Attr(moshiYuansu, "BaseMode");
+                var halMoshi = Attr(moshiYuansu, "HalMode");
+                var isAbstract = jxbe(Attr(moshiYuansu, "Abstract"));
 
                 var canshuJi = new List<string>();
                 var xinhaoJi = new List<string>();
                 var conditions = new List<string>();
 
-                foreach (var child in modeElement.Elements())
+                foreach (var child in moshiYuansu.Elements())
                 {
                     if (NameIs(child, "Parameter"))
                     {
@@ -697,15 +697,15 @@ public sealed class Stm32OfficialDatabase
                     }
                     else if (NameIs(child, "Condition"))
                     {
-                        var c = ReadCondition(child);
+                        var c = dqtj(child);
                         if (!string.IsNullOrWhiteSpace(c)) conditions.Add(c);
                     }
                 }
 
-                moshiJi.Add(new Stm32OfficialMode(name, baseMode, halMode, isAbstract, canshuJi, xinhaoJi, conditions));
+                moshiJi.Add(new Stm32OfficialMode(name, baseMode, halMoshi, isAbstract, canshuJi, xinhaoJi, conditions));
             }
 
-            var parametersList = new List<Stm32OfficialParameter>();
+            var canshujiheLiebiao = new List<Stm32OfficialParameter>();
             foreach (var paramElement in gen.Descendants().Where(e => NameIs(e, "RefParameter")))
             {
                 var name = Attr(paramElement, "Name");
@@ -714,12 +714,12 @@ public sealed class Stm32OfficialDatabase
                 var morenZhi = Attr(paramElement, "DefaultValue");
                 var zuixiaoZhi = Attr(paramElement, "Min");
                 var zuidaZhi = Attr(paramElement, "Max");
-                var unit = Attr(paramElement, "Unit");
+                var danwei = Attr(paramElement, "Unit");
                 var group = Attr(paramElement, "Group");
                 var visibleAttr = Attr(paramElement, "Visible");
-                var visible = string.IsNullOrWhiteSpace(visibleAttr) || ParseBool(visibleAttr);
+                var visible = string.IsNullOrWhiteSpace(visibleAttr) || jxbe(visibleAttr);
 
-                var choices = new List<Stm32OfficialChoice>();
+                var xuanzeXiangJi = new List<Stm32OfficialChoice>();
                 var conditions = new List<string>();
 
                 foreach (var child in paramElement.Elements())
@@ -728,26 +728,26 @@ public sealed class Stm32OfficialDatabase
                     {
                         var zhi = Attr(child, "Value");
                         if (string.IsNullOrWhiteSpace(zhi)) zhi = child.Value.Trim();
-                        var choiceLabel = Attr(child, "Comment");
+                        var xuanzexiangBiaoqian = Attr(child, "Comment");
                         var condition = ReadPossibleValueCondition(child);
-                        choices.Add(new Stm32OfficialChoice(zhi, choiceLabel, condition));
+                        xuanzeXiangJi.Add(new Stm32OfficialChoice(zhi, xuanzexiangBiaoqian, condition));
                     }
                     else if (NameIs(child, "Condition"))
                     {
-                        var c = ReadCondition(child);
+                        var c = dqtj(child);
                         if (!string.IsNullOrWhiteSpace(c)) conditions.Add(c);
                     }
                 }
 
-                parametersList.Add(new Stm32OfficialParameter(
-                    name, biaoqian, leixing, morenZhi, zuixiaoZhi, zuidaZhi, unit, group, visible, choices, conditions, Attr(paramElement, "Display"), paramElement.Elements().FirstOrDefault(e => NameIs(e, "Description"))?.Value.Trim() ?? ""));
+                canshujiheLiebiao.Add(new Stm32OfficialParameter(
+                    name, biaoqian, leixing, morenZhi, zuixiaoZhi, zuidaZhi, danwei, group, visible, xuanzeXiangJi, conditions, Attr(paramElement, "Display"), paramElement.Elements().FirstOrDefault(e => NameIs(e, "Description"))?.Value.Trim() ?? ""));
             }
 
-            var signalNames = new List<string>();
-            foreach (var signalElement in gen.Descendants().Where(e => NameIs(e, "RefSignal")))
+            var xinhaoMingchengjihe = new List<string>();
+            foreach (var xinhaoYuansu in gen.Descendants().Where(e => NameIs(e, "RefSignal")))
             {
-                var s = Attr(signalElement, "Name");
-                if (!string.IsNullOrWhiteSpace(s)) signalNames.Add(s);
+                var s = Attr(xinhaoYuansu, "Name");
+                if (!string.IsNullOrWhiteSpace(s)) xinhaoMingchengjihe.Add(s);
             }
 
             // The selectable RCC oscillator modes are leaves of the official ModeLogicOperator tree.
@@ -758,13 +758,13 @@ public sealed class Stm32OfficialDatabase
             // Retain the official hierarchy and user-facing names. Independent OR groups
             // must not be flattened into one mutually-exclusive editor (RCC HSE/LSE/MCO,
             // SYS Debug/Timebase, DEBUG and other system peripherals).
-            var modeGroups=new List<Stm32OfficialModeGroup>();
-            foreach(var tree in gen.Descendants().Where(e=>NameIs(e,"ModeLogicOperator")&&!e.Ancestors().Any(a=>NameIs(a,"ModeLogicOperator"))))
-            foreach(var group in tree.Elements().Where(e=>NameIs(e,"Mode")))
+            var moshiFenzujihe=new List<Stm32OfficialModeGroup>();
+            foreach(var shu in gen.Descendants().Where(e=>NameIs(e,"ModeLogicOperator")&&!e.Ancestors().Any(a=>NameIs(a,"ModeLogicOperator"))))
+            foreach(var group in shu.Elements().Where(e=>NameIs(e,"Mode")))
             {
-                var groupName=Attr(group,"Name");
-                if(string.IsNullOrWhiteSpace(groupName))continue;
-                var groupLabel=Attr(group,"UserName");
+                var fenzuMingcheng=Attr(group,"Name");
+                if(string.IsNullOrWhiteSpace(fenzuMingcheng))continue;
+                var fenzuBiaoqian=Attr(group,"UserName");
                 var op=group.Elements().FirstOrDefault(e=>NameIs(e,"ModeLogicOperator"));
                 var leaves=group.Descendants().Where(e=>NameIs(e,"Mode")&&!e.Descendants().Any(c=>NameIs(c,"Mode"))).ToArray();
                 if(leaves.Length==0)leaves=[group];
@@ -774,27 +774,27 @@ public sealed class Stm32OfficialDatabase
                         var shuomingWenzi=g.Select(e=>Attr(e,"UserName")).FirstOrDefault(v=>!string.IsNullOrWhiteSpace(v))??g.Key;
                         // Duplicate official choices may be die/context-specific alternatives;
                         // keep all remove conditions, and only later hide a choice if all are known removed.
-                        var removes=g.Select(e=>string.Join("|",e.AncestorsAndSelf().TakeWhile(a=>!ReferenceEquals(a,tree)).Select(a=>Attr(a,"RemoveCondition")).Where(c=>!string.IsNullOrWhiteSpace(c)).Select(c=>"("+c+")"))).Distinct(StringComparer.Ordinal).ToArray();
+                        var removes=g.Select(e=>string.Join("|",e.AncestorsAndSelf().TakeWhile(a=>!ReferenceEquals(a,shu)).Select(a=>Attr(a,"RemoveCondition")).Where(c=>!string.IsNullOrWhiteSpace(c)).Select(c=>"("+c+")"))).Distinct(StringComparer.Ordinal).ToArray();
                         var zhenduanXinxi=g.SelectMany(e=>e.Elements().Where(c=>NameIs(c,"Condition")).Select(c=>Attr(c,"Diagnostic")))
                             .Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToArray();
                         return new Stm32OfficialModeOption(g.Key,shuomingWenzi.Trim(),removes,zhenduanXinxi);
                     }).ToArray();
                 if(xuanxiang.Length>0)
-                    modeGroups.Add(new(groupName,(string.IsNullOrWhiteSpace(groupLabel)?groupName:groupLabel).Trim(),
+                    moshiFenzujihe.Add(new(fenzuMingcheng,(string.IsNullOrWhiteSpace(fenzuBiaoqian)?fenzuMingcheng:fenzuBiaoqian).Trim(),
                         op is null||Attr(op,"Name").Equals("XOR",StringComparison.OrdinalIgnoreCase),
-                        !ParseBool(Attr(group,"RemoveDisable")),xuanxiang));
+                        !jxbe(Attr(group,"RemoveDisable")),xuanxiang));
             }
-            return new Stm32OfficialIpProfile(ip, moshiJi, parametersList, signalNames, modesPath, null, selectableModes, modeGroups);
+            return new Stm32OfficialIpProfile(ip, moshiJi, canshujiheLiebiao, xinhaoMingchengjihe, moshijiheLujing, null, selectableModes, moshiFenzujihe);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
+        catch (Exception yichang) when (yichang is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
         {
             return new Stm32OfficialIpProfile(
                 ip,
                 Array.Empty<Stm32OfficialMode>(),
                 Array.Empty<Stm32OfficialParameter>(),
                 Array.Empty<string>(),
-                modesPath,
-                $"Failed to read mode file: {ex.Message}");
+                moshijiheLujing,
+                $"Failed to read mode file: {yichang.Message}");
         }
     }
 
@@ -811,13 +811,13 @@ public sealed class Stm32OfficialDatabase
                 var stem = wenjianMing[..^"_Modes.xml".Length];
                 var dash = stem.LastIndexOf('-');
                 if (dash <= 0) continue;
-                var ipName = stem[..dash];
+                var ipMingcheng = stem[..dash];
                 var banben = stem[(dash + 1)..];
-                var jian = $"{ipName}|{banben}";
+                var jian = $"{ipMingcheng}|{banben}";
                 suoyin.TryAdd(jian, wenjian);
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception yichang) when (yichang is IOException or UnauthorizedAccessException)
         {
             return suoyin;
         }
@@ -829,26 +829,26 @@ public sealed class Stm32OfficialDatabase
     {
         if (string.IsNullOrWhiteSpace(ip.Name)) return null;
 
-        var nameLeaf = aqyjd(ip.Name);
-        var versionLeaf = aqyjd(ip.Version);
-        if (nameLeaf is null) return null;
+        var mingchengYejiedian = aqyjd(ip.Name);
+        var banbenYejiedian = aqyjd(ip.Version);
+        if (mingchengYejiedian is null) return null;
 
-        if (versionLeaf is not null)
+        if (banbenYejiedian is not null)
         {
-            var exact = Path.Combine(_ipDir, $"{nameLeaf}-{versionLeaf}_Modes.xml");
-            if (File.Exists(exact)) return exact;
+            var jingquePipei = Path.Combine(_ipDir, $"{mingchengYejiedian}-{banbenYejiedian}_Modes.xml");
+            if (File.Exists(jingquePipei)) return jingquePipei;
         }
 
-        var suoyin = _ipModeIndex.Value;
-        if (versionLeaf is not null && suoyin.TryGetValue($"{ip.Name}|{ip.Version}", out var indexed))
+        var suoyin = _ipMoshiSuoyin.Value;
+        if (banbenYejiedian is not null && suoyin.TryGetValue($"{ip.Name}|{ip.Version}", out var indexed))
             return indexed;
 
         foreach (var kv in suoyin)
         {
             var sep = kv.Key.IndexOf('|');
             if (sep <= 0) continue;
-            var fileIpName = kv.Key[..sep];
-            if (!string.Equals(fileIpName, ip.Name, StringComparison.OrdinalIgnoreCase)) continue;
+            var wenjianIpMingcheng = kv.Key[..sep];
+            if (!string.Equals(wenjianIpMingcheng, ip.Name, StringComparison.OrdinalIgnoreCase)) continue;
             if (!string.IsNullOrWhiteSpace(ip.Version) && !string.Equals(kv.Key[(sep + 1)..], ip.Version, StringComparison.OrdinalIgnoreCase)) continue;
             return kv.Value;
         }
@@ -859,9 +859,9 @@ public sealed class Stm32OfficialDatabase
     private IReadOnlyDictionary<string, string> IndexClockImages()
     {
         var jieguo = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var dir = Path.Combine(_clockDir, "images");
-        if (!Directory.Exists(dir)) return jieguo;
-        foreach (var wenjian in Directory.EnumerateFiles(dir).OrderBy(p => p, StringComparer.Ordinal))
+        var mulu = Path.Combine(_clockDir, "images");
+        if (!Directory.Exists(mulu)) return jieguo;
+        foreach (var wenjian in Directory.EnumerateFiles(mulu).OrderBy(p => p, StringComparer.Ordinal))
         {
             var ext = Path.GetExtension(wenjian).ToLowerInvariant();
             if (ext is not (".png" or ".jpg" or ".jpeg")) continue;
@@ -874,8 +874,8 @@ public sealed class Stm32OfficialDatabase
 
     private string? ClockImage(string name)
     {
-        var leaf = aqyjd(name);
-        return leaf is not null && _clockImages.Value.TryGetValue(leaf, out var image) ? image : null;
+        var yejiedian = aqyjd(name);
+        return yejiedian is not null && _clockImages.Value.TryGetValue(yejiedian, out var image) ? image : null;
     }
 
     private Stm32OfficialClockGraph jzszhx(string clockTree)
@@ -885,22 +885,22 @@ public sealed class Stm32OfficialDatabase
             return new Stm32OfficialClockGraph("", Array.Empty<Stm32OfficialClockNode>(), "", "Device has no ClockTree attribute.");
         }
 
-        var leaf = aqyjd(clockTree);
-        if (leaf is null)
+        var yejiedian = aqyjd(clockTree);
+        if (yejiedian is null)
         {
             return new Stm32OfficialClockGraph(clockTree, Array.Empty<Stm32OfficialClockNode>(), "", "Invalid clock tree name.");
         }
 
-        var lujing = Path.Combine(_clockDir, leaf + ".xml");
+        var lujing = Path.Combine(_clockDir, yejiedian + ".xml");
         if (!File.Exists(lujing))
         {
-            return new Stm32OfficialClockGraph(clockTree, Array.Empty<Stm32OfficialClockNode>(), lujing, $"Clock tree file '{leaf}.xml' was not found.");
+            return new Stm32OfficialClockGraph(clockTree, Array.Empty<Stm32OfficialClockNode>(), lujing, $"Clock tree file '{yejiedian}.xml' was not found.");
         }
 
         try
         {
-            var doc = jzxml(lujing);
-            var gen = doc.Root ?? throw new InvalidDataException("Clock tree file has no root element.");
+            var wendang = jzxml(lujing);
+            var gen = wendang.Root ?? throw new InvalidDataException("Clock tree file has no root element.");
             var trees = gen.DescendantsAndSelf().Where(e => NameIs(e, "Tree")).ToList();
             if (trees.Count == 0) trees.Add(gen);
 
@@ -911,11 +911,11 @@ public sealed class Stm32OfficialDatabase
             // several device variants (for example single- and dual-core H7 or
             // package-specific F1 parts), so the per-device filter happens in
             // LoadClock(device).
-            var rawNodes = new List<Stm32OfficialClockNode>();
-            var rawIndex = new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
-            foreach (var tree in trees)
+            var yuanshiJiedianjihe = new List<Stm32OfficialClockNode>();
+            var yuanshiSuoyin = new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var shu in trees)
             {
-                foreach (var yuansu in tree.Descendants().Where(e => NameIs(e, "Element")))
+                foreach (var yuansu in shu.Descendants().Where(e => NameIs(e, "Element")))
                 {
                     var biaoshi = Attr(yuansu, "id");
                     if (string.IsNullOrWhiteSpace(biaoshi)) continue;
@@ -925,15 +925,15 @@ public sealed class Stm32OfficialDatabase
                     var condition = ConditionText(yuansu);
                     int.TryParse(Attr(yuansu, "x"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var x);
                     int.TryParse(Attr(yuansu, "y"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var y);
-                    var houxuanXiang = new Stm32OfficialClockNode(biaoshi, leibie, canshu, enable, [], [], x, y, ParseBool(Attr(yuansu, "isKey")), Attr(yuansu, "orientation"), condition, Attr(yuansu, "refLock"), ParseBool(Attr(yuansu, "isTZRes")), Attr(yuansu, "refSecure"));
+                    var houxuanXiang = new Stm32OfficialClockNode(biaoshi, leibie, canshu, enable, [], [], x, y, jxbe(Attr(yuansu, "isKey")), Attr(yuansu, "orientation"), condition, Attr(yuansu, "refLock"), jxbe(Attr(yuansu, "isTZRes")), Attr(yuansu, "refSecure"));
 
-                    var inputs = new List<Stm32OfficialClockInput>();
+                    var shuruJi = new List<Stm32OfficialClockInput>();
                     var outputs = new List<string>();
                     var connections = new List<Stm32OfficialClockOutput>();
                     foreach (var ziji in yuansu.Elements())
                     {
                         if (NameIs(ziji, "Input"))
-                            inputs.Add(new Stm32OfficialClockInput(Attr(ziji, "signalId"), Attr(ziji, "from"), Attr(ziji, "refValue")));
+                            shuruJi.Add(new Stm32OfficialClockInput(Attr(ziji, "signalId"), Attr(ziji, "from"), Attr(ziji, "refValue")));
                         else if (NameIs(ziji, "Output"))
                         {
                             var to = Attr(ziji, "to");
@@ -944,41 +944,41 @@ public sealed class Stm32OfficialDatabase
                             }
                         }
                     }
-                    houxuanXiang = houxuanXiang with { Inputs = inputs, Outputs = outputs, OutputConnections = connections };
+                    houxuanXiang = houxuanXiang with { Inputs = shuruJi, Outputs = outputs, OutputConnections = connections };
 
                     // Nested <Tree> blocks repeat the same element at the same
                     // position; merge only exact duplicates, never conditional variants.
                     var jian = $"{biaoshi}|{x}|{y}|{condition}";
-                    if (rawIndex.TryGetValue(jian, out var suoyin))
+                    if (yuanshiSuoyin.TryGetValue(jian, out var suoyin))
                     {
-                        var existing = rawNodes[suoyin];
-                        rawNodes[suoyin] = existing with
+                        var yiyouXiang = yuanshiJiedianjihe[suoyin];
+                        yuanshiJiedianjihe[suoyin] = yiyouXiang with
                         {
-                            Kind = string.IsNullOrWhiteSpace(existing.Kind) ? leibie : existing.Kind,
-                            Parameter = string.IsNullOrWhiteSpace(existing.Parameter) ? canshu : existing.Parameter,
-                            Enable = string.IsNullOrWhiteSpace(existing.Enable) ? enable : existing.Enable,
-                            LockParameter = MergeClockLocks(existing.LockParameter, houxuanXiang.LockParameter),
-                            IsTrustZoneResource = existing.IsTrustZoneResource || houxuanXiang.IsTrustZoneResource,
-                            SecureParameter = MergeClockLocks(existing.SecureParameter, houxuanXiang.SecureParameter),
-                            OutputConnections = (existing.OutputConnections ?? []).Concat(connections).Distinct().ToArray(),
-                            Inputs = existing.Inputs.Concat(inputs).GroupBy(i => (i.Signal, i.From, i.RefValue)).Select(g => g.First()).ToArray(),
-                            Outputs = existing.Outputs.Concat(outputs).Distinct(StringComparer.Ordinal).ToArray()
+                            Kind = string.IsNullOrWhiteSpace(yiyouXiang.Kind) ? leibie : yiyouXiang.Kind,
+                            Parameter = string.IsNullOrWhiteSpace(yiyouXiang.Parameter) ? canshu : yiyouXiang.Parameter,
+                            Enable = string.IsNullOrWhiteSpace(yiyouXiang.Enable) ? enable : yiyouXiang.Enable,
+                            LockParameter = MergeClockLocks(yiyouXiang.LockParameter, houxuanXiang.LockParameter),
+                            IsTrustZoneResource = yiyouXiang.IsTrustZoneResource || houxuanXiang.IsTrustZoneResource,
+                            SecureParameter = MergeClockLocks(yiyouXiang.SecureParameter, houxuanXiang.SecureParameter),
+                            OutputConnections = (yiyouXiang.OutputConnections ?? []).Concat(connections).Distinct().ToArray(),
+                            Inputs = yiyouXiang.Inputs.Concat(shuruJi).GroupBy(i => (i.Signal, i.From, i.RefValue)).Select(g => g.First()).ToArray(),
+                            Outputs = yiyouXiang.Outputs.Concat(outputs).Distinct(StringComparer.Ordinal).ToArray()
                         };
                     }
                     else
                     {
-                        rawIndex[jian] = rawNodes.Count;
-                        rawNodes.Add(houxuanXiang);
+                        yuanshiSuoyin[jian] = yuanshiJiedianjihe.Count;
+                        yuanshiJiedianjihe.Add(houxuanXiang);
                     }
                 }
             }
 
-            var labels = new List<Stm32OfficialClockLabel>();
+            var biaoqianJi = new List<Stm32OfficialClockLabel>();
             foreach (var biaoqian in gen.Descendants().Where(e => NameIs(e, "Label")))
             {
                 int.TryParse(Attr(biaoqian, "posX"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var lx);
                 int.TryParse(Attr(biaoqian, "posY"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var ly);
-                labels.Add(new Stm32OfficialClockLabel(Attr(biaoqian, "id"), Attr(biaoqian, "type"), Attr(biaoqian, "text"), lx, ly, Attr(biaoqian, "refEnable"), ConditionText(biaoqian)));
+                biaoqianJi.Add(new Stm32OfficialClockLabel(Attr(biaoqian, "id"), Attr(biaoqian, "type"), Attr(biaoqian, "text"), lx, ly, Attr(biaoqian, "refEnable"), ConditionText(biaoqian)));
             }
             var anniuJi = gen.Descendants().Where(e => NameIs(e, "BButton"))
                 .Select(button => new Stm32OfficialClockButton(
@@ -996,11 +996,11 @@ public sealed class Stm32OfficialDatabase
                     int.TryParse(Attr(bg, "y"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var bgy) ? bgy : 0,
                     ConditionText(bg), ClockImage(Attr(bg, "imageName"))))
                 .ToArray();
-            return new Stm32OfficialClockGraph(mingcheng, rawNodes.ToArray(), lujing, null, labels, anniuJi, backgroundPath, backgrounds);
+            return new Stm32OfficialClockGraph(mingcheng, yuanshiJiedianjihe.ToArray(), lujing, null, biaoqianJi, anniuJi, backgroundPath, backgrounds);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
+        catch (Exception yichang) when (yichang is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
         {
-            return new Stm32OfficialClockGraph(clockTree, Array.Empty<Stm32OfficialClockNode>(), lujing, $"Failed to read clock tree: {ex.Message}");
+            return new Stm32OfficialClockGraph(clockTree, Array.Empty<Stm32OfficialClockNode>(), lujing, $"Failed to read clock tree: {yichang.Message}");
         }
     }
 
@@ -1022,12 +1022,12 @@ public sealed class Stm32OfficialDatabase
     private static string? aqyjd(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        var trimmed = value.Trim();
-        if (trimmed.Contains('/') || trimmed.Contains('\\') || trimmed.Contains(':')) return null;
-        if (trimmed is "." or "..") return null;
-        if (trimmed.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return null;
-        if (trimmed.Contains("..", StringComparison.Ordinal)) return null;
-        return trimmed;
+        var yicaijianWenben = value.Trim();
+        if (yicaijianWenben.Contains('/') || yicaijianWenben.Contains('\\') || yicaijianWenben.Contains(':')) return null;
+        if (yicaijianWenben is "." or "..") return null;
+        if (yicaijianWenben.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return null;
+        if (yicaijianWenben.Contains("..", StringComparison.Ordinal)) return null;
+        return yicaijianWenben;
     }
 
     private static bool NameIs(XElement element, string localName) =>
@@ -1044,16 +1044,16 @@ public sealed class Stm32OfficialDatabase
         return "";
     }
 
-    private static bool ParseBool(string value) =>
+    private static bool jxbe(string value) =>
         string.Equals(value, "true", StringComparison.OrdinalIgnoreCase) || value == "1";
 
     private static string ConditionText(XElement element)
     {
         var condition = element.Elements().FirstOrDefault(e => NameIs(e, "Condition"));
-        return condition is null ? "" : ReadCondition(condition);
+        return condition is null ? "" : dqtj(condition);
     }
 
-    private static string ReadCondition(XElement element)
+    private static string dqtj(XElement element)
     {
         var expression = Attr(element, "Expression");
         if (!string.IsNullOrWhiteSpace(expression)) return expression;
@@ -1066,7 +1066,7 @@ public sealed class Stm32OfficialDatabase
         {
             if (NameIs(ziji, "Condition"))
             {
-                var c = ReadCondition(ziji);
+                var c = dqtj(ziji);
                 if (!string.IsNullOrWhiteSpace(c)) return c;
             }
         }

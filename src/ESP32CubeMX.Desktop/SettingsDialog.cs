@@ -43,7 +43,7 @@ internal sealed class SettingsDialog : Window
         Foreground = Ink;
         FontFamily = new("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI");
         var tabs=new TabControl{Margin=new Thickness(12,8,12,0)};
-        tabs.Items.Add(new TabItem{Header="常规",Content=BuildContent(version)});
+        tabs.Items.Add(new TabItem{Header="常规",Content=gjnr(version)});
         tabs.Items.Add(new TabItem{Header="AI 配置",Content=new AiSettingsPage(Close,dialogLifetime.Token,aiSettings)});
         tabs.SelectedIndex=openAi?1:0;
         Content = new ScrollViewer{Content=tabs,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled};
@@ -55,7 +55,7 @@ internal sealed class SettingsDialog : Window
         UpdateWindowLayout.Attach(this,owner,620);return ShowDialog<SettingsInstallRequest?>(owner);
     }
 
-    private Control BuildContent(Version version)
+    private Control gjnr(Version version)
     {
         var gen = new StackPanel { Margin = new Thickness(24, 22, 24, 20), Spacing = 14 };
         gen.Children.Add(new StackPanel
@@ -70,25 +70,25 @@ internal sealed class SettingsDialog : Window
 
         var update = new StackPanel { Spacing = 10 };
         update.Children.Add(SectionTitle("软件更新"));
-        var versionRow = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
-        versionRow.Children.Add(new TextBlock { Text = $"当前版本 {version.ToString(3)}", FontSize = 13, Foreground = Ink, VerticalAlignment = VerticalAlignment.Center });
-        checkButton.Click += async (_, _) => await CheckUpdateAsync();
+        var banbenHang = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
+        banbenHang.Children.Add(new TextBlock { Text = $"当前版本 {version.ToString(3)}", FontSize = 13, Foreground = Ink, VerticalAlignment = VerticalAlignment.Center });
+        checkButton.Click += async (_, _) => await ybjcgx();
         checkButton.IsEnabled=true;
         Grid.SetColumn(checkButton, 1);
-        versionRow.Children.Add(checkButton);
-        update.Children.Add(versionRow);
+        banbenHang.Children.Add(checkButton);
+        update.Children.Add(banbenHang);
         // UI Moments Tide Progress: show real completed service checks in a compact inline block.
         Avalonia.Automation.AutomationProperties.SetAutomationId(checkTitle,"UpdateCheckTitle");
         Avalonia.Automation.AutomationProperties.SetAutomationId(checkMessage,"UpdateCheckMessage");
         Avalonia.Automation.AutomationProperties.SetAutomationId(checkProgress,"UpdateCheckProgress");
-        var checkLabels=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=12,Children={checkTitle,checkCount}};
+        var jianchaBiaoqianjihe=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=12,Children={checkTitle,checkCount}};
         Grid.SetColumn(checkCount,1);
-        checkFeedback.Children.Add(checkLabels);
+        checkFeedback.Children.Add(jianchaBiaoqianjihe);
         checkFeedback.Children.Add(checkProgress);
         checkFeedback.Children.Add(checkMessage);
         viewUpdateButton.HorizontalAlignment=HorizontalAlignment.Right;
         viewUpdateButton.IsVisible=false;
-        viewUpdateButton.Click+=async(_,_)=>await ShowAvailableUpdateAsync();
+        viewUpdateButton.Click+=async(_,_)=>await ybxskygx();
         checkFeedback.Children.Add(viewUpdateButton);
         update.Children.Add(checkFeedback);
         var auto = new CheckBox { Content = "自动检测更新", IsChecked = updater.StartupCheckEnabled, FontSize = 12.5, Foreground = Ink };
@@ -104,8 +104,8 @@ internal sealed class SettingsDialog : Window
             Avalonia.Automation.AutomationProperties.SetAutomationId(reopen,"UpdateReviewPrepared");
             reopen.Click+=async(_,_)=>{
                 reopen.IsEnabled=false;
-                try{await ShowAvailableUpdateAsync(queued,true);}
-                finally{if(!closed){bool pending=updater.Scheduled?.Version==queued.Version;reopen.IsEnabled=pending;cancelScheduled.IsEnabled=pending;shuoming.Text=pending?$"已准备 v{queued.Version.ToString(3)}，等待确认安装。":"当前更新已取消；不自动安装。";}}
+                try{await ybxskygx(queued,true);}
+                finally{if(!closed){bool daichuliXiang=updater.Scheduled?.Version==queued.Version;reopen.IsEnabled=daichuliXiang;cancelScheduled.IsEnabled=daichuliXiang;shuoming.Text=daichuliXiang?$"已准备 v{queued.Version.ToString(3)}，等待确认安装。":"当前更新已取消；不自动安装。";}}
             };
             cancelScheduled.Click += (_, _) => { updater.ClearScheduled(); shuoming.Text = "已取消安装安排；不会自动安装。"; cancelScheduled.IsEnabled = false;reopen.IsEnabled=false; };
             scheduled.Children.Add(shuoming);
@@ -118,15 +118,15 @@ internal sealed class SettingsDialog : Window
         var packNote=new TextBlock{Text="查看已安装的 STM32 支持包，按需安装或更新。",Foreground=Muted,FontSize=12,TextWrapping=TextWrapping.Wrap};
         packRow.Children.Add(new StackPanel{Spacing=4,Children={SectionTitle("芯片支持包"),packNote}});
         var fengzhuangJi=Ui.SecondaryButton("芯片包管理");Avalonia.Automation.AutomationProperties.SetAutomationId(fengzhuangJi,"SupportPacksFromSettings");
-        fengzhuangJi.Click+=async(_,_)=>{try{await new Stm32SupportPackageWindow().ShowDialog(this);}catch(Exception ex){packNote.Text="无法打开芯片包管理："+ex.Message;}};
+        fengzhuangJi.Click+=async(_,_)=>{try{await new Stm32SupportPackageWindow().ShowDialog(this);}catch(Exception yichang){packNote.Text="无法打开芯片包管理："+yichang.Message;}};
         Grid.SetColumn(fengzhuangJi,1);packRow.Children.Add(fengzhuangJi);gen.Children.Add(Card(packRow));
 
         if (mainWindow.HasProject)
         {
             var xinpian = new StackPanel { Spacing = 10 };
             xinpian.Children.Add(SectionTitle("当前芯片"));
-            var chipRow = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
-            chipRow.Children.Add(new StackPanel
+            var xinpianHang = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
+            xinpianHang.Children.Add(new StackPanel
             {
                 Spacing = 2, VerticalAlignment = VerticalAlignment.Center,
                 Children =
@@ -138,8 +138,8 @@ internal sealed class SettingsDialog : Window
             var docs = Ui.SecondaryButton("打开芯片资料 ↗");
             docs.Click += (_, _) => mainWindow.OpenCurrentChipDocumentation();
             Grid.SetColumn(docs, 1);
-            chipRow.Children.Add(docs);
-            xinpian.Children.Add(chipRow);
+            xinpianHang.Children.Add(docs);
+            xinpian.Children.Add(xinpianHang);
             gen.Children.Add(Card(xinpian));
         }
 
@@ -159,7 +159,7 @@ internal sealed class SettingsDialog : Window
         return gen;
     }
 
-    private async Task CheckUpdateAsync()
+    private async Task ybjcgx()
     {
         if(checking||closed)return;
         checking=true;availableRelease=null;viewUpdateButton.IsVisible=false;
@@ -178,7 +178,7 @@ internal sealed class SettingsDialog : Window
         {
             availableRelease=await checkUpdate(jindu,dialogLifetime.Token);
             if(closed)return;
-            FinishCheckProgress();
+            wcjcjd();
             checkTitle.Foreground=Brush.Parse("#176D55");
             checkTitle.Text=availableRelease is null?"当前已是最新版本":$"发现新版本 {availableRelease.Tag}";
             checkMessage.Text=availableRelease is null?"检查完成":"可查看发布说明并下载。";
@@ -189,21 +189,21 @@ internal sealed class SettingsDialog : Window
         {
             if(!closed)
             {
-                string detail=error.Message+(error.RetryAfterUtc is { } next?"\n建议在 "+next.ToLocalTime().ToString("HH:mm:ss")+" 后重试。":"");
-                ShowDeferredCheck(detail);
+                string xiangqing=error.Message+(error.RetryAfterUtc is { } xiayiXiang?"\n建议在 "+xiayiXiang.ToLocalTime().ToString("HH:mm:ss")+" 后重试。":"");
+                ShowDeferredCheck(xiangqing);
             }
         }
         catch(UpdateCheckException error)
         {
             if(!closed)
             {
-                ShowCheckFailure("更新信息异常","发布信息校验未通过，暂不能确认新版本。");
+                xsjcsb("更新信息异常","发布信息校验未通过，暂不能确认新版本。");
                 ToolTip.SetTip(checkMessage,error.Message);
             }
         }
         catch(Exception error)
         {
-            if(!closed)ShowCheckFailure("检查更新失败",error.Message);
+            if(!closed)xsjcsb("检查更新失败",error.Message);
         }
         finally
         {
@@ -212,7 +212,7 @@ internal sealed class SettingsDialog : Window
         }
     }
 
-    private async Task ShowAvailableUpdateAsync(ReleaseUpdate? prepared=null,bool recoverPrepared=false)
+    private async Task ybxskygx(ReleaseUpdate? prepared=null,bool recoverPrepared=false)
     {
         var faxingBan=prepared??availableRelease;
         if(faxingBan is null||checking||closed)return;
@@ -225,24 +225,24 @@ internal sealed class SettingsDialog : Window
             if(jieguo.Choice==UpdateChoice.Cancel)
             {
                 if(updater.Scheduled?.Version==faxingBan.Version)updater.ClearScheduled();
-                if(jieguo.Error is not null)ShowCheckFailure("下载更新失败",jieguo.Error);
+                if(jieguo.Error is not null)xsjcsb("下载更新失败",jieguo.Error);
                 else if(jieguo.DownloadStarted||recoverPrepared)checkMessage.Text="已取消本次更新。不会自动安装，可以重新查看。";
                 return;
             }
-            if(jieguo.InstallerPath is null){ShowCheckFailure("更新失败","安装包未下载完成。");return;}
+            if(jieguo.InstallerPath is null){xsjcsb("更新失败","安装包未下载完成。");return;}
             if(jieguo.Choice==UpdateChoice.InstallLater)
             {
                 updater.Schedule(faxingBan);checkTitle.Text="更新已准备完成";checkTitle.Foreground=Brush.Parse("#176D55");
-                FinishCheckProgress();checkMessage.Text="已下载并校验。等待你确认安装。";
+                wcjcjd();checkMessage.Text="已下载并校验。等待你确认安装。";
                 return;
             }
             Close(new SettingsInstallRequest(faxingBan,jieguo.InstallerPath,jieguo.InstallAuthorized));
         }
-        catch(Exception cuowu){if(!closed)ShowCheckFailure("更新失败",cuowu.Message);}
+        catch(Exception cuowu){if(!closed)xsjcsb("更新失败",cuowu.Message);}
         finally{if(!closed){checkButton.IsEnabled=true;viewUpdateButton.IsEnabled=true;}}
     }
 
-    private void FinishCheckProgress()
+    private void wcjcjd()
     {
         // Progress represents work in progress, not an error severity bar. Remove it
         // completely once checks settle, including when only one site answered.
@@ -250,12 +250,12 @@ internal sealed class SettingsDialog : Window
     }
     private void ShowDeferredCheck(string detail)
     {
-        FinishCheckProgress();checkTitle.Text="暂时无法确认更新";checkTitle.Foreground=Brush.Parse("#8A6416");
+        wcjcjd();checkTitle.Text="暂时无法确认更新";checkTitle.Foreground=Brush.Parse("#8A6416");
         checkMessage.Text="稍后重试。";ToolTip.SetTip(checkMessage,detail);
     }
-    private void ShowCheckFailure(string title,string message)
+    private void xsjcsb(string title,string message)
     {
-        FinishCheckProgress();
+        wcjcjd();
         checkTitle.Text=title;checkTitle.Foreground=Brush.Parse("#B4402F");checkMessage.Text=message;
         ToolTip.SetTip(checkMessage,message);
     }
@@ -276,11 +276,11 @@ internal sealed class SettingsDialog : Window
         var repository = CompactButton("项目仓库 ↗");
         repository.Click += (_, _) => Ui.OpenUrl(repositoryUrl);
         ToolTip.SetTip(repository, repositoryUrl);
-        var profile = CompactButton("个人主页 ↗");
-        profile.Click += (_, _) => Ui.OpenUrl(profileUrl);
-        ToolTip.SetTip(profile, profileUrl);
+        var peizhiZiliao = CompactButton("个人主页 ↗");
+        peizhiZiliao.Click += (_, _) => Ui.OpenUrl(profileUrl);
+        ToolTip.SetTip(peizhiZiliao, profileUrl);
         anniuJi.Children.Add(repository);
-        anniuJi.Children.Add(profile);
+        anniuJi.Children.Add(peizhiZiliao);
         Grid.SetColumn(anniuJi, 1);
         hang.Children.Add(anniuJi);
         return hang;

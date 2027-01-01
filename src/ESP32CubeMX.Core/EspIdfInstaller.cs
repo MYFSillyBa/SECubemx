@@ -79,8 +79,8 @@ public static class EspIdfInstaller
         try
         {
             using var ping = new Ping();
-            PingReply reply = await ping.SendPingAsync("www.google.com", 2500).WaitAsync(token);
-            return reply.Status == IPStatus.Success ? Official : Mirror;
+            PingReply huifu = await ping.SendPingAsync("www.google.com", 2500).WaitAsync(token);
+            return huifu.Status == IPStatus.Success ? Official : Mirror;
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception) { return Mirror; }
@@ -90,17 +90,17 @@ public static class EspIdfInstaller
     {
         basePath = Path.GetFullPath(basePath);
         version = NormalizeVersion(version);
-        string tools = ToolsDirectory(basePath);
+        string gongjuJi = ToolsDirectory(basePath);
         string downloads = Path.Combine(basePath, "dist");
         string idf = ExpectedIdfPath(basePath, version);
         var duohangWenben = new List<string>
         {
             $"path = \"{Slash(basePath)}\"",
             $"idf_path = \"{Slash(idf)}\"",
-            $"esp_idf_json_path = \"{Slash(tools)}\"",
-            $"tool_install_folder_name = \"{Slash(tools)}\"",
+            $"esp_idf_json_path = \"{Slash(gongjuJi)}\"",
+            $"tool_install_folder_name = \"{Slash(gongjuJi)}\"",
             $"tool_download_folder_name = \"{Slash(downloads)}\"",
-            $"activation_script_path_override = \"{Slash(tools)}\"",
+            $"activation_script_path_override = \"{Slash(gongjuJi)}\"",
             $"idf_versions = [\"{version}\"]",
             "target = [\"all\"]",
             "non_interactive = true",
@@ -181,7 +181,7 @@ public static class EspIdfInstaller
         bool Matches(string path,bool expectedDestination)
         {
             if(!EspIdfPaths.IsSdkDirectory(path))return false;
-            string? shijiZhi = ReadInstalledVersion(path);
+            string? shijiZhi = dqyazbb(path);
             if(!IdfVersionSupport.TryParse(shijiZhi,out var jianceZhi))return false;
             if(!shuziXingshi)return expectedDestination&&(!faxingFenzhi||
                 (jianceZhi.Major==fenzhiXilie.Major&&jianceZhi.Minor==fenzhiXilie.Minor));
@@ -200,7 +200,7 @@ public static class EspIdfInstaller
             .FirstOrDefault(path=>Matches(path,false));
     }
 
-    private static string? ReadInstalledVersion(string path)
+    private static string? dqyazbb(string path)
     {
         // Regular discovery keeps its historical CMake-first behavior. The post-install
         // check must also notice a more specific release tag from version.txt.

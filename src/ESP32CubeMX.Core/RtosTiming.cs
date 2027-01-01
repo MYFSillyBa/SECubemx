@@ -12,7 +12,7 @@ public static class RtosTiming
 {
     public static IEnumerable<Diagnostic> Validate(ProjectConfig project)
     {
-        int tickHz=project.Kconfig.TryGetValue("CONFIG_FREERTOS_HZ",out string? hz)&&int.TryParse(hz,out int n)&&n>0?n:100;
+        int tickHz=project.Kconfig.TryGetValue("CONFIG_FREERTOS_HZ",out string? hezi)&&int.TryParse(hezi,out int n)&&n>0?n:100;
         foreach(var renwu in project.Tasks)
         {
             if(renwu.PeriodMs<0||renwu.DeadlineMs<0||renwu.WorstExecutionUs<0||renwu.BlockingUs<0||renwu.ReleaseJitterUs<0||renwu.PeriodMs>3600000||renwu.DeadlineMs>3600000)
@@ -31,37 +31,37 @@ public static class RtosTiming
         var jieguoJi=new List<TaskTimingResult>();
         foreach(var renwu in renwuJi)
         {
-            long zhouqi=(long)renwu.PeriodMs*1000,deadline=(long)(renwu.DeadlineMs>0?renwu.DeadlineMs:renwu.PeriodMs)*1000;
+            long zhouqi=(long)renwu.PeriodMs*1000,jiezhiShike=(long)(renwu.DeadlineMs>0?renwu.DeadlineMs:renwu.PeriodMs)*1000;
             long execution=renwu.WorstExecutionUs;
             int core=cores==1?0:renwu.Core;
             double utilization=(double)execution/zhouqi;
             var conflicts=renwuJi.Where(t=>!ReferenceEquals(t,renwu)&&(cores==1||t.Core<0||t.Core==core)&&t.Priority>=renwu.Priority).ToArray();
             bool unmodeled=project.Tasks.Any(t=>!ReferenceEquals(t,renwu)&&t.PeriodMs<=0&&t.Priority>=renwu.Priority&&(cores==1||t.Core<0||t.Core==core));
-            bool unknown=execution<=0||core<0||deadline>zhouqi||unmodeled||conflicts.Any(t=>t.WorstExecutionUs<=0||cores>1&&t.Core<0);
+            bool unknown=execution<=0||core<0||jiezhiShike>zhouqi||unmodeled||conflicts.Any(t=>t.WorstExecutionUs<=0||cores>1&&t.Core<0);
             if(unknown)
             {
-                jieguoJi.Add(new(renwu.Name,core,zhouqi,deadline,execution,null,utilization,"待测","需确认 WCET、固定核亲和性、同核干扰任务及不大于周期的截止时间。"));continue;
+                jieguoJi.Add(new(renwu.Name,core,zhouqi,jiezhiShike,execution,null,utilization,"待测","需确认 WCET、固定核亲和性、同核干扰任务及不大于周期的截止时间。"));continue;
             }
-            long baseline=execution+renwu.BlockingUs+project.Verification.InterruptBudgetUs;
-            long xiangying=baseline;
+            long jixian=execution+renwu.BlockingUs+project.Verification.InterruptBudgetUs;
+            long xiangying=jixian;
             bool stable=false;
-            for(int i=0;i<100;i++)
+            for(int xunhuanSuoyin=0;xunhuanSuoyin<100;xunhuanSuoyin++)
             {
-                long next=baseline;
-                foreach(var other in conflicts)
+                long xiayiXiang=jixian;
+                foreach(var qitaXiang in conflicts)
                 {
-                    long interval=(long)other.PeriodMs*1000;
-                    long occurrences=(xiangying+other.ReleaseJitterUs+interval-1)/interval;
-                    if(occurrences>1000000){next=deadline+1;break;}
-                    next+=occurrences*other.WorstExecutionUs;
-                    if(next>deadline+zhouqi){break;}
+                    long interval=(long)qitaXiang.PeriodMs*1000;
+                    long occurrences=(xiangying+qitaXiang.ReleaseJitterUs+interval-1)/interval;
+                    if(occurrences>1000000){xiayiXiang=jiezhiShike+1;break;}
+                    xiayiXiang+=occurrences*qitaXiang.WorstExecutionUs;
+                    if(xiayiXiang>jiezhiShike+zhouqi){break;}
                 }
-                if(next==xiangying){stable=true;break;}
-                xiangying=next;
-                if(xiangying>deadline)break;
+                if(xiayiXiang==xiangying){stable=true;break;}
+                xiangying=xiayiXiang;
+                if(xiangying>jiezhiShike)break;
             }
-            bool feasible=stable&&xiangying<=deadline;
-            jieguoJi.Add(new(renwu.Name,core,zhouqi,deadline,execution,xiangying,utilization,feasible?"估算可调度":"可能超期",
+            bool feasible=stable&&xiangying<=jiezhiShike;
+            jieguoJi.Add(new(renwu.Name,core,zhouqi,jiezhiShike,execution,xiangying,utilization,feasible?"估算可调度":"可能超期",
                 "固定优先级、周期性任务模型，同优先级按最坏干扰估计；阻塞和中断预算由用户提供。"));
         }
         return jieguoJi;
@@ -69,7 +69,7 @@ public static class RtosTiming
 
     public static TraceFileResult ReadTrace(string path)
     {
-        var rows=new List<TraceMeasurement>();
+        var hangJi=new List<TraceMeasurement>();
         using var shujuliu=File.OpenRead(path);
         string haxi=Convert.ToHexString(SHA256.HashData(shujuliu)).ToLowerInvariant();
         shujuliu.Position=0;
@@ -77,22 +77,22 @@ public static class RtosTiming
         string? toubu=duquqi.ReadLine();
         if(toubu?.Trim()!="Task,Count,MaxExecutionUs,MaxResponseUs,MaxJitterUs,DeadlineMisses,StackWatermark")
             throw new InvalidDataException("时序 CSV 列应为 Task,Count,MaxExecutionUs,MaxResponseUs,MaxJitterUs,DeadlineMisses,StackWatermark。");
-        int lineNumber=1;
+        int hangShuzi=1;
         while(duquqi.ReadLine() is string hangWenben)
         {
-            lineNumber++;
+            hangShuzi++;
             if(string.IsNullOrWhiteSpace(hangWenben))continue;
-            string[] fields=hangWenben.Split(',',StringSplitOptions.TrimEntries);
+            string[] ziduanJi=hangWenben.Split(',',StringSplitOptions.TrimEntries);
             long[] counts=new long[5];
-            bool youxiao=fields.Length==7&&fields[0].Length>0;
-            for(int i=0;youxiao&&i<counts.Length;i++)
-                youxiao=long.TryParse(fields[i+1],NumberStyles.Integer,CultureInfo.InvariantCulture,out counts[i])&&counts[i]>=0;
-            if(!youxiao||!uint.TryParse(fields[6],NumberStyles.Integer,CultureInfo.InvariantCulture,out uint watermark))
-                throw new InvalidDataException($"时序 CSV 第 {lineNumber} 行无效：需要任务名、五个非负计数和一个 32 位无符号栈水位。");
-            rows.Add(new(fields[0],counts[0],counts[1],counts[2],counts[3],counts[4],watermark));
+            bool youxiao=ziduanJi.Length==7&&ziduanJi[0].Length>0;
+            for(int xunhuanSuoyin=0;youxiao&&xunhuanSuoyin<counts.Length;xunhuanSuoyin++)
+                youxiao=long.TryParse(ziduanJi[xunhuanSuoyin+1],NumberStyles.Integer,CultureInfo.InvariantCulture,out counts[xunhuanSuoyin])&&counts[xunhuanSuoyin]>=0;
+            if(!youxiao||!uint.TryParse(ziduanJi[6],NumberStyles.Integer,CultureInfo.InvariantCulture,out uint watermark))
+                throw new InvalidDataException($"时序 CSV 第 {hangShuzi} 行无效：需要任务名、五个非负计数和一个 32 位无符号栈水位。");
+            hangJi.Add(new(ziduanJi[0],counts[0],counts[1],counts[2],counts[3],counts[4],watermark));
         }
-        if(rows.Count==0)throw new InvalidDataException("时序 CSV 没有采样记录。");
-        return new(haxi,rows);
+        if(hangJi.Count==0)throw new InvalidDataException("时序 CSV 没有采样记录。");
+        return new(haxi,hangJi);
     }
 
     public static (string Header,string Source) Render(ProjectConfig project)

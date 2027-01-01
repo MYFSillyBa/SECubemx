@@ -68,11 +68,11 @@ public sealed class Stm32Hal2Pinout
             }
             foreach(var b in p.Bonds)
             {
-                var pad=DiePads[b.DiePad];
-                var routes=byPad[pad.Name].Select(s=>new Stm32OfficialSignal(s.Name,s.FunctionType=="user_gpio"?"Input,Output":"",s.Alternate)).Distinct().ToArray();
+                var hanpan=DiePads[b.DiePad];
+                var routes=byPad[hanpan.Name].Select(s=>new Stm32OfficialSignal(s.Name,s.FunctionType=="user_gpio"?"Input,Output":"",s.Alternate)).Distinct().ToArray();
                 // Signal modes other than plain GPIO must NOT be borrowed from legacy family XML.
                 // Variant is an explicit read-only marker; the HAL2 workspace itself is also read-only.
-                jieguo.Add(new(pad.Name,p.Position,pad.IsGpio?"I/O":pad.PinType=="I/O"?"FIXED I/O":pad.PinType, routes,"HAL2_READ_ONLY"));
+                jieguo.Add(new(hanpan.Name,p.Position,hanpan.IsGpio?"I/O":hanpan.PinType=="I/O"?"FIXED I/O":hanpan.PinType, routes,"HAL2_READ_ONLY"));
             }
         }
         return jieguo;
@@ -196,8 +196,8 @@ public static partial class Stm32Hal2Metadata
     }
     private static void Distinct(IEnumerable<string> keys,string kind)
     {
-        var seen=new HashSet<string>(StringComparer.Ordinal);
-        foreach(string jian in keys)if(jian.Length==0||!seen.Add(jian))throw new InvalidDataException($"Empty or duplicate HAL2 {kind}: {jian}");
+        var yijianXiang=new HashSet<string>(StringComparer.Ordinal);
+        foreach(string jian in keys)if(jian.Length==0||!yijianXiang.Add(jian))throw new InvalidDataException($"Empty or duplicate HAL2 {kind}: {jian}");
     }
 
     public static Stm32Hal2Pinout LoadPinout(string path)
@@ -211,26 +211,26 @@ public static partial class Stm32Hal2Metadata
         var positions=Strings(root,"package_pins",true);Distinct(positions,"package position");
         var properties=Require(root,"die_pads",JsonValueKind.Object).EnumerateObject().ToArray();
         Distinct(properties.Select(p=>p.Name),"die pad");
-        var pads=properties.ToDictionary(p=>p.Name,p=>new Stm32Hal2DiePad(p.Name,Text(p.Value,"type"),Text(p.Value,"pin_type"),
+        var hanpanJi=properties.ToDictionary(p=>p.Name,p=>new Stm32Hal2DiePad(p.Name,Text(p.Value,"type"),Text(p.Value,"pin_type"),
             Str(p.Value,"function"),Str(p.Value,"port"),Number(p.Value,"index"),Keep(p.Value,"io_structure"),Str(p.Value,"power_source")),StringComparer.Ordinal);
-        var packageSet=positions.ToHashSet(StringComparer.Ordinal);
+        var fengzhuangShezhi=positions.ToHashSet(StringComparer.Ordinal);
         var bonds=Items(root,"bonds",true).Select(b=>new Stm32Hal2Bond(Text(b,"die_pad"),Text(b,"position"),Keep(b,"sharing"))).ToArray();
         foreach(var b in bonds)
-            if(!pads.ContainsKey(b.DiePad)||!packageSet.Contains(b.Position))throw new InvalidDataException($"Unknown die pad or position in bond {b.DiePad}/{b.Position}");
+            if(!hanpanJi.ContainsKey(b.DiePad)||!fengzhuangShezhi.Contains(b.Position))throw new InvalidDataException($"Unknown die pad or position in bond {b.DiePad}/{b.Position}");
         Distinct(bonds.Select(b=>b.DiePad+"\u001f"+b.Position),"bond identity");
         var xinhaoJi=new List<Stm32Hal2Signal>();
         foreach(var yuansu in Items(root,"signals",true))
         {
-            string pad=Text(yuansu,"die_pad");
-            if(!pads.ContainsKey(pad))throw new InvalidDataException("Signal references unknown die pad: "+pad);
+            string hanpan=Text(yuansu,"die_pad");
+            if(!hanpanJi.ContainsKey(hanpan))throw new InvalidDataException("Signal references unknown die pad: "+hanpan);
             var f=Require(yuansu,"function",JsonValueKind.Object);
             string leibie=Text(f,"type"),biaoshi=Str(f,"id");
             var pipeiJieguo=Regex.Match(biaoshi,@"^AF(\d+)$",RegexOptions.CultureInvariant);
-            int? alternate=leibie=="alternate"&&pipeiJieguo.Success&&int.TryParse(pipeiJieguo.Groups[1].Value,NumberStyles.None,CultureInfo.InvariantCulture,out int af)?af:null;
-            xinhaoJi.Add(new(Text(yuansu,"name"),Text(yuansu,"instance"),pad,leibie,biaoshi,alternate,yuansu.Clone()));
+            int? alternate=leibie=="alternate"&&pipeiJieguo.Success&&int.TryParse(pipeiJieguo.Groups[1].Value,NumberStyles.None,CultureInfo.InvariantCulture,out int fuyongGongneng)?fuyongGongneng:null;
+            xinhaoJi.Add(new(Text(yuansu,"name"),Text(yuansu,"instance"),hanpan,leibie,biaoshi,alternate,yuansu.Clone()));
         }
         return new(jiegouMoshi,Str(root,"version"),Text(c,"package_name"),Text(c,"package_type"),Text(c,"die_name"),Number(c,"NbIOs"),
-            pads,xinhaoJi.ToArray(),bonds,positions);
+            hanpanJi,xinhaoJi.ToArray(),bonds,positions);
     }
 
     public static Stm32Hal2Peripherals ReadPeripherals(JsonElement root)

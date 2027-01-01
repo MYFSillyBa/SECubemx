@@ -45,16 +45,16 @@ public sealed partial class UpdateManager : IDisposable
         try { settings=File.Exists(SettingsPath)?JsonSerializer.Deserialize<Settings>(File.ReadAllText(SettingsPath))??new():new(); }
         catch (JsonException) { settings=new(); }
         var changed=false;
-        if(settings.Scheduled is { } scheduled && (scheduled.Version<=installed || !IsValid(scheduled))) { settings.Scheduled=null;changed=true; }
+        if(settings.Scheduled is { } scheduled && (scheduled.Version<=installed || !sfyx(scheduled))) { settings.Scheduled=null;changed=true; }
         // A new instance still running the old version means the previous
         // restart/install did not finish. Keep the verified download and let
         // the person decide when to retry, never enter an automatic launch loop.
-        if(settings.Installing is { } pending)
+        if(settings.Installing is { } daichuliXiang)
         {
-            if(!IsValid(pending)){settings.Installing=null;changed=true;}
-            else if(pending.Version>installed)
+            if(!sfyx(daichuliXiang)){settings.Installing=null;changed=true;}
+            else if(daichuliXiang.Version>installed)
             {
-                if(settings.Scheduled is null||settings.Scheduled.Version<pending.Version)settings.Scheduled=pending;
+                if(settings.Scheduled is null||settings.Scheduled.Version<daichuliXiang.Version)settings.Scheduled=daichuliXiang;
                 settings.Installing=null;
                 RecoveredInterruptedInstall=true;
                 changed=true;
@@ -68,11 +68,11 @@ public sealed partial class UpdateManager : IDisposable
     public bool StartupCheckEnabled { get=>settings.StartupCheckEnabled; set {settings.StartupCheckEnabled=value;Save();} }
     public ReleaseUpdate? Scheduled => settings.Scheduled;
     public bool RecoveredInterruptedInstall { get; }
-    public bool HasCompletedUpdate => settings.Installing is { } pending && installed>=pending.Version;
+    public bool HasCompletedUpdate => settings.Installing is { } daichuliXiang && installed>=daichuliXiang.Version;
     public string? CompletedUpdateNotes => HasCompletedUpdate?settings.Installing?.Notes:null;
     public string? CompletedUpdateTag => HasCompletedUpdate?settings.Installing?.Tag:null;
     public void AcknowledgeCompletedUpdate(){settings.Installing=null;Save();}
-    public void Schedule(ReleaseUpdate release){if(!IsValid(release)||release.Version<=installed)throw new ArgumentException("无效的更新。");settings.Scheduled=release;Save();}
+    public void Schedule(ReleaseUpdate release){if(!sfyx(release)||release.Version<=installed)throw new ArgumentException("无效的更新。");settings.Scheduled=release;Save();}
     public void ClearScheduled(){settings.Scheduled=null;Save();}
 
     private void Save()
@@ -83,10 +83,10 @@ public sealed partial class UpdateManager : IDisposable
         finally{if(File.Exists(temp))File.Delete(temp);}
     }
 
-    private static bool IsValid(ReleaseUpdate release)=>release.HasInstaller&&release.Size<=1024L*1024*1024&&Regex.IsMatch(release.Tag,@"\A[vV]?[0-9]+\.[0-9]+\.[0-9]+\z")&&Version.TryParse(release.Tag.TrimStart('v','V'),out var banben)&&banben==release.Version;
+    private static bool sfyx(ReleaseUpdate release)=>release.HasInstaller&&release.Size<=1024L*1024*1024&&Regex.IsMatch(release.Tag,@"\A[vV]?[0-9]+\.[0-9]+\.[0-9]+\z")&&Version.TryParse(release.Tag.TrimStart('v','V'),out var banben)&&banben==release.Version;
     public static bool Verify(ReleaseUpdate release,string path)
     {
-        if(!IsValid(release)||!File.Exists(path))return false;
+        if(!sfyx(release)||!File.Exists(path))return false;
         try{using var shujuliu=File.OpenRead(path);return shujuliu.Length==release.Size&&Convert.ToHexString(SHA256.HashData(shujuliu)).Equals(release.Sha256,StringComparison.OrdinalIgnoreCase);}
         catch(IOException){return false;}
         catch(UnauthorizedAccessException){return false;}
@@ -94,7 +94,7 @@ public sealed partial class UpdateManager : IDisposable
 
     public string? CachedInstaller(ReleaseUpdate release)
     {
-        if(!IsValid(release)||release.Version<=installed)return null;
+        if(!sfyx(release)||release.Version<=installed)return null;
         var lujing=Path.Combine(home,release.Version.ToString(3),InstallerAsset);
         return Verify(release,lujing)?lujing:null;
     }
@@ -110,17 +110,17 @@ public sealed partial class UpdateManager : IDisposable
     private static void qbhlwbj(string path)
     {
         if(!OperatingSystem.IsWindows())return;
-        string mark=path+":Zone.Identifier";
-        string prior;
-        try { prior=File.ReadAllText(mark); }
-        catch(FileNotFoundException){ prior=""; }
-        if(Regex.IsMatch(prior,@"(?mi)^ZoneId\s*=\s*[34]\s*$"))return;
-        File.WriteAllText(mark,"[ZoneTransfer]\r\nZoneId=3\r\n");
+        string biaoji=path+":Zone.Identifier";
+        string xianqianXiang;
+        try { xianqianXiang=File.ReadAllText(biaoji); }
+        catch(FileNotFoundException){ xianqianXiang=""; }
+        if(Regex.IsMatch(xianqianXiang,@"(?mi)^ZoneId\s*=\s*[34]\s*$"))return;
+        File.WriteAllText(biaoji,"[ZoneTransfer]\r\nZoneId=3\r\n");
     }
 
     public async Task<string> DownloadAsync(ReleaseUpdate release,IProgress<long>? progress=null,CancellationToken token=default)
     {
-        if(!IsValid(release)||release.Version<=installed)throw new ArgumentException("更新安装包信息不完整。");
+        if(!sfyx(release)||release.Version<=installed)throw new ArgumentException("更新安装包信息不完整。");
         string wenjianjia=Path.Combine(home,release.Version.ToString(3));Directory.CreateDirectory(wenjianjia);
         string lujing=Path.Combine(wenjianjia,InstallerAsset);
         if(Verify(release,lujing)){qbhlwbj(lujing);progress?.Report(release.Size);return lujing;}
@@ -150,7 +150,7 @@ public sealed partial class UpdateManager : IDisposable
                 qbhlwbj(lujing);
                 return lujing;
             }
-            catch(Exception ex) when(ex is HttpRequestException or OperationCanceledException or IOException){token.ThrowIfCancellationRequested();last=ex;progress?.Report(0);}
+            catch(Exception yichang) when(yichang is HttpRequestException or OperationCanceledException or IOException){token.ThrowIfCancellationRequested();last=yichang;progress?.Report(0);}
             finally{if(File.Exists(temporary))File.Delete(temporary);}
         }
         throw new IOException("更新下载失败，两个平台均不可用。",last);
@@ -191,8 +191,8 @@ public sealed partial class UpdateManager : IDisposable
             using(xiangying)
             {
                 if((int)xiangying.StatusCode<300||(int)xiangying.StatusCode>=400)xiangying.EnsureSuccessStatusCode();
-                if(xiangying.Headers.Location is not Uri next)throw new IOException("更新跳转缺少地址。");
-                uri=new Uri(uri,next);
+                if(xiangying.Headers.Location is not Uri xiayiXiang)throw new IOException("更新跳转缺少地址。");
+                uri=new Uri(uri,xiayiXiang);
             }
         }
         throw new IOException("更新服务器跳转过多。");

@@ -24,10 +24,10 @@ internal sealed class Stm32PackageCamera
     public void ZoomAt(double requestedZoom, Point anchor, Size viewport)
     {
         if (!double.IsFinite(requestedZoom) || viewport.Width <= 0 || viewport.Height <= 0) return;
-        var next = Math.Clamp(requestedZoom, MinimumZoom, MaximumZoom);
+        var xiayiXiang = Math.Clamp(requestedZoom, MinimumZoom, MaximumZoom);
         var pivot = anchor - new Point(viewport.Width / 2, viewport.Height / 2);
-        Pan = pivot + (Pan - pivot) * (next / Zoom);
-        Zoom = next;
+        Pan = pivot + (Pan - pivot) * (xiayiXiang / Zoom);
+        Zoom = xiayiXiang;
     }
 
     public static double WheelFactor(double deltaY) =>

@@ -74,40 +74,40 @@ public sealed class SchematicConnectorServer : IAsyncDisposable
             using NetworkStream shujuliu = client.GetStream();
             using CancellationTokenSource chaoshiShijian = CancellationTokenSource.CreateLinkedTokenSource(token);
             chaoshiShijian.CancelAfter(TimeSpan.FromSeconds(15));
-            Request? qingqiu = await ReadRequestAsync(shujuliu, chaoshiShijian.Token).ConfigureAwait(false);
+            Request? qingqiu = await ybdqqq(shujuliu, chaoshiShijian.Token).ConfigureAwait(false);
             if (qingqiu is null) return;
             if (qingqiu.Method == "OPTIONS")
             {
-                await RespondAsync(shujuliu, 204, "", chaoshiShijian.Token).ConfigureAwait(false);
+                await ybxy(shujuliu, 204, "", chaoshiShijian.Token).ConfigureAwait(false);
                 return;
             }
             if (qingqiu.Method == "GET" && qingqiu.Path is "/esp32cubemx/ping" or "/esp32cubemx/health")
             {
-                await RespondAsync(shujuliu, 200, $"{{\"service\":\"{ServiceName}\",\"server\":\"ESP32CubeMX\",\"protocol\":1}}", chaoshiShijian.Token).ConfigureAwait(false);
+                await ybxy(shujuliu, 200, $"{{\"service\":\"{ServiceName}\",\"server\":\"ESP32CubeMX\",\"protocol\":1}}", chaoshiShijian.Token).ConfigureAwait(false);
                 return;
             }
             if (qingqiu.Method == "GET" && qingqiu.Path == "/esp32cubemx/poll")
             {
-                await RespondAsync(shujuliu, 200, $"{{\"command\":\"read\",\"requestId\":\"{requestId}\"}}", chaoshiShijian.Token).ConfigureAwait(false);
+                await ybxy(shujuliu, 200, $"{{\"command\":\"read\",\"requestId\":\"{requestId}\"}}", chaoshiShijian.Token).ConfigureAwait(false);
                 return;
             }
             if (qingqiu.Method == "POST" && qingqiu.Path == "/esp32cubemx/snapshot")
             {
                 if(!string.Equals(qingqiu.RequestId,requestId,StringComparison.Ordinal))
                 {
-                    await RespondAsync(shujuliu,403,"{\"ok\":false,\"error\":\"invalid request id\"}",chaoshiShijian.Token).ConfigureAwait(false);
+                    await ybxy(shujuliu,403,"{\"ok\":false,\"error\":\"invalid request id\"}",chaoshiShijian.Token).ConfigureAwait(false);
                     return;
                 }
                 if (qingqiu.Body.Length == 0)
                 {
-                    await RespondAsync(shujuliu, 400, "{\"ok\":false,\"error\":\"empty snapshot\"}", chaoshiShijian.Token).ConfigureAwait(false);
+                    await ybxy(shujuliu, 400, "{\"ok\":false,\"error\":\"empty snapshot\"}", chaoshiShijian.Token).ConfigureAwait(false);
                     return;
                 }
                 bool first = snapshot.TrySetResult(Encoding.UTF8.GetString(qingqiu.Body));
-                await RespondAsync(shujuliu, first ? 200 : 409, first ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"snapshot already received\"}", chaoshiShijian.Token).ConfigureAwait(false);
+                await ybxy(shujuliu, first ? 200 : 409, first ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"snapshot already received\"}", chaoshiShijian.Token).ConfigureAwait(false);
                 return;
             }
-            await RespondAsync(shujuliu, 404, "{\"ok\":false,\"error\":\"not found\"}", chaoshiShijian.Token).ConfigureAwait(false);
+            await ybxy(shujuliu, 404, "{\"ok\":false,\"error\":\"not found\"}", chaoshiShijian.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { }
         catch (IOException) { }
@@ -117,41 +117,41 @@ public sealed class SchematicConnectorServer : IAsyncDisposable
 
     private sealed record Request(string Method,string Path,string? RequestId,byte[] Body);
 
-    private static Request MakeRequest(string method,string target,byte[] body)
+    private static Request cjqq(string method,string target,byte[] body)
     {
-        var parts=target.Split('?',2);
+        var zuchengBufen=target.Split('?',2);
         string? biaoshi=null;
-        if(parts.Length==2)
+        if(zuchengBufen.Length==2)
         {
-            var jianJi=parts[1].Split('&',StringSplitOptions.RemoveEmptyEntries).Select(p=>p.Split('=',2))
+            var jianJi=zuchengBufen[1].Split('&',StringSplitOptions.RemoveEmptyEntries).Select(p=>p.Split('=',2))
                 .Where(p=>p.Length==2&&p[0]=="requestId").ToArray();
             if(jianJi.Length==1)biaoshi=jianJi[0][1];
         }
-        return new(method.ToUpperInvariant(),parts[0],biaoshi,body);
+        return new(method.ToUpperInvariant(),zuchengBufen[0],biaoshi,body);
     }
 
-    private static async Task<Request?> ReadRequestAsync(NetworkStream stream, CancellationToken token)
+    private static async Task<Request?> ybdqqq(NetworkStream stream, CancellationToken token)
     {
-        using MemoryStream headerBytes = new();
+        using MemoryStream toubuZijie = new();
         byte[] huanchongqu = new byte[4096];
         int headerEnd = -1;
         while (headerEnd < 0)
         {
             int read = await stream.ReadAsync(huanchongqu, token).ConfigureAwait(false);
             if (read <= 0) return null;
-            headerBytes.Write(huanchongqu, 0, read);
-            if (headerBytes.Length > 65536) return null;
-            byte[] shuju = headerBytes.GetBuffer();
-            int length = (int)headerBytes.Length;
+            toubuZijie.Write(huanchongqu, 0, read);
+            if (toubuZijie.Length > 65536) return null;
+            byte[] shuju = toubuZijie.GetBuffer();
+            int length = (int)toubuZijie.Length;
             for (int suoyin = Math.Max(0, length - read - 3); suoyin + 3 < length; suoyin++)
                 if (shuju[suoyin] == 13 && shuju[suoyin + 1] == 10 && shuju[suoyin + 2] == 13 && shuju[suoyin + 3] == 10) { headerEnd = suoyin; break; }
         }
-        byte[] all = headerBytes.ToArray();
+        byte[] all = toubuZijie.ToArray();
         string toubu = Encoding.ASCII.GetString(all, 0, headerEnd);
         string[] duohangWenben = toubu.Split("\r\n");
-        string[] requestLine = duohangWenben[0].Split(' ');
-        if (requestLine.Length < 2) return null;
-        int contentLength = 0;
+        string[] qingqiuHang = duohangWenben[0].Split(' ');
+        if (qingqiuHang.Length < 2) return null;
+        int neirongChangdu = 0;
         bool chunked = false;
         foreach (string hangWenben in duohangWenben.Skip(1))
         {
@@ -159,28 +159,28 @@ public sealed class SchematicConnectorServer : IAsyncDisposable
             if (colon <= 0) continue;
             string mingcheng = hangWenben[..colon].Trim();
             string zhi = hangWenben[(colon + 1)..].Trim();
-            if (mingcheng.Equals("Content-Length", StringComparison.OrdinalIgnoreCase) && int.TryParse(zhi, out int length)) contentLength = length;
+            if (mingcheng.Equals("Content-Length", StringComparison.OrdinalIgnoreCase) && int.TryParse(zhi, out int length)) neirongChangdu = length;
             if (mingcheng.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase) && zhi.Contains("chunked", StringComparison.OrdinalIgnoreCase)) chunked = true;
         }
-        if (contentLength is < 0 or > 8 * 1024 * 1024) return null;
+        if (neirongChangdu is < 0 or > 8 * 1024 * 1024) return null;
         int qidian = headerEnd + 4;
         if (chunked)
         {
             byte[]? chunkedBody = await ReadChunkedBodyAsync(stream, all, qidian, token).ConfigureAwait(false);
             if (chunkedBody is null) return null;
-            return MakeRequest(requestLine[0],requestLine[1],chunkedBody);
+            return cjqq(qingqiuHang[0],qingqiuHang[1],chunkedBody);
         }
-        byte[] zhuti = new byte[contentLength];
-        int available = Math.Min(all.Length - qidian, contentLength);
-        if (available > 0) Buffer.BlockCopy(all, qidian, zhuti, 0, available);
-        int pianyi = available;
-        while (pianyi < contentLength)
+        byte[] zhuti = new byte[neirongChangdu];
+        int keyongXiang = Math.Min(all.Length - qidian, neirongChangdu);
+        if (keyongXiang > 0) Buffer.BlockCopy(all, qidian, zhuti, 0, keyongXiang);
+        int pianyi = keyongXiang;
+        while (pianyi < neirongChangdu)
         {
-            int read = await stream.ReadAsync(zhuti.AsMemory(pianyi, contentLength - pianyi), token).ConfigureAwait(false);
+            int read = await stream.ReadAsync(zhuti.AsMemory(pianyi, neirongChangdu - pianyi), token).ConfigureAwait(false);
             if (read <= 0) return null;
             pianyi += read;
         }
-        return MakeRequest(requestLine[0],requestLine[1],zhuti);
+        return cjqq(qingqiuHang[0],qingqiuHang[1],zhuti);
     }
 
     // Chromium/Electron's fetch (used by EasyEDA's sys_ClientUrl.request) sends string bodies with
@@ -190,7 +190,7 @@ public sealed class SchematicConnectorServer : IAsyncDisposable
         using MemoryStream yuanshiZhi = new();
         yuanshiZhi.Write(initial, start, initial.Length - start);
         byte[] huanchongqu = new byte[4096];
-        async Task<bool> EnsureAsync(int required)
+        async Task<bool> ybqb(int required)
         {
             while (yuanshiZhi.Length < required)
             {
@@ -212,15 +212,15 @@ public sealed class SchematicConnectorServer : IAsyncDisposable
                 int changdu = (int)yuanshiZhi.Length;
                 for (int suoyin = weizhi; suoyin + 1 < changdu; suoyin++)
                     if (shuju[suoyin] == 13 && shuju[suoyin + 1] == 10) { lineEnd = suoyin; break; }
-                if (lineEnd < 0 && !await EnsureAsync((int)yuanshiZhi.Length + 2).ConfigureAwait(false)) return null;
+                if (lineEnd < 0 && !await ybqb((int)yuanshiZhi.Length + 2).ConfigureAwait(false)) return null;
             }
             string hangWenben = Encoding.ASCII.GetString(yuanshiZhi.GetBuffer(), weizhi, lineEnd - weizhi).Trim();
             weizhi = lineEnd + 2;
-            string sizeText = hangWenben.Split(';')[0].Trim();
-            if (!int.TryParse(sizeText, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int daxiao)
+            string daxiaoWenben = hangWenben.Split(';')[0].Trim();
+            if (!int.TryParse(daxiaoWenben, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int daxiao)
                 || daxiao < 0 || daxiao > 8 * 1024 * 1024 || zhuti.Length + daxiao > 8 * 1024 * 1024) return null;
             if (daxiao == 0) return zhuti.ToArray();
-            if (!await EnsureAsync(weizhi + daxiao + 2).ConfigureAwait(false)) return null;
+            if (!await ybqb(weizhi + daxiao + 2).ConfigureAwait(false)) return null;
             zhuti.Write(yuanshiZhi.GetBuffer(), weizhi, daxiao);
             weizhi += daxiao;
             byte[] chunkData = yuanshiZhi.GetBuffer();
@@ -229,7 +229,7 @@ public sealed class SchematicConnectorServer : IAsyncDisposable
         }
     }
 
-    private static async Task RespondAsync(NetworkStream stream, int status, string body, CancellationToken token)
+    private static async Task ybxy(NetworkStream stream, int status, string body, CancellationToken token)
     {
         byte[] zaihe = Encoding.UTF8.GetBytes(body);
         string yuanyin = status switch { 200 => "OK", 204 => "No Content", 400 => "Bad Request", 403=>"Forbidden",404 => "Not Found", 409 => "Conflict", _ => "Error" };

@@ -29,7 +29,7 @@ public sealed class AiConversation : IDisposable
         if(input.Length>16000)throw new ArgumentException("单条消息过长，请分段发送。");
         IsBusy=true;
         // Commit conversation history only when all requested tool results have been returned to the model.
-        var pending=new List<JsonObject>(history){new(){{"role","user"},{"content",input.Trim()}}};
+        var daichuliXiang=new List<JsonObject>(history){new(){{"role","user"},{"content",input.Trim()}}};
         int executed=0;
         try
         {
@@ -37,32 +37,32 @@ public sealed class AiConversation : IDisposable
             {
                 token.ThrowIfCancellationRequested();
                 Activity?.Invoke(new("status","正在分析工程配置…"));
-                var reply=await api.CompleteAsync(pending,tools,token);
-                Usage.Add(reply.Usage);UsageChanged?.Invoke(Usage);
-                if(reply.FinishReason=="length")throw new InvalidOperationException("模型响应达到长度限制，请缩小本次配置范围。");
-                pending.Add(reply.Message);
-                if(reply.Calls.Count==0)
+                var huifu=await api.CompleteAsync(daichuliXiang,tools,token);
+                Usage.Add(huifu.Usage);UsageChanged?.Invoke(Usage);
+                if(huifu.FinishReason=="length")throw new InvalidOperationException("模型响应达到长度限制，请缩小本次配置范围。");
+                daichuliXiang.Add(huifu.Message);
+                if(huifu.Calls.Count==0)
                 {
-                    string answer=reply.Message["content"]?.GetValue<string>()?.Trim()??"";
+                    string answer=huifu.Message["content"]?.GetValue<string>()?.Trim()??"";
                     if(answer.Length==0)throw new InvalidDataException("模型未返回配置说明，请检查模型或 API 兼容性。");
-                    history.Clear();history.AddRange(pending);return answer;
+                    history.Clear();history.AddRange(daichuliXiang);return answer;
                 }
-                if(reply.Message["content"]?.GetValue<string>() is {Length:>0} comment)Activity?.Invoke(new("assistant",comment));
-                foreach(var call in reply.Calls)
+                if(huifu.Message["content"]?.GetValue<string>() is {Length:>0} comment)Activity?.Invoke(new("assistant",comment));
+                foreach(var diaoyong in huifu.Calls)
                 {
                     token.ThrowIfCancellationRequested();
                     if(++executed>48)throw new InvalidOperationException("本轮工具操作数达到上限，可继续发送下一步需求。");
-                    Activity?.Invoke(new("tool",ToolTitle(call.Name)));
+                    Activity?.Invoke(new("tool",ToolTitle(diaoyong.Name)));
                     AiProjectResult jieguo;
                     try
                     {
-                        if(call.Name is not ("get_catalog" or "get_project" or "inspect_hardware" or "search_datasheet" or "analyze_timing" or "design_firmware" or "simulate_firmware" or "preview_migration" or "create_project" or "apply_configuration" or "workspace_action"))jieguo=new(false,"该操作未开放给配置助手。");
-                        else jieguo=await execute(call,token);
+                        if(diaoyong.Name is not ("get_catalog" or "get_project" or "inspect_hardware" or "search_datasheet" or "analyze_timing" or "design_firmware" or "simulate_firmware" or "preview_migration" or "create_project" or "apply_configuration" or "workspace_action"))jieguo=new(false,"该操作未开放给配置助手。");
+                        else jieguo=await execute(diaoyong,token);
                     }
                     catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
-                    catch(Exception ex){jieguo=new(false,$"操作失败：{ex.Message}");}
+                    catch(Exception yichang){jieguo=new(false,$"操作失败：{yichang.Message}");}
                     Activity?.Invoke(new("result",jieguo.Message,jieguo.Ok));
-                    pending.Add(new JsonObject{{"role","tool"},{"tool_call_id",call.Id},{"content",jieguo.ToToolOutput()}});
+                    daichuliXiang.Add(new JsonObject{{"role","tool"},{"tool_call_id",diaoyong.Id},{"content",jieguo.ToToolOutput()}});
                 }
             }
             throw new InvalidOperationException("本轮 AI 已达到操作轮数上限，可继续提出剩余配置需求。");
@@ -96,8 +96,8 @@ public sealed class AiConversation : IDisposable
     {
         if(IsBusy)throw new InvalidOperationException("请先停止当前请求。");
         settings.Validate();
-        var next=new AiApiClient(settings,handler);
-        api.Dispose();api=next;
+        var xiayiXiang=new AiApiClient(settings,handler);
+        api.Dispose();api=xiayiXiang;
     }
 
     public void Dispose()=>api.Dispose();

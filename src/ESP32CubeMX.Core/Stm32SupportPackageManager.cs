@@ -60,9 +60,9 @@ public sealed partial class Stm32SupportPackageManager
     }
     private static IEnumerable<DfpSpec> Specs()
     {
-        foreach(string dir in DfpRoots())
+        foreach(string mulu in DfpRoots())
         {
-            string lujing=Path.Combine(dir,"source-manifest.json");
+            string lujing=Path.Combine(mulu,"source-manifest.json");
             if(!File.Exists(lujing))continue;
             var zijie=File.ReadAllBytes(lujing);
             // A user-configured search path is not a new source of trusted fingerprints.
@@ -127,10 +127,10 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
 """;
     private static IEnumerable<Offer> Offers()
     {
-        var known=new Dictionary<(string,string),Offer>();
+        var yizhiXiang=new Dictionary<(string,string),Offer>();
         foreach(var hangWenben in Seed.Split('\n',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries))
         {
-            var v=hangWenben.Split('|');if(FirmwareOffer(v[0],v[1],v[2]) is {} o)known[(o.Row.Id,o.Row.Version)]=o;
+            var v=hangWenben.Split('|');if(FirmwareOffer(v[0],v[1],v[2]) is {} o)yizhiXiang[(o.Row.Id,o.Row.Version)]=o;
         }
         string programFiles=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var suoyin=Path.Combine(programFiles,"STMicroelectronics","STM32Cube","STM32CubeMX","db","plugins","updater","STMUpdaterDefinitions.xml");
@@ -141,9 +141,9 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
                 var x=Xml(suoyin);var tiaomuJi=x.Root?.Element("Firmwares")?.Descendants("PackDescription")??[];
                 foreach(var e in tiaomuJi)
                     if(FirmwareOffer((string?)e.Attribute("Release")??"",(string?)e.Attribute("ReleaseMD5"),(string?)e.Attribute("ReleaseSize")) is {} o)
-                        known[(o.Row.Id,o.Row.Version)]=o;
+                        yizhiXiang[(o.Row.Id,o.Row.Version)]=o;
             }
-            catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
+            catch(Exception yichang)when(yichang is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
             { /* Offline release seed remains available; external index is optional. */ }
         }
         foreach(var d in Specs())
@@ -151,9 +151,9 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
             string dizhiLianjie="https://codeload.github.com/STMicroelectronics/"+d.Id+"/zip/"+d.Commit;
             var o=new Offer(Row(d.Family,d.Id,d.Version,"DFP",false,false,true,dizhiLianjie,null,
                 "官方器件描述数据，固定已验证版本并核对所需文件的 SHA256。","可安装"),null,d.Commit);
-            known[(d.Id,d.Version)]=o;
+            yizhiXiang[(d.Id,d.Version)]=o;
         }
-        return known.Values;
+        return yizhiXiang.Values;
     }
     private static (string Family,string Id,string Version) FirmwareInfo(string dir)
     {
@@ -185,38 +185,38 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
             ??throw new InvalidDataException("Missing exact DFP identity.");
         var x=Xml(pdsc);string mingcheng=(string?)x.Root?.Element("name")??"",vendor=(string?)x.Root?.Element("vendor")??"";
         string banben=(string?)x.Root?.Element("releases")?.Element("release")?.Attribute("version")??"";
-        var spec=Specs().SingleOrDefault(s=>s.Id.Replace('-','_')==mingcheng&&s.Version==banben&&vendor=="STMicroelectronics")
+        var guige=Specs().SingleOrDefault(s=>s.Id.Replace('-','_')==mingcheng&&s.Version==banben&&vendor=="STMicroelectronics")
             ??throw new InvalidDataException("此器件支持包版本尚未验证与本软件兼容。");
-        foreach(var (xiangduiXiang,yuqiZhi) in spec.Files)
+        foreach(var (xiangduiXiang,yuqiZhi) in guige.Files)
         {
-            var p=SafeArchivePath(dir,xiangduiXiang);
+            var p=aqgdlj(dir,xiangduiXiang);
             if(!File.Exists(p))throw new InvalidDataException("Missing audited DFP file: "+xiangduiXiang);
             using var f=File.OpenRead(p);
             if(!Eq.Equals(Convert.ToHexString(SHA256.HashData(f)),yuqiZhi))throw new InvalidDataException("DFP descriptor hash mismatch: "+xiangduiXiang);
         }
         var catalog=Stm32Hal2Catalog.Open(dir);
         if(catalog.Entries.Count==0||catalog.Entries.Any(e=>!e.Complete))throw new InvalidDataException("DFP cannot be used by the native catalog.");
-        return spec;
+        return guige;
     }
     private string Location(string id,string version)=>Child(Child(root,id),version);
     private IEnumerable<(Receipt Record,string Data)> Managed(string? kind=null,string? family=null,string? id=null,string? version=null)
     {
         if(!Directory.Exists(root))yield break;
         jclj(root);
-        foreach(var idFolder in Directory.EnumerateDirectories(root).Where(p=>!Path.GetFileName(p).StartsWith('.')&&!Reparse(p)))
-        foreach(var versionFolder in Directory.EnumerateDirectories(idFolder).Where(p=>!Path.GetFileName(p).StartsWith('.')&&!Reparse(p)))
+        foreach(var biaoshiWenjianjia in Directory.EnumerateDirectories(root).Where(p=>!Path.GetFileName(p).StartsWith('.')&&!Reparse(p)))
+        foreach(var banbenWenjianjia in Directory.EnumerateDirectories(biaoshiWenjianjia).Where(p=>!Path.GetFileName(p).StartsWith('.')&&!Reparse(p)))
         {
             Receipt? record=null;string? data=null;
             try
             {
-                string marker=Path.Combine(versionFolder,"manifest.json"); if(!File.Exists(marker)||Reparse(marker))continue;
+                string marker=Path.Combine(banbenWenjianjia,"manifest.json"); if(!File.Exists(marker)||Reparse(marker))continue;
                 if(new FileInfo(marker).Length>65536)continue;
                 record=JsonSerializer.Deserialize<Receipt>(File.ReadAllText(marker));
-                if(record?.Schema!=1||!Eq.Equals(Location(record.Id,record.Version),versionFolder)||record.RootName!="data"||
+                if(record?.Schema!=1||!Eq.Equals(Location(record.Id,record.Version),banbenWenjianjia)||record.RootName!="data"||
                     !Regex.IsMatch(record.Sha256??"","^[A-Fa-f0-9]{64}$"))continue;
                 if(kind!=null&&record.Kind!=kind||family!=null&&record.Family!=FamilyName(family)||
                     id!=null&&record.Id!=id||version!=null&&record.Version!=version)continue;
-                data=Path.Combine(versionFolder,"data");if(!Directory.Exists(data)||Reparse(data))continue;
+                data=Path.Combine(banbenWenjianjia,"data");if(!Directory.Exists(data)||Reparse(data))continue;
                 if(record.Kind=="Firmware")
                 {
                     var actual=FirmwareInfo(data);
@@ -229,7 +229,7 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
                 }
                 else continue;
             }
-            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or XmlException or JsonException or ArgumentException or InvalidOperationException){continue;}
+            catch(Exception yichang) when(yichang is IOException or UnauthorizedAccessException or InvalidDataException or XmlException or JsonException or ArgumentException or InvalidOperationException){continue;}
             yield return(record!,data!);
         }
     }
@@ -237,31 +237,31 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
     public static IReadOnlyList<string> GetManagedRoots(string kind,string? family=null)
     {
         try { return new Stm32SupportPackageManager().Managed(kind,family).OrderByDescending(m=>Version.Parse(m.Record.Version)).Select(m=>m.Data).ToArray(); }
-        catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){return [];}
+        catch(Exception yichang)when(yichang is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){return [];}
     }
     public IReadOnlyList<Stm32SupportPackageVersion> Snapshot()
     {
-        var rows=Offers().ToDictionary(o=>(o.Row.Id,o.Row.Version),o=>
+        var hangJi=Offers().ToDictionary(o=>(o.Row.Id,o.Row.Version),o=>
             probes.TryGetValue((o.Row.Id,o.Row.Version),out var p)?
                 o.Row with {Available=p.Available, State=p.State, Size=p.Bytes??o.Row.Size}:o.Row);
         foreach(var item in wbgjjh().Concat(wbcmsisb()))
-            rows[(item.Value.Id,item.Value.Version)]=item.Value;
+            hangJi[(item.Value.Id,item.Value.Version)]=item.Value;
         foreach(var spec in Specs())
-        foreach(var dir in DfpRoots())
+        foreach(var mulu in DfpRoots())
         {
-            if(rows.TryGetValue((spec.Id,spec.Version),out var installed)&&installed.Installed)break;
-            var p=Path.Combine(dir,spec.Id);if(!Directory.Exists(p))continue;
+            if(hangJi.TryGetValue((spec.Id,spec.Version),out var yianzhuangXiang)&&yianzhuangXiang.Installed)break;
+            var p=Path.Combine(mulu,spec.Id);if(!Directory.Exists(p))continue;
             try
             {
                 _=VerifyDfp(p);
-                rows[(spec.Id,spec.Version)]=Row(spec.Family,spec.Id,spec.Version,"DFP",true,true,false,p,null,"内置已核验器件数据，不可卸载。","内置");
+                hangJi[(spec.Id,spec.Version)]=Row(spec.Family,spec.Id,spec.Version,"DFP",true,true,false,p,null,"内置已核验器件数据，不可卸载。","内置");
                 break;
             }
-            catch(Exception ex) when(ex is IOException or InvalidDataException or UnauthorizedAccessException or XmlException or JsonException or InvalidOperationException){}
+            catch(Exception yichang) when(yichang is IOException or InvalidDataException or UnauthorizedAccessException or XmlException or JsonException or InvalidOperationException){}
         }
         foreach(var (m,lujing) in Managed())
-            rows[(m.Id,m.Version)]=Row(m.Family,m.Id,m.Version,m.Kind,true,false,false,m.Source,null,m.Notes+"；SHA256="+m.Sha256,"已安装");
-        return rows.Values.OrderBy(r=>r.Family,Eq).ThenBy(r=>r.Kind,Eq).ThenByDescending(r=>Version.TryParse(r.Version,out var v)?v:new Version()).ToArray();
+            hangJi[(m.Id,m.Version)]=Row(m.Family,m.Id,m.Version,m.Kind,true,false,false,m.Source,null,m.Notes+"；SHA256="+m.Sha256,"已安装");
+        return hangJi.Values.OrderBy(r=>r.Family,Eq).ThenBy(r=>r.Kind,Eq).ThenByDescending(r=>Version.TryParse(r.Version,out var v)?v:new Version()).ToArray();
     }
     public async Task<IReadOnlyList<Stm32SupportPackageVersion>> RefreshAsync(CancellationToken cancellationToken=default)
     {
@@ -283,7 +283,7 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
                     probes[(o.Row.Id,o.Row.Version)]=(true,"官方重定向（安装时校验）",null);
                 else probes[(o.Row.Id,o.Row.Version)]=(zip,zip?"在线可下载":"官方链接当前不可用",zip?response.Content.Headers.ContentLength:null);
             }
-            catch(Exception ex)when(!ct.IsCancellationRequested&&ex is (HttpRequestException or OperationCanceledException))
+            catch(Exception yichang)when(!ct.IsCancellationRequested&&yichang is (HttpRequestException or OperationCanceledException))
             {
                 probes[(o.Row.Id,o.Row.Version)]=(true,"离线索引（未验证连接）",null);
             }
@@ -291,15 +291,15 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
         cancellationToken.ThrowIfCancellationRequested();return Snapshot();
     }
 
-    private static string SafeArchivePath(string dest,string relative)
+    private static string aqgdlj(string dest,string relative)
     {
         if(string.IsNullOrWhiteSpace(relative)||Path.IsPathRooted(relative)||relative.Contains(':')||relative.Contains('\\'))
             throw new InvalidDataException("压缩包内存在不安全路径。");
-        var parts=relative.Split('/');if(parts.Any(p=>p.Length==0||p is "." or ".."||p.StartsWith(' ')||p.EndsWith('.')||p.EndsWith(' ')||
+        var zuchengBufen=relative.Split('/');if(zuchengBufen.Any(p=>p.Length==0||p is "." or ".."||p.StartsWith(' ')||p.EndsWith('.')||p.EndsWith(' ')||
             p.Any(c=>c<32||"<>:\"|?*".Contains(c))||
             Regex.IsMatch(p,@"^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\s*\.|\s*$)",RegexOptions.IgnoreCase)))
             throw new InvalidDataException("Unsafe archive entry path: "+relative);
-        string p=Path.GetFullPath(Path.Combine(dest,Path.Combine(parts)));
+        string p=Path.GetFullPath(Path.Combine(dest,Path.Combine(zuchengBufen)));
         if(!p.StartsWith(Path.GetFullPath(dest).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Archive path escaped package destination.");
         return p;
@@ -313,7 +313,7 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
         foreach(var e in arc.Entries)
         {
             ct.ThrowIfCancellationRequested();string mingcheng=e.FullName.TrimEnd('/');
-            var p=SafeArchivePath(dest,mingcheng);
+            var p=aqgdlj(dest,mingcheng);
             if(!paths.Add(p))throw new InvalidDataException("Duplicate archive path: "+mingcheng);
             int unix=(e.ExternalAttributes>>16)&0xf000;
             if(unix!=0&&unix!=0x8000&&unix!=0x4000||(e.ExternalAttributes&(int)FileAttributes.ReparsePoint)!=0)
@@ -323,19 +323,19 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
         long written=0;byte[] buf=new byte[128*1024];
         foreach(var e in arc.Entries)
         {
-            ct.ThrowIfCancellationRequested();string lujing=SafeArchivePath(dest,e.FullName.TrimEnd('/'));
+            ct.ThrowIfCancellationRequested();string lujing=aqgdlj(dest,e.FullName.TrimEnd('/'));
             if(e.FullName.EndsWith('/')){Directory.CreateDirectory(lujing);continue;}
             Directory.CreateDirectory(Path.GetDirectoryName(lujing)!);
             using var shuru=e.Open();using var shuchu=new FileStream(lujing,FileMode.CreateNew,FileAccess.Write,FileShare.None,buf.Length,true);
-            long fileBytes=0;
+            long wenjianZijie=0;
             while(true)
             {
                 int shuliang=await shuru.ReadAsync(buf,ct).ConfigureAwait(false);if(shuliang==0)break;
-                fileBytes+=shuliang;written+=shuliang;if(fileBytes>e.Length||written>MaxExpanded)throw new InvalidDataException("Archive entry exceeded declared length.");
+                wenjianZijie+=shuliang;written+=shuliang;if(wenjianZijie>e.Length||written>MaxExpanded)throw new InvalidDataException("Archive entry exceeded declared length.");
                 await shuchu.WriteAsync(buf.AsMemory(0,shuliang),ct).ConfigureAwait(false);
             }
-            if(fileBytes!=e.Length)throw new InvalidDataException("Archive entry length mismatch.");
-            if(written%100<1||fileBytes>1024*1024)progress?.Report(new("正在解包并校验",written,zongliang));
+            if(wenjianZijie!=e.Length)throw new InvalidDataException("Archive entry length mismatch.");
+            if(written%100<1||wenjianZijie>1024*1024)progress?.Report(new("正在解包并校验",written,zongliang));
         }
     }
     private static Uri AllowedUrl(string value)
@@ -368,28 +368,28 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
             if(changdu>MaxDownload)throw new InvalidDataException("Package download too large.");
             using var shuru=await xiangying.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             using var shuchu=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None,128*1024,true);
-            byte[] huanchongqu=new byte[128*1024];long written=0,next=0;
+            byte[] huanchongqu=new byte[128*1024];long written=0,xiayiXiang=0;
             while(true)
             {
                 int shuliang=await shuru.ReadAsync(huanchongqu,ct).ConfigureAwait(false);if(shuliang==0)break;
                 written+=shuliang;if(written>MaxDownload)throw new InvalidDataException("Package download exceeded supported size.");
                 await shuchu.WriteAsync(huanchongqu.AsMemory(0,shuliang),ct).ConfigureAwait(false);
-                if(written>=next){progress?.Report(new("正在下载官方支持包",written,changdu));next=written+512*1024;}
+                if(written>=xiayiXiang){progress?.Report(new("正在下载官方支持包",written,changdu));xiayiXiang=written+512*1024;}
             }
             if(changdu.HasValue&&written!=changdu.Value)throw new IOException("Incomplete package download.");
         }
         finally{xiangying?.Dispose();}
     }
-    private static void RemoveTree(string p)
+    private static void ycs(string p)
     {
         if(!Directory.Exists(p))return;
         jclj(p);
         // Never traverse a junction/symlink or delete outside the owned staging folder.
-        foreach(var d in Directory.EnumerateDirectories(p)){if(Reparse(d))throw new InvalidDataException("Unexpected link in managed package.");RemoveTree(d);}
+        foreach(var d in Directory.EnumerateDirectories(p)){if(Reparse(d))throw new InvalidDataException("Unexpected link in managed package.");ycs(d);}
         foreach(var f in Directory.EnumerateFiles(p)){if(Reparse(f))throw new InvalidDataException("Unexpected link in managed package.");File.Delete(f);}
         Directory.Delete(p);
     }
-    private async Task InstallArchive(string? local,string? url,Offer? expected,IProgress<Stm32SupportPackageProgress>? progress,CancellationToken ct)
+    private async Task azgd(string? local,string? url,Offer? expected,IProgress<Stm32SupportPackageProgress>? progress,CancellationToken ct)
     {
         jclj(root);Directory.CreateDirectory(root);
         string staging=Child(root,"stage-"+Guid.NewGuid().ToString("N")), shuju=Path.Combine(staging,"extract");
@@ -403,8 +403,8 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
                 // Keep the exact same immutable staged bytes for checksums and extraction.
                 using var shuru=new FileStream(local,FileMode.Open,FileAccess.Read,FileShare.Read,128*1024,true);
                 if(shuru.Length>MaxDownload)throw new InvalidDataException("支持包超过大小限制。");
-                using var copy=new FileStream(zip,FileMode.CreateNew,FileAccess.Write,FileShare.None,128*1024,true);
-                await shuru.CopyToAsync(copy,ct).ConfigureAwait(false);
+                using var fuben=new FileStream(zip,FileMode.CreateNew,FileAccess.Write,FileShare.None,128*1024,true);
+                await shuru.CopyToAsync(fuben,ct).ConfigureAwait(false);
             }
             string haxiZhaiyao,md5;
             using(var fs=File.OpenRead(zip))
@@ -419,18 +419,18 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
             bool Identity(string dir)=>File.Exists(Path.Combine(dir,"package.xml"))||IsDfp(dir);
             var roots=new[]{shuju}.Concat(Directory.EnumerateDirectories(shuju)).Where(Identity).ToArray();
             if(roots.Length!=1)throw new InvalidDataException("支持包应含一个完整固件或已核验器件包根目录。");
-            string found=roots[0];string family,id,version,kind,shuomingJi;
-            if(IsDfp(found))
+            string zhaodaoXiang=roots[0];string family,id,version,kind,shuomingJi;
+            if(IsDfp(zhaodaoXiang))
             {
-                var spec=VerifyDfp(found);(family,id,version,kind)=(spec.Family,spec.Id,spec.Version,"DFP");
+                var spec=VerifyDfp(zhaodaoXiang);(family,id,version,kind)=(spec.Family,spec.Id,spec.Version,"DFP");
                 shuomingJi="官方器件描述哈希和精确兼容版本均已核验。";
             }
             else
             {
-                (family,id,version)=FirmwareInfo(found);kind="Firmware";
-                var known=Offers().FirstOrDefault(o=>o.Row.Id==id&&o.Row.Version==version&&Eq.Equals(o.Md5,md5));
-                if(url!=null&&known is null)throw new InvalidDataException("在线固件包没有匹配的官方校验值。");
-                shuomingJi=known is null?"用户选择的本地 SDK；结构和版本已验证，未确认官方校验值。":
+                (family,id,version)=FirmwareInfo(zhaodaoXiang);kind="Firmware";
+                var yizhiXiang=Offers().FirstOrDefault(o=>o.Row.Id==id&&o.Row.Version==version&&Eq.Equals(o.Md5,md5));
+                if(url!=null&&yizhiXiang is null)throw new InvalidDataException("在线固件包没有匹配的官方校验值。");
+                shuomingJi=yizhiXiang is null?"用户选择的本地 SDK；结构和版本已验证，未确认官方校验值。":
                     "官方包 MD5 已匹配，并记录 SHA256；工程生成取决于具体芯片。";
             }
             if(expected!=null&&(expected.Row.Id,expected.Row.Version,expected.Row.Kind)!=(id,version,kind))
@@ -438,39 +438,39 @@ FW.WL3.1.4.0|34e22238714776095ccf52dc4d930cac|43 MB
             string dest=Location(id,version);jclj(dest);
             if(Directory.Exists(dest)||File.Exists(dest))throw new IOException("该版本已在软件管理的仓库中安装。");
             string install=Path.Combine(staging,"install");Directory.CreateDirectory(install);
-            Directory.Move(found,Path.Combine(install,"data"));
+            Directory.Move(zhaodaoXiang,Path.Combine(install,"data"));
             File.WriteAllText(Path.Combine(install,"manifest.json"),JsonSerializer.Serialize(new Receipt(1,family,id,version,kind,url??"Local archive",haxiZhaiyao,"data",shuomingJi)));
             ct.ThrowIfCancellationRequested();Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             Directory.Move(install,dest);
             progress?.Report(new("已安装并校验",1,1));
         }
-        finally{RemoveTree(staging);}
+        finally{ycs(staging);}
     }
     public Task InstallAsync(Stm32SupportPackageVersion row,IProgress<Stm32SupportPackageProgress>? progress=null,CancellationToken cancellationToken=default)
     {
         var offer=Offers().SingleOrDefault(o=>o.Row.Id==row.Id&&o.Row.Version==row.Version&&o.Row.Kind==row.Kind&&o.Row.Available)
             ??throw new InvalidDataException("未识别到官方支持包选项。");
-        return Task.Run(()=>InstallArchive(null,offer.Row.Source,offer,progress,cancellationToken),cancellationToken);
+        return Task.Run(()=>azgd(null,offer.Row.Source,offer,progress,cancellationToken),cancellationToken);
     }
     public Task ImportFileAsync(string path,IProgress<Stm32SupportPackageProgress>? progress=null,CancellationToken cancellationToken=default)
     {
         string wenjian=Path.GetFullPath(path);
         if(!File.Exists(wenjian)||Path.GetExtension(wenjian).ToLowerInvariant() is not (".zip" or ".pack"))throw new InvalidDataException("请选择完整 STM32 ZIP 或 DFP .pack 包。");
-        return Task.Run(()=>InstallArchive(wenjian,null,null,progress,cancellationToken),cancellationToken);
+        return Task.Run(()=>azgd(wenjian,null,null,progress,cancellationToken),cancellationToken);
     }
     public Task ImportUrlAsync(string url,IProgress<Stm32SupportPackageProgress>? progress=null,CancellationToken cancellationToken=default)
     {
         var laiyuan=AllowedUrl(url).AbsoluteUri;
         var yuqiZhi=Offers().SingleOrDefault(o=>o.Row.Source==laiyuan);
-        return Task.Run(()=>InstallArchive(null,laiyuan,yuqiZhi,progress,cancellationToken),cancellationToken);
+        return Task.Run(()=>azgd(null,laiyuan,yuqiZhi,progress,cancellationToken),cancellationToken);
     }
     public Task UninstallAsync(string id,string version,CancellationToken cancellationToken=default)=>Task.Run(()=>
     {
-        cancellationToken.ThrowIfCancellationRequested();string dir=Location(id,version);jclj(dir);
+        cancellationToken.ThrowIfCancellationRequested();string mulu=Location(id,version);jclj(mulu);
         if(!Managed(id:id,version:version).Any())throw new InvalidDataException("只能卸载由 SECubemx 自主管理且身份验证通过的包。");
         string trash=Child(root,"removed-"+Guid.NewGuid().ToString("N"));
         // An atomic rename removes it from the active set before cleanup. If cleanup
         // fails, the remaining files stay in the owned quarantine, never elsewhere.
-        Directory.Move(dir,trash);RemoveTree(trash);
+        Directory.Move(mulu,trash);ycs(trash);
     },cancellationToken);
 }

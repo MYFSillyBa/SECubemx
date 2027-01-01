@@ -60,8 +60,8 @@ public static class HardwareVerification
         var peizhi=project.Verification;
         if(!peizhi.EnableTargetAgent)yield break;
         var waishe=ConfigValidator.EffectivePeripherals(project).FirstOrDefault(p=>p.Instance==peizhi.TestUart&&p.Kind=="UART");
-        bool tx=project.Pins.Any(p=>p.Function==peizhi.TestUart+"_TX"),rx=project.Pins.Any(p=>p.Function==peizhi.TestUart+"_RX");
-        if(waishe is null||!tx||!rx||ConfigValidator.Number(waishe,"DmaMode",0)!=0||ConfigValidator.Number(waishe,"Rs485",0)!=0||ConfigValidator.Number(waishe,"Parity",0)!=0||ConfigValidator.Number(waishe,"DataBits",8)!=8||ConfigValidator.Number(waishe,"StopBits",1)!=1)
+        bool fasongXinhao=project.Pins.Any(p=>p.Function==peizhi.TestUart+"_TX"),jieshouXinhao=project.Pins.Any(p=>p.Function==peizhi.TestUart+"_RX");
+        if(waishe is null||!fasongXinhao||!jieshouXinhao||ConfigValidator.Number(waishe,"DmaMode",0)!=0||ConfigValidator.Number(waishe,"Rs485",0)!=0||ConfigValidator.Number(waishe,"Parity",0)!=0||ConfigValidator.Number(waishe,"DataBits",8)!=8||ConfigValidator.Number(waishe,"StopBits",1)!=1)
             yield return new("错误","在环测试需要已配置普通 UART 的 TX、RX，使用 8N1、无 DMA 和无 RS485 模式。","硬件在环");
         foreach(int yinjiao in peizhi.WritableTestPins.Distinct())
             if(!project.Pins.Any(p=>p.Pin==yinjiao&&p.Function is "GPIO_Output" or "GPIO_InputOutput" or "GPIO_OpenDrain"))
@@ -105,70 +105,70 @@ public static class HardwareVerification
         foreach(var test in tests)
         {
             token.ThrowIfCancellationRequested();progress?.Invoke("执行 "+test.Name);
-            var yiyongShijian=Stopwatch.StartNew();bool pass=true;string detail="";double maximumMs=0;
+            var yiyongShijian=Stopwatch.StartNew();bool pass=true;string xiangqing="";double maximumMs=0;
             try
             {
-                for(int i=0;i<test.Iterations;i++)
+                for(int xunhuanSuoyin=0;xunhuanSuoyin<test.Iterations;xunhuanSuoyin++)
                 {
                     var qidian=Stopwatch.StartNew();string xiangying;
                     switch(test.Kind)
                     {
                         case "Ping":
-                            xiangying=await Command("PING",test.TimeoutMs);pass=xiangying=="OK PONG";detail=xiangying;break;
+                            xiangying=await Command("PING",test.TimeoutMs);pass=xiangying=="OK PONG";xiangqing=xiangying;break;
                         case "ProtocolRecovery":
                             xiangying=await Command("INVALID_COMMAND",test.TimeoutMs);
-                            pass=xiangying.StartsWith("ERR")&&await Command("PING",test.TimeoutMs)=="OK PONG";detail=xiangying+"；后续 PING "+(pass?"通过":"失败");break;
+                            pass=xiangying.StartsWith("ERR")&&await Command("PING",test.TimeoutMs)=="OK PONG";xiangqing=xiangying+"；后续 PING "+(pass?"通过":"失败");break;
                         case "I2cRecovery":
                             xiangying=await Command($"I2C_PROBE {test.Pin} {test.Value}",test.TimeoutMs);
                             string nack=await Command($"I2C_PROBE {test.Pin} {test.OutputPin}",test.TimeoutMs);
                             string recovered=await Command($"I2C_PROBE {test.Pin} {test.Value}",test.TimeoutMs);
-                            pass=xiangying=="OK"&&nack=="ERR NACK"&&recovered=="OK";detail=$"正常地址 {xiangying} · 空闲地址 {nack} · 再次访问 {recovered}";break;
+                            pass=xiangying=="OK"&&nack=="ERR NACK"&&recovered=="OK";xiangqing=$"正常地址 {xiangying} · 空闲地址 {nack} · 再次访问 {recovered}";break;
                         case "GpioRead":
-                            xiangying=await Command($"READ {test.Pin}",test.TimeoutMs);pass=xiangying==$"OK {test.Value}";detail=xiangying;break;
+                            xiangying=await Command($"READ {test.Pin}",test.TimeoutMs);pass=xiangying==$"OK {test.Value}";xiangqing=xiangying;break;
                         case "GpioLoopback":
-                            int initial=project.Pins.Single(p=>p.Pin==test.OutputPin).InitialHigh?1:0;
+                            int chushiZhi=project.Pins.Single(p=>p.Pin==test.OutputPin).InitialHigh?1:0;
                             try
                             {
                                 pass=await Command($"WRITE {test.OutputPin} 0",test.TimeoutMs)=="OK"&&await Command($"READ {test.Pin}",test.TimeoutMs)=="OK 0"&&
                                      await Command($"WRITE {test.OutputPin} 1",test.TimeoutMs)=="OK"&&await Command($"READ {test.Pin}",test.TimeoutMs)=="OK 1";
-                                detail=pass?"低、高电平回环均正确。":"输入电平与输出不匹配。";
+                                xiangqing=pass?"低、高电平回环均正确。":"输入电平与输出不匹配。";
                             }
-                            finally{try{if(await Command($"WRITE {test.OutputPin} {initial}",test.TimeoutMs,true)!="OK")throw new IOException("目标未确认电平恢复。");}catch(Exception ex){pass=false;detail+=" 恢复初始电平失败："+ex.Message;progress?.Invoke(detail);}}
+                            finally{try{if(await Command($"WRITE {test.OutputPin} {chushiZhi}",test.TimeoutMs,true)!="OK")throw new IOException("目标未确认电平恢复。");}catch(Exception ex){pass=false;xiangqing+=" 恢复初始电平失败："+ex.Message;progress?.Invoke(xiangqing);}}
                             break;
                         case "AdcRange":
                             xiangying=await Command($"ADC {test.Pin}",test.TimeoutMs);
-                            pass=xiangying.StartsWith("OK ")&&int.TryParse(xiangying[3..],out int yangben)&&yangben>=test.Minimum&&yangben<=test.Maximum;detail=xiangying;break;
+                            pass=xiangying.StartsWith("OK ")&&int.TryParse(xiangying[3..],out int yangben)&&yangben>=test.Minimum&&yangben<=test.Maximum;xiangqing=xiangying;break;
                         case "ResetReason":
-                            xiangying=await Command("RESET_REASON",test.TimeoutMs);pass=xiangying.StartsWith("OK ")&&(test.Value<0||xiangying==$"OK {test.Value}");detail=xiangying;break;
+                            xiangying=await Command("RESET_REASON",test.TimeoutMs);pass=xiangying.StartsWith("OK ")&&(test.Value<0||xiangying==$"OK {test.Value}");xiangqing=xiangying;break;
                         case "RebootRecovery":
-                            xiangying=await Command("REBOOT",test.TimeoutMs);if(xiangying!="OK"){pass=false;detail=xiangying;break;}
+                            xiangying=await Command("REBOOT",test.TimeoutMs);if(xiangying!="OK"){pass=false;xiangqing=xiangying;break;}
                             await Task.Delay(600,token);
                             pass=false;var recovery=Stopwatch.StartNew();
                             while(recovery.ElapsedMilliseconds<test.TimeoutMs)
                             {
                                 try{if(await Command("HELLO",Math.Min(500,test.TimeoutMs))==yuqiZhi){pass=true;break;}}catch(TimeoutException){}
                             }
-                            detail=pass?$"身份恢复，恢复时间 {recovery.ElapsedMilliseconds+600} ms":"复位后超时";break;
+                            xiangqing=pass?$"身份恢复，恢复时间 {recovery.ElapsedMilliseconds+600} ms":"复位后超时";break;
                         case "Timing":
                             xiangying=await Command("TIMING "+test.Value,test.TimeoutMs);
-                            string[] parts=xiangying.Split(' ',StringSplitOptions.RemoveEmptyEntries);
-                            pass=parts.Length==8&&parts[0]=="OK"&&parts.Skip(2).All(v=>long.TryParse(v,out var n)&&n>=0);
+                            string[] zuchengBufen=xiangying.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+                            pass=zuchengBufen.Length==8&&zuchengBufen[0]=="OK"&&zuchengBufen.Skip(2).All(v=>long.TryParse(v,out var n)&&n>=0);
                             if(pass)
                             {
-                                var t=new TraceMeasurement(parts[1],long.Parse(parts[2]),long.Parse(parts[3]),long.Parse(parts[4]),long.Parse(parts[5]),long.Parse(parts[6]),int.Parse(parts[7]));
+                                var t=new TraceMeasurement(zuchengBufen[1],long.Parse(zuchengBufen[2]),long.Parse(zuchengBufen[3]),long.Parse(zuchengBufen[4]),long.Parse(zuchengBufen[5]),long.Parse(zuchengBufen[6]),int.Parse(zuchengBufen[7]));
                                 traces.RemoveAll(x=>x.Task==t.Task);traces.Add(t);pass=t.Count>0&&t.DeadlineMisses==0&&(test.Maximum<=0||t.MaxResponseUs<=test.Maximum);
                             }
-                            detail=xiangying;break;
-                        default:pass=false;detail="不支持的测试类型。";break;
+                            xiangqing=xiangying;break;
+                        default:pass=false;xiangqing="不支持的测试类型。";break;
                     }
                     maximumMs=Math.Max(maximumMs,qidian.Elapsed.TotalMilliseconds);
                     if(!pass)break;
                 }
             }
             catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
-            catch(Exception ex){pass=false;detail=ex.Message;}
-            jieguoJi.Add(new(test.Name,test.Kind,pass,yiyongShijian.Elapsed.TotalMilliseconds,$"{detail} · 单次最长 {maximumMs:0.###} ms"));
-            progress?.Invoke((pass?"通过 ":"失败 ")+test.Name+" "+detail);
+            catch(Exception ex){pass=false;xiangqing=ex.Message;}
+            jieguoJi.Add(new(test.Name,test.Kind,pass,yiyongShijian.Elapsed.TotalMilliseconds,$"{xiangqing} · 单次最长 {maximumMs:0.###} ms"));
+            progress?.Invoke((pass?"通过 ":"失败 ")+test.Name+" "+xiangqing);
         }
         return new(project.Target,project.Name,transport.Description,DateTimeOffset.UtcNow,jieguoJi,traces);
     }
@@ -176,7 +176,7 @@ public static class HardwareVerification
     public static string RenderAgent(ProjectConfig project)
     {
         int duankou=int.Parse(project.Verification.TestUart[4..]);
-        var code=new StringBuilder($"""
+        var daima=new StringBuilder($"""
             #include "esp32mx.h"
             #include "esp_system.h"
             #include "driver/gpio.h"
@@ -189,8 +189,8 @@ public static class HardwareVerification
             #define TEST_UART UART_NUM_{duankou}
             """+"\n");
         bool timing=project.Tasks.Any(t=>t.PeriodMs>0);
-        if(timing)code.AppendLine("#include \"esp32mx_timing.h\"");
-        code.AppendLine("""
+        if(timing)daima.AppendLine("#include \"esp32mx_timing.h\"");
+        daima.AppendLine("""
             static void reply(const char *id, const char *text)
             {
                 char buffer[200];
@@ -201,29 +201,29 @@ public static class HardwareVerification
             {
                 switch (pin) {
             """);
-        foreach(var pin in project.Pins.Where(p=>p.Function is "GPIO_Input" or "GPIO_InputOutput" or "GPIO_Interrupt" or "GPIO_OpenDrain").Select(p=>p.Pin).Distinct())code.AppendLine($"    case {pin}: return true;");
-        code.AppendLine("    default: return false;\n    }\n}\nstatic bool allowed_write(int pin)\n{\n    switch (pin) {");
-        foreach(int pin in project.Verification.WritableTestPins.Distinct())code.AppendLine($"    case {pin}: return true;");
-        code.AppendLine("    default: return false;\n    }\n}\nstatic esp_err_t adc_read(int pin, int *value)\n{\n    (void)value;\n    switch (pin) {");
+        foreach(var pin in project.Pins.Where(p=>p.Function is "GPIO_Input" or "GPIO_InputOutput" or "GPIO_Interrupt" or "GPIO_OpenDrain").Select(p=>p.Pin).Distinct())daima.AppendLine($"    case {pin}: return true;");
+        daima.AppendLine("    default: return false;\n    }\n}\nstatic bool allowed_write(int pin)\n{\n    switch (pin) {");
+        foreach(int pin in project.Verification.WritableTestPins.Distinct())daima.AppendLine($"    case {pin}: return true;");
+        daima.AppendLine("    default: return false;\n    }\n}\nstatic esp_err_t adc_read(int pin, int *value)\n{\n    (void)value;\n    switch (pin) {");
         foreach(var pin in project.Pins.Where(p=>p.Function.StartsWith("ADC")&&!ConfigValidator.EffectivePeripherals(project).Any(b=>b.Instance==p.Function.Split('_')[0]&&ConfigValidator.Number(b,"Continuous",0)==1)))
-            code.AppendLine($"    case {pin.Pin}: return adc_oneshot_read(mx_{pin.Function.Split('_')[0].ToLowerInvariant()}, ADC_CHANNEL_{pin.Function.Split("CH")[1]}, value);");
-        code.AppendLine("    default: return ESP_ERR_INVALID_ARG;\n    }\n}");
+            daima.AppendLine($"    case {pin.Pin}: return adc_oneshot_read(mx_{pin.Function.Split('_')[0].ToLowerInvariant()}, ADC_CHANNEL_{pin.Function.Split("CH")[1]}, value);");
+        daima.AppendLine("    default: return ESP_ERR_INVALID_ARG;\n    }\n}");
         var i2cBuses=ConfigValidator.EffectivePeripherals(project).Where(p=>p.Kind=="I2C"&&ConfigValidator.Number(p,"Role",0)==0).ToArray();
         if(i2cBuses.Length>0)
         {
-            code.AppendLine("static esp_err_t probe_i2c(int bus, int address)\n{\n    if (address < 8 || address > 119) return ESP_ERR_INVALID_ARG;\n    switch (bus) {");
-            foreach(var bus in i2cBuses)code.AppendLine($"    case {bus.Instance[3..]}: return i2c_master_probe(mx_{bus.Instance.ToLowerInvariant()}, (uint16_t)address, 100);");
-            code.AppendLine("    default: return ESP_ERR_INVALID_ARG;\n    }\n}");
+            daima.AppendLine("static esp_err_t probe_i2c(int bus, int address)\n{\n    if (address < 8 || address > 119) return ESP_ERR_INVALID_ARG;\n    switch (bus) {");
+            foreach(var zongxian in i2cBuses)daima.AppendLine($"    case {zongxian.Instance[3..]}: return i2c_master_probe(mx_{zongxian.Instance.ToLowerInvariant()}, (uint16_t)address, 100);");
+            daima.AppendLine("    default: return ESP_ERR_INVALID_ARG;\n    }\n}");
         }
-        code.AppendLine("""
+        daima.AppendLine("""
             static void handle_line(const char *line)
             {
                 char id[16], command[32], out[170];
                 int pin = -1, value = -1;
                 if (sscanf(line, "MX %15s %31s %d %d", id, command, &pin, &value) < 2) return;
             """);
-        code.AppendLine($"    if (strcmp(command, \"HELLO\") == 0) {{ reply(id, \"OK {project.Target} {project.Name} {Fingerprint(project)}\"); return; }}");
-        code.AppendLine("""
+        daima.AppendLine($"    if (strcmp(command, \"HELLO\") == 0) {{ reply(id, \"OK {project.Target} {project.Name} {Fingerprint(project)}\"); return; }}");
+        daima.AppendLine("""
                 if (strcmp(command, "PING") == 0) { reply(id, "OK PONG"); return; }
                 if (strcmp(command, "READ") == 0 && allowed_read(pin)) {
                     snprintf(out, sizeof(out), "OK %d", gpio_get_level(pin)); reply(id, out); return;
@@ -238,14 +238,14 @@ public static class HardwareVerification
                     snprintf(out, sizeof(out), "OK %d", (int)esp_reset_reason()); reply(id, out); return;
                 }
             """);
-        if(i2cBuses.Length>0)code.AppendLine("""
+        if(i2cBuses.Length>0)daima.AppendLine("""
                 if (strcmp(command, "I2C_PROBE") == 0) {
                     esp_err_t err = probe_i2c(pin, value);
                     reply(id, err == ESP_OK ? "OK" : err == ESP_ERR_NOT_FOUND ? "ERR NACK" : "ERR I2C");
                     return;
                 }
             """);
-        if(timing)code.AppendLine("""
+        if(timing)daima.AppendLine("""
                 if (strcmp(command, "TIMING") == 0 && pin >= 0) {
                     mx_task_timing_t m;
                     if (esp32mx_timing_get((size_t)pin, &m)) {
@@ -255,8 +255,8 @@ public static class HardwareVerification
                     }
                 }
             """);
-        if(project.Verification.AllowResetTest)code.AppendLine("    if (strcmp(command, \"REBOOT\") == 0) { reply(id, \"OK\"); uart_wait_tx_done(TEST_UART, pdMS_TO_TICKS(100)); esp_restart(); }");
-        code.AppendLine("""
+        if(project.Verification.AllowResetTest)daima.AppendLine("    if (strcmp(command, \"REBOOT\") == 0) { reply(id, \"OK\"); uart_wait_tx_done(TEST_UART, pdMS_TO_TICKS(100)); esp_restart(); }");
+        daima.AppendLine("""
                 reply(id, "ERR UNSUPPORTED");
             }
             static void test_worker(void *arg)
@@ -278,7 +278,7 @@ public static class HardwareVerification
                 return xTaskCreate(test_worker, "mx_test", 4096, NULL, 4, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
             }
             """);
-        return code.ToString();
+        return daima.ToString();
     }
 }
 
@@ -307,11 +307,11 @@ public static class ReliabilityAnalysis
         var rising=edges.Where(e=>e.Level==1).Select(e=>e.Time).ToArray();
         var periods=rising.Zip(rising.Skip(1),(a,b)=>b-a).ToArray();
         if(periods.Length<2)throw new InvalidDataException("至少需要两个完整周期。");
-        double average=periods.Average(),hz=1e6/average,jitter=periods.Max()-periods.Min();
+        double average=periods.Average(),hezi=1e6/average,jitter=periods.Max()-periods.Min();
         var high=new List<double>();for(int i=0;i<edges.Count-1;i++)if(edges[i].Level==1&&edges[i].Time>=rising[0]&&edges[i+1].Time<=rising[^1])high.Add(edges[i+1].Time-edges[i].Time);
         string haxi=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant();
-        bool pass=Math.Abs(hz-expectedHz)/expectedHz*100<=tolerancePercent&&jitter<=maximumJitterUs;
-        return new(haxi,periods.Length,hz,periods.Min(),periods.Max(),jitter,high.Count==periods.Length?100*high.Sum()/periods.Sum():null,pass);
+        bool pass=Math.Abs(hezi-expectedHz)/expectedHz*100<=tolerancePercent&&jitter<=maximumJitterUs;
+        return new(haxi,periods.Length,hezi,periods.Min(),periods.Max(),jitter,high.Count==periods.Length?100*high.Sum()/periods.Sum():null,pass);
     }
 
     public static IReadOnlyList<FaultRecoveryReport> AnalyzeFaultCsv(string path,double maxRecoveryMs)
@@ -320,13 +320,13 @@ public static class ReliabilityAnalysis
         var duohangWenben=File.ReadAllLines(path);
         if(duohangWenben.Length<2||!duohangWenben[0].Trim().Equals("Fault,InjectedUs,RecoveredUs,Success",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("输入 CSV 列应为 Fault,InjectedUs,RecoveredUs,Success。");
         var events=new List<(string Fault,double Start,double End,bool Success)>();
-        for(int i=1;i<duohangWenben.Length;i++)
+        for(int xunhuanSuoyin=1;xunhuanSuoyin<duohangWenben.Length;xunhuanSuoyin++)
         {
-            if(string.IsNullOrWhiteSpace(duohangWenben[i]))continue;
-            string[] f=duohangWenben[i].Split(',',StringSplitOptions.TrimEntries);
+            if(string.IsNullOrWhiteSpace(duohangWenben[xunhuanSuoyin]))continue;
+            string[] f=duohangWenben[xunhuanSuoyin].Split(',',StringSplitOptions.TrimEntries);
             if(f.Length!=4||f[0].Length==0||!double.TryParse(f[1],NumberStyles.Float,CultureInfo.InvariantCulture,out double start)||!double.IsFinite(start)
                 ||!double.TryParse(f[2],NumberStyles.Float,CultureInfo.InvariantCulture,out double end)||!double.IsFinite(end)||end<start||!bool.TryParse(f[3],out bool success))
-                throw new InvalidDataException($"故障 CSV 第 {i+1} 行无效：需要故障名、注入和恢复时间（微秒）以及 true/false。");
+                throw new InvalidDataException($"故障 CSV 第 {xunhuanSuoyin+1} 行无效：需要故障名、注入和恢复时间（微秒）以及 true/false。");
             events.Add((f[0],start,end,success));
         }
         if(events.Count==0)throw new InvalidDataException("故障 CSV 没有采样记录。");

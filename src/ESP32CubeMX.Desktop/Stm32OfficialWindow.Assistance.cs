@@ -14,24 +14,24 @@ namespace ESP32CubeMX.Desktop;
 internal sealed partial class Stm32OfficialWindow
 {
     private readonly AiUsageCounter _aiUsage = new();
-    private readonly List<JsonObject> _aiHistory = [];
+    private readonly List<JsonObject> _aiLishi = [];
     private readonly List<string> _aiTranscript = [];
-    private Window? _aiWindow;
+    private Window? _aiChuangkou;
     private TextBlock? _aiTranscriptView;
     private TextBlock? _aiUsageView;
-    private TextBox? _aiInput;
-    private Button? _aiSend;
-    private CancellationTokenSource? _aiRequest;
+    private TextBox? _aiShuru;
+    private Button? _aiFasong;
+    private CancellationTokenSource? _aiQingqiu;
     private string _schematicProjectId = "";
     private string _schematicUuid = "";
 
     // ------------------------------------------------------------------ AI assistant
 
-    private Task ShowAiAsync()
+    private Task ybxsai()
     {
-        if (_aiWindow is not null)
+        if (_aiChuangkou is not null)
         {
-            _aiWindow.Activate();
+            _aiChuangkou.Activate();
             return Task.CompletedTask;
         }
 
@@ -56,14 +56,14 @@ internal sealed partial class Stm32OfficialWindow
             FontSize = 13,
             Margin = new Thickness(16, 12, 16, 12)
         };
-        var scroll = new ScrollViewer
+        var gundongRongqi = new ScrollViewer
         {
             Content = transcript,
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
         };
 
-        var usage = new TextBlock { Foreground = Ui.Muted, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
+        var shiyongLiang = new TextBlock { Foreground = Ui.Muted, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center };
         var shuru = new TextBox
         {
             Watermark = "描述需要的 STM32 配置，例如：USART1 异步 115200，PA9/PA10",
@@ -99,43 +99,43 @@ internal sealed partial class Stm32OfficialWindow
         Grid.SetColumn(send, 1);
         bottom.Children.Add(send);
         var dibu = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        dibu.Children.Add(usage);
+        dibu.Children.Add(shiyongLiang);
         dibu.Children.Add(clear);
         dibu.Children.Add(shezhi);
         Grid.SetRow(dibu, 1);
         bottom.Children.Add(dibu);
 
         var gen = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
-        gen.Children.Add(scroll);
+        gen.Children.Add(gundongRongqi);
         Grid.SetRow(bottom, 1);
         gen.Children.Add(bottom);
         chuangkou.Content = gen;
 
-        _aiWindow = chuangkou;
+        _aiChuangkou = chuangkou;
         _aiTranscriptView = transcript;
-        _aiUsageView = usage;
-        _aiInput = shuru;
-        _aiSend = send;
+        _aiUsageView = shiyongLiang;
+        _aiShuru = shuru;
+        _aiFasong = send;
 
-        send.Click += async (_, _) => await SendAiAsync();
+        send.Click += async (_, _) => await ybfsaiqq();
         shuru.KeyDown += async (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter && !e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Shift))
             {
                 e.Handled = true;
-                await SendAiAsync();
+                await ybfsaiqq();
             }
         };
         clear.Click += (_, _) => ClearAiConversation();
-        shezhi.Click += (_, _) => OpenAiSettings();
+        shezhi.Click += (_, _) => dkaisz();
         chuangkou.Closed += (_, _) =>
         {
-            _aiRequest?.Cancel();
-            _aiWindow = null;
+            _aiQingqiu?.Cancel();
+            _aiChuangkou = null;
             _aiTranscriptView = null;
             _aiUsageView = null;
-            _aiInput = null;
-            _aiSend = null;
+            _aiShuru = null;
+            _aiFasong = null;
         };
 
         RenderAiTranscript();
@@ -143,7 +143,7 @@ internal sealed partial class Stm32OfficialWindow
         return Task.CompletedTask;
     }
 
-    private void OpenAiSettings()
+    private void dkaisz()
     {
         var chuangkou = new Window
         {
@@ -156,15 +156,15 @@ internal sealed partial class Stm32OfficialWindow
             Foreground = Ui.Ink,
             FontFamily = new("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI")
         };
-        var cts = new CancellationTokenSource();
-        chuangkou.Closed += (_, _) => cts.Cancel();
-        chuangkou.Content = new AiSettingsPage(() => chuangkou.Close(), cts.Token);
+        var quxiaoLingpaiYuan = new CancellationTokenSource();
+        chuangkou.Closed += (_, _) => quxiaoLingpaiYuan.Cancel();
+        chuangkou.Content = new AiSettingsPage(() => chuangkou.Close(), quxiaoLingpaiYuan.Token);
         chuangkou.Show(this);
     }
 
     private void ClearAiConversation()
     {
-        _aiHistory.Clear();
+        _aiLishi.Clear();
         _aiTranscript.Clear();
         RenderAiTranscript();
     }
@@ -177,93 +177,93 @@ internal sealed partial class Stm32OfficialWindow
             : string.Join("\n\n", _aiTranscript);
         if (_aiUsageView is not null)
         {
-            var rate = _aiUsage.CacheRate;
+            var sulv = _aiUsage.CacheRate;
             _aiUsageView.Text = $"请求 {_aiUsage.Requests} · 输入 {_aiUsage.InputTokens} · 输出 {_aiUsage.OutputTokens}"
-                + (rate.HasValue ? $" · 缓存命中 {rate.Value:0.0}%" : "");
+                + (sulv.HasValue ? $" · 缓存命中 {sulv.Value:0.0}%" : "");
         }
     }
 
-    private void AppendAi(string role, string text)
+    private void zjaidhjl(string role, string text)
     {
         _aiTranscript.Add($"[{role}] {text}");
         RenderAiTranscript();
     }
 
-    private async Task SendAiAsync()
+    private async Task ybfsaiqq()
     {
-        if (_aiInput is null || _aiSend is null) return;
-        var wenben = _aiInput.Text?.Trim() ?? "";
+        if (_aiShuru is null || _aiFasong is null) return;
+        var wenben = _aiShuru.Text?.Trim() ?? "";
         if (wenben.Length == 0) return;
 
         var shezhi = AiSettingsStore.Load();
         if (!shezhi.IsConfigured)
         {
-            AppendAi("系统", "尚未配置 AI 服务。请先在“AI 设置”中填写 API 地址与模型。");
+            zjaidhjl("系统", "尚未配置 AI 服务。请先在“AI 设置”中填写 API 地址与模型。");
             return;
         }
 
-        _aiInput.Text = "";
-        AppendAi("你", wenben);
-        _aiHistory.Add(new JsonObject { ["role"] = "user", ["content"] = wenben });
+        _aiShuru.Text = "";
+        zjaidhjl("你", wenben);
+        _aiLishi.Add(new JsonObject { ["role"] = "user", ["content"] = wenben });
 
-        _aiRequest?.Cancel();
-        _aiRequest = new CancellationTokenSource();
-        var lingpai = _aiRequest.Token;
-        _aiSend.IsEnabled = false;
+        _aiQingqiu?.Cancel();
+        _aiQingqiu = new CancellationTokenSource();
+        var lingpai = _aiQingqiu.Token;
+        _aiFasong.IsEnabled = false;
 
         try
         {
             using var kehuduan = new AiApiClient(shezhi);
-            var tools = Stm32OfficialAssistance.BuildToolSchema();
-            var messages = new List<JsonObject> { BuildSystemMessage() };
-            messages.AddRange(_aiHistory);
+            var gongjuJi = Stm32OfficialAssistance.BuildToolSchema();
+            var messages = new List<JsonObject> { gjxtxx() };
+            messages.AddRange(_aiLishi);
 
             for (var round = 0; round < 6; round++)
             {
-                var reply = await kehuduan.CompleteAsync(messages, tools, lingpai);
-                _aiUsage.Add(reply.Usage);
+                var huifu = await kehuduan.CompleteAsync(messages, gongjuJi, lingpai);
+                _aiUsage.Add(huifu.Usage);
                 RenderAiTranscript();
 
-                if (reply.Calls.Count == 0)
+                if (huifu.Calls.Count == 0)
                 {
-                    var neirong = reply.Message["content"]?.GetValue<string>() ?? "";
-                    if (neirong.Length > 0) AppendAi("助手", neirong);
-                    _aiHistory.Add(reply.Message);
+                    var neirong = huifu.Message["content"]?.GetValue<string>() ?? "";
+                    if (neirong.Length > 0) zjaidhjl("助手", neirong);
+                    _aiLishi.Add(huifu.Message);
                     break;
                 }
 
-                _aiHistory.Add(reply.Message);
-                messages.Add(reply.Message);
+                _aiLishi.Add(huifu.Message);
+                messages.Add(huifu.Message);
 
-                foreach (var call in reply.Calls)
+                foreach (var diaoyong in huifu.Calls)
                 {
-                    var jieguo = await HandleAiToolAsync(call, lingpai);
-                    var toolMessage = new JsonObject
+                    var jieguo = await ybclaigj(diaoyong, lingpai);
+                    var gongjuXiaoxi = new JsonObject
                     {
                         ["role"] = "tool",
-                        ["tool_call_id"] = call.Id,
+                        ["tool_call_id"] = diaoyong.Id,
                         ["content"] = jieguo
                     };
-                    _aiHistory.Add(toolMessage);
-                    messages.Add(toolMessage);
+                    _aiLishi.Add(gongjuXiaoxi);
+                    messages.Add(gongjuXiaoxi);
                 }
             }
         }
         catch (OperationCanceledException)
         {
-            AppendAi("系统", "请求已取消。");
+            zjaidhjl("系统", "请求已取消。");
         }
-        catch (Exception ex)
+        catch (Exception yichang)
         {
-            AppendAi("系统", "AI 请求失败：" + ex.Message);
+            zjaidhjl("系统", "AI 请求失败：" + yichang.Message);
         }
         finally
         {
-            if (_aiSend is not null) _aiSend.IsEnabled = true;
+            if (_aiFasong is not null) _aiFasong.IsEnabled = true;
         }
     }
 
-    private JsonObject BuildSystemMessage()
+    private JsonObject gjxtxx()
     {
         var builder = new StringBuilder();
         builder.AppendLine("你是 STM32CubeMX 官方配置助手。只能通过提供的工具读取器件信息或提交结构化动作。");
@@ -282,32 +282,32 @@ internal sealed partial class Stm32OfficialWindow
         return new JsonObject { ["role"] = "system", ["content"] = builder.ToString() };
     }
 
-    private async Task<string> HandleAiToolAsync(AiToolCall call, CancellationToken token)
+    private async Task<string> ybclaigj(AiToolCall call, CancellationToken token)
     {
         try
         {
-            using var args = JsonDocument.Parse(string.IsNullOrWhiteSpace(call.Arguments) ? "{}" : call.Arguments);
+            using var canshuJi = JsonDocument.Parse(string.IsNullOrWhiteSpace(call.Arguments) ? "{}" : call.Arguments);
             switch (call.Name)
             {
                 case "get_device":
-                    return DescribeDevice();
+                    return msqj();
                 case "get_peripheral":
-                    return DescribePeripheral(args.RootElement);
+                    return msws(canshuJi.RootElement);
                 case "get_clock":
-                    return DescribeClock();
+                    return mssz();
                 case "propose_actions":
-                    return await ProposeActionsAsync(args.RootElement, token);
+                    return await ProposeActionsAsync(canshuJi.RootElement, token);
                 default:
                     return $"{{\"error\":\"Unknown tool '{call.Name}'.\"}}";
             }
         }
-        catch (Exception ex)
+        catch (Exception yichang)
         {
-            return JsonSerializer.Serialize(new { error = ex.Message });
+            return JsonSerializer.Serialize(new { error = yichang.Message });
         }
     }
 
-    private string DescribeDevice()
+    private string msqj()
     {
         if (device is null) return JsonSerializer.Serialize(new { error = "No device selected." });
         var pins = device.Pins.Select(p => new
@@ -328,19 +328,19 @@ internal sealed partial class Stm32OfficialWindow
         });
     }
 
-    private string DescribePeripheral(JsonElement args)
+    private string msws(JsonElement args)
     {
         if (device is null) return JsonSerializer.Serialize(new { error = "No device selected." });
         var shili = args.TryGetProperty("instance", out var zhi) && zhi.ValueKind == JsonValueKind.String ? zhi.GetString() ?? "" : "";
         var ip = device.Peripherals.FirstOrDefault(p => string.Equals(p.Instance, shili, StringComparison.OrdinalIgnoreCase));
         if (ip is null) return JsonSerializer.Serialize(new { error = $"Peripheral '{shili}' not found." });
-        var profile = database.LoadProfile(ip);
+        var peizhiZiliao = database.LoadProfile(ip);
         return JsonSerializer.Serialize(new
         {
             instance = ip.Instance,
             ip = ip.Name,
-            modes = profile.Modes.Select(m => new { m.Name, m.Signals }).ToArray(),
-            parameters = profile.Parameters.Select(p => new
+            modes = peizhiZiliao.Modes.Select(m => new { m.Name, m.Signals }).ToArray(),
+            parameters = peizhiZiliao.Parameters.Select(p => new
             {
                 p.Name,
                 p.DefaultValue,
@@ -351,7 +351,7 @@ internal sealed partial class Stm32OfficialWindow
         });
     }
 
-    private string DescribeClock()
+    private string mssz()
     {
         if (device is null) return JsonSerializer.Serialize(new { error = "No device selected." });
         var graph = database.LoadClock(device);
@@ -371,23 +371,23 @@ internal sealed partial class Stm32OfficialWindow
             return JsonSerializer.Serialize(new { error = "propose_actions requires an actions array." });
 
         var caozuoJi = new List<Stm32OfficialAction>();
-        var parseErrors = new List<string>();
+        var jiexiCuowujihe = new List<string>();
         foreach (var xiangmuXiang in actionsElement.EnumerateArray())
         {
             if (Stm32OfficialAssistance.TryParseAction(xiangmuXiang, out var caozuo, out var cuowu) && caozuo is not null)
                 caozuoJi.Add(caozuo);
             else
-                parseErrors.Add(cuowu);
+                jiexiCuowujihe.Add(cuowu);
         }
 
-        if (parseErrors.Count > 0)
-            return JsonSerializer.Serialize(new { error = "Invalid actions.", details = parseErrors });
+        if (jiexiCuowujihe.Count > 0)
+            return JsonSerializer.Serialize(new { error = "Invalid actions.", details = jiexiCuowujihe });
 
-        var validationErrors = Stm32OfficialAssistance.ValidateActions(device, database, caozuoJi);
-        if (validationErrors.Count > 0)
-            return JsonSerializer.Serialize(new { error = "Actions failed official validation.", details = validationErrors });
+        var jiaoyanCuowujihe = Stm32OfficialAssistance.ValidateActions(device, database, caozuoJi);
+        if (jiaoyanCuowujihe.Count > 0)
+            return JsonSerializer.Serialize(new { error = "Actions failed official validation.", details = jiaoyanCuowujihe });
 
-        var fingerprint = Stm32OfficialProjectStore.Fingerprint(project);
+        var zhiwen = Stm32OfficialProjectStore.Fingerprint(project);
         var houxuanXiang = Stm32OfficialProjectStore.Clone(project);
         houxuanXiang.Actions.AddRange(caozuoJi);
 
@@ -395,18 +395,18 @@ internal sealed partial class Stm32OfficialWindow
         if (!run.Succeeded)
         {
             var reasons = run.Errors.Count > 0 ? run.Errors : ["Native validation rejected the candidate configuration."];
-            AppendAi("系统", "候选配置未通过原生校验：" + string.Join("；", reasons));
+            zjaidhjl("系统", "候选配置未通过原生校验：" + string.Join("；", reasons));
             return JsonSerializer.Serialize(new { error = "Native validation failed.", details = reasons });
         }
 
-        if (project is null || Stm32OfficialProjectStore.Fingerprint(project) != fingerprint)
+        if (project is null || Stm32OfficialProjectStore.Fingerprint(project) != zhiwen)
         {
-            AppendAi("系统", "工程在 AI 处理期间已发生变化，候选配置未应用。");
+            zjaidhjl("系统", "工程在 AI 处理期间已发生变化，候选配置未应用。");
             return JsonSerializer.Serialize(new { error = "Workspace changed while validating; candidate discarded." });
         }
 
         if(!AddActions(caozuoJi))return JsonSerializer.Serialize(new { error = "Native validation rejected the actions; workspace unchanged." });
-        AppendAi("系统", $"已应用 {caozuoJi.Count} 个动作：" + string.Join("；", caozuoJi.Select(Stm32ActionRules.RenderAction)));
+        zjaidhjl("系统", $"已应用 {caozuoJi.Count} 个动作：" + string.Join("；", caozuoJi.Select(Stm32ActionRules.RenderAction)));
         return JsonSerializer.Serialize(new { applied = caozuoJi.Count });
     }
 
@@ -452,10 +452,10 @@ internal sealed partial class Stm32OfficialWindow
         _schematicProjectId = kuaizhao.ProjectId;
         _schematicUuid = kuaizhao.SchematicUuid;
 
-        Stm32OfficialAssistance.SchematicImportPlan plan;
+        Stm32OfficialAssistance.SchematicImportPlan fangan;
         try
         {
-            plan = Stm32OfficialAssistance.BuildImportPlan(kuaizhao, device, database);
+            fangan = Stm32OfficialAssistance.BuildImportPlan(kuaizhao, device, database);
         }
         catch (Exception ex)
         {
@@ -463,19 +463,19 @@ internal sealed partial class Stm32OfficialWindow
             return;
         }
 
-        var yiXuanxiang = await ShowImportPreviewAsync(plan);
+        var yiXuanxiang = await ybxsdryl(fangan);
         if (yiXuanxiang is null || yiXuanxiang.Count == 0) return;
 
         var caozuoJi = new List<Stm32OfficialAction>();
-        var existingPins = ExistingPinAssignments(project);
+        var yicunzaiYinjiaojihe = ExistingPinAssignments(project);
         var conflicts = new List<string>();
 
         foreach (var pipeiJieguo in yiXuanxiang)
         {
-            if (existingPins.TryGetValue(pipeiJieguo.CanonicalPin, out var existing) && !string.IsNullOrWhiteSpace(existing))
+            if (yicunzaiYinjiaojihe.TryGetValue(pipeiJieguo.CanonicalPin, out var yiyouXiang) && !string.IsNullOrWhiteSpace(yiyouXiang))
             {
-                if (!string.Equals(existing, pipeiJieguo.Signal, StringComparison.OrdinalIgnoreCase))
-                    conflicts.Add($"{pipeiJieguo.CanonicalPin}: 保留手动配置 {existing}（原理图 {pipeiJieguo.Signal}）");
+                if (!string.Equals(yiyouXiang, pipeiJieguo.Signal, StringComparison.OrdinalIgnoreCase))
+                    conflicts.Add($"{pipeiJieguo.CanonicalPin}: 保留手动配置 {yiyouXiang}（原理图 {pipeiJieguo.Signal}）");
                 continue;
             }
 
@@ -492,7 +492,7 @@ internal sealed partial class Stm32OfficialWindow
             return;
         }
 
-        var fingerprint = Stm32OfficialProjectStore.Fingerprint(project);
+        var zhiwen = Stm32OfficialProjectStore.Fingerprint(project);
         var houxuanXiang = Stm32OfficialProjectStore.Clone(project);
         houxuanXiang.Actions.AddRange(caozuoJi);
 
@@ -504,7 +504,7 @@ internal sealed partial class Stm32OfficialWindow
             return;
         }
 
-        if (project is null || Stm32OfficialProjectStore.Fingerprint(project) != fingerprint)
+        if (project is null || Stm32OfficialProjectStore.Fingerprint(project) != zhiwen)
         {
             await MessageAsync("导入原理图", "工程在导入期间已发生变化，未应用任何更改。");
             return;
@@ -520,12 +520,12 @@ internal sealed partial class Stm32OfficialWindow
     {
         await using var fuwuqi = SchematicConnectorServer.Start();
         var wait = new SchematicWaitWindow(fuwuqi.Port);
-        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        wait.Closed += (_, _) => cts.Cancel();
+        using var quxiaoLingpaiYuan = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        wait.Closed += (_, _) => quxiaoLingpaiYuan.Cancel();
         wait.Show(this);
         try
         {
-            var jsonShuju = await fuwuqi.WaitForSnapshotAsync(cts.Token);
+            var jsonShuju = await fuwuqi.WaitForSnapshotAsync(quxiaoLingpaiYuan.Token);
             wait.Close();
             return SchematicSnapshotReader.Parse(jsonShuju);
         }
@@ -534,15 +534,15 @@ internal sealed partial class Stm32OfficialWindow
             wait.Close();
             return null;
         }
-        catch (Exception ex)
+        catch (Exception yichang)
         {
             wait.Close();
-            await MessageAsync("导入原理图", "连接失败：" + ex.Message);
+            await MessageAsync("导入原理图", "连接失败：" + yichang.Message);
             return null;
         }
     }
 
-    private async Task<List<Stm32OfficialAssistance.PinMatch>?> ShowImportPreviewAsync(Stm32OfficialAssistance.SchematicImportPlan plan)
+    private async Task<List<Stm32OfficialAssistance.PinMatch>?> ybxsdryl(Stm32OfficialAssistance.SchematicImportPlan plan)
     {
         var chuangkou = new Window
         {
@@ -586,7 +586,7 @@ internal sealed partial class Stm32OfficialWindow
                 liebiao.Children.Add(new TextBlock { Text = xiangmuXiang, Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap });
         }
 
-        var scroll = new ScrollViewer { Content = liebiao, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
+        var gundongRongqi = new ScrollViewer { Content = liebiao, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
 
         var apply = new Button { Content = "应用所选", Background = Brush.Parse("#6545B5"), Foreground = Brushes.White, BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8), Padding = new Thickness(16, 8) };
         var skip = new Button { Content = "跳过", Padding = new Thickness(16, 8), CornerRadius = new CornerRadius(8) };
@@ -595,7 +595,7 @@ internal sealed partial class Stm32OfficialWindow
         anniuJi.Children.Add(apply);
 
         var gen = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
-        gen.Children.Add(scroll);
+        gen.Children.Add(gundongRongqi);
         Grid.SetRow(anniuJi, 1);
         gen.Children.Add(anniuJi);
         chuangkou.Content = gen;

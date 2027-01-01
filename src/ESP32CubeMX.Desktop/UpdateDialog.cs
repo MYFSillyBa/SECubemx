@@ -27,7 +27,7 @@ internal sealed class UpdateDialog : Window
     private readonly TaskCompletionSource<UpdateDialogResult> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private CancellationTokenSource? downloadCts;
     private ProgressBar? progressBar;
-    private TextBlock? progressDetail, progressCounter, progressHint, errorText;
+    private TextBlock? progressDetail, progressCounter, progressHint, _cuowuWenben;
     private Button? progressButton;
      private bool downloading, downloadStarted, allowClose;
     private string? error;
@@ -90,16 +90,16 @@ internal sealed class UpdateDialog : Window
     private Control BuildPrompt()
     {
         var mianban = new StackPanel { Spacing = 10 };
-        var heading = new StackPanel { Spacing = 6 };
-        heading.Children.Add(new Border
+        var biaoti = new StackPanel { Spacing = 6 };
+        biaoti.Children.Add(new Border
         {
             Background = Ui.BrandYellowSoft, CornerRadius = new CornerRadius(20), Padding = new Thickness(10, 4),
             HorizontalAlignment = HorizontalAlignment.Left,
             Child = new TextBlock { Text = release.ForceUpdate ? "重要更新" : "发现新版本", FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = Ui.BrandYellowInk }
         });
-        heading.Children.Add(new TextBlock { Text = $"SECubemx {release.Version.ToString(3)}", FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = Ink });
-        heading.Children.Add(new TextBlock { Text = $"当前版本 {current.ToString(3)}   →   最新版本 {release.Version.ToString(3)}", FontSize = 12, Foreground = Muted });
-        mianban.Children.Add(heading);
+        biaoti.Children.Add(new TextBlock { Text = $"SECubemx {release.Version.ToString(3)}", FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = Ink });
+        biaoti.Children.Add(new TextBlock { Text = $"当前版本 {current.ToString(3)}   →   最新版本 {release.Version.ToString(3)}", FontSize = 12, Foreground = Muted });
+        mianban.Children.Add(biaoti);
 
         mianban.Children.Add(UpdateReleaseSummary.SummaryCard(release.Notes,release.Tag));
         if(error is not null)mianban.Children.Add(new TextBlock{Text=error,TextWrapping=TextWrapping.Wrap,Foreground=Brush.Parse("#B4402F"),FontSize=12});
@@ -116,26 +116,26 @@ internal sealed class UpdateDialog : Window
         var later = Ui.SecondaryButton("稍后");
         AutomationProperties.SetAutomationId(later,"UpdateDeferBeforeDownload");
         later.Click += (_, _) => Finish(new UpdateDialogResult(UpdateChoice.Cancel));
-        var now = Ui.PrimaryButton("下载并校验");
-        AutomationProperties.SetAutomationId(now,"UpdateDownload");
-        now.IsEnabled = release.HasInstaller;
-        now.Click += (_, _) => StartDownload();
+        var dangqianShike = Ui.PrimaryButton("下载并校验");
+        AutomationProperties.SetAutomationId(dangqianShike,"UpdateDownload");
+        dangqianShike.IsEnabled = release.HasInstaller;
+        dangqianShike.Click += (_, _) => qdxz();
         var safety=new TextBlock{Text="下载校验后需确认重启；不会自动安装。首次升级仍可能显示 Windows 安全提示。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12};
-        return UpdateWindowLayout.Compose(mianban,UpdateWindowLayout.Actions(cancel,later,now),safety);
+        return UpdateWindowLayout.Compose(mianban,UpdateWindowLayout.Actions(cancel,later,dangqianShike),safety);
     }
 
-    private Control BuildProgress(bool recovering=false)
+    private Control gjjd(bool recovering=false)
     {
         var mianban = new StackPanel { Spacing = 10 };
         mianban.Children.Add(new TextBlock { Text = recovering?"检查已准备的更新":"正在下载更新", FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Ink });
         mianban.Children.Add(new TextBlock { Text = $"SECubemx {release.Version.ToString(3)}   ·   当前版本 {current.ToString(3)}", FontSize = 12, Foreground = Muted });
         progressDetail = new TextBlock { Text = recovering?"正在检查本地缓存…":"正在连接更新服务器…", FontSize = 13, Foreground = Ink };
         progressCounter = new TextBlock { Text = $"0% · 0.0 / {release.Size / 1048576.0:F1} MB", FontSize = 12, Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Right };
-        var labels = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
-        labels.Children.Add(progressDetail);
+        var biaoqianJi = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 12 };
+        biaoqianJi.Children.Add(progressDetail);
         Grid.SetColumn(progressCounter, 1);
-        labels.Children.Add(progressCounter);
-        mianban.Children.Add(labels);
+        biaoqianJi.Children.Add(progressCounter);
+        mianban.Children.Add(biaoqianJi);
         progressBar = new ProgressBar { Minimum = 0, Maximum = 100, Value = 0, Height = 8, MinHeight = 8, Foreground = Accent, Background = Brush.Parse("#E4EEF1") };
         mianban.Children.Add(progressBar);
         progressHint = new TextBlock
@@ -144,8 +144,8 @@ internal sealed class UpdateDialog : Window
             FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap
         };
         mianban.Children.Add(progressHint);
-        errorText = new TextBlock { Text = "", FontSize = 12, Foreground = Brush.Parse("#B4402F"), TextWrapping = TextWrapping.Wrap, IsVisible = false };
-        mianban.Children.Add(errorText);
+        _cuowuWenben = new TextBlock { Text = "", FontSize = 12, Foreground = Brush.Parse("#B4402F"), TextWrapping = TextWrapping.Wrap, IsVisible = false };
+        mianban.Children.Add(_cuowuWenben);
         progressButton = Ui.SecondaryButton(recovering?"取消":"取消下载");
         progressButton.Click += (_, _) => OnProgressButtonClick();
         return UpdateWindowLayout.Compose(mianban,UpdateWindowLayout.Actions(progressButton));
@@ -153,7 +153,7 @@ internal sealed class UpdateDialog : Window
 
     // "Later" never triggers a download. Even a scheduled startup recovery checks
     // the cached file only, and cannot make the final install choice for the user.
-    private void StartDownload()=>BeginPreparation(false);
+    private void qdxz()=>BeginPreparation(false);
     private void BeginCacheRecovery()=>BeginPreparation(true);
     private void BeginPreparation(bool recovering)
     {
@@ -161,10 +161,10 @@ internal sealed class UpdateDialog : Window
         downloading=true;error=null;if(!recovering)downloadStarted=true;
         downloadCts?.Dispose();downloadCts=CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         Title=recovering?"软件更新":"正在下载更新";
-        Content=BuildProgress(recovering);
-        _=PrepareAsync(recovering);
+        Content=gjjd(recovering);
+        _=ybzb(recovering);
     }
-    private async Task PrepareAsync(bool recovering)
+    private async Task ybzb(bool recovering)
     {
         try
         {
@@ -181,25 +181,25 @@ internal sealed class UpdateDialog : Window
                     Content=BuildPrompt();return;
                 }
             }
-            else lujing=await updater.DownloadAsync(release,new Progress<long>(UpdateProgress),lingpai);
+            else lujing=await updater.DownloadAsync(release,new Progress<long>(gxjd),lingpai);
             if(progressDetail!=null)progressDetail.Text="已下载 · 正在验证完整性与签名…";
             if(progressBar!=null){progressBar.Value=100;progressBar.IsIndeterminate=true;}
             var inspection=await Task.Run(()=>UpdateManager.InspectInstaller(release,lujing),lingpai);
             lingpai.ThrowIfCancellationRequested();downloading=false;
-            if(!inspection.IntegrityVerified){ShowFailure("更新包完整性校验未通过，不能安装。");return;}
+            if(!inspection.IntegrityVerified){xssb("更新包完整性校验未通过，不能安装。");return;}
             Title="软件更新";Content=BuildReady(lujing,inspection);
         }
         catch(OperationCanceledException){Finish(new UpdateDialogResult(UpdateChoice.Cancel,null,null,downloadStarted));}
-        catch(Exception ex){ShowFailure(ex.Message);}
+        catch(Exception yichang){xssb(yichang.Message);}
     }
 
     private Control BuildReady(string path,InstallerInspection inspection)
     {
         bool eligible=inspection.IntegrityVerified&&inspection.Signature is (InstallerSignatureStatus.Trusted or InstallerSignatureStatus.Unsigned);
         var mianban=new StackPanel{Spacing=10};
-        var heading=new TextBlock{Text=eligible?"更新包校验完成":"更新包无法安装",FontSize=21,FontWeight=FontWeight.SemiBold,Foreground=Ink};
-        AutomationProperties.SetAutomationId(heading,"UpdateReady");
-        mianban.Children.Add(heading);
+        var biaoti=new TextBlock{Text=eligible?"更新包校验完成":"更新包无法安装",FontSize=21,FontWeight=FontWeight.SemiBold,Foreground=Ink};
+        AutomationProperties.SetAutomationId(biaoti,"UpdateReady");
+        mianban.Children.Add(biaoti);
         if(resumePrepared&&updater.RecoveredInterruptedInstall)mianban.Children.Add(new TextBlock{Text=$"上次安装未完成，当前仍运行 {current.ToString(3)}。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
         mianban.Children.Add(new TextBlock{Text=$"当前版本 {current.ToString(3)}  →  最新版本 {release.Version.ToString(3)}",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12.5});
         if(eligible)
@@ -242,7 +242,7 @@ internal sealed class UpdateDialog : Window
         return UpdateWindowLayout.Compose(mianban,UpdateWindowLayout.Actions(cancel,later,install),safety);
     }
 
-    private void UpdateProgress(long bytes)
+    private void gxjd(long bytes)
     {
         if (allowClose || !downloading || progressBar is null || progressDetail is null || progressCounter is null) return;
         double percent = release.Size <= 0 ? 0 : Math.Clamp(bytes * 100.0 / release.Size, 0, 100);
@@ -266,17 +266,17 @@ internal sealed class UpdateDialog : Window
         Finish(new UpdateDialogResult(UpdateChoice.Cancel, null, error, downloadStarted));
     }
 
-    private void ShowFailure(string message)
+    private void xssb(string message)
     {
         downloading = false;
         error = message;
         if (progressDetail is not null) progressDetail.Text = "准备更新失败";
         if (progressBar is not null) progressBar.IsIndeterminate=false;
         if (progressHint is not null) progressHint.Text = "请检查网络、安装包或发布信息后重试。未执行任何安装。";
-        if (errorText is not null)
+        if (_cuowuWenben is not null)
         {
-            errorText.Text = message;
-            errorText.IsVisible = true;
+            _cuowuWenben.Text = message;
+            _cuowuWenben.IsVisible = true;
         }
         if (progressButton is not null)
         {
@@ -293,7 +293,7 @@ internal sealed class UpdateDialog : Window
         Close();
     }
 
-    private static void AddNotes(StackPanel target, string notes)
+    private static void tjsmjh(StackPanel target, string notes)
     {
         if (string.IsNullOrWhiteSpace(notes))
         {

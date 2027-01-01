@@ -22,16 +22,16 @@ public static class Stm32Clock
         if(!ApbChoices.Contains(c.Apb1Div))cuowuJi.Add("APB1 预分频必须是 1/2/4/8/16。");
         if(!ApbChoices.Contains(c.Apb2Div))cuowuJi.Add("APB2 预分频必须是 1/2/4/8/16。");
         if(c.AdcPrescaler is not (2 or 4 or 6 or 8))cuowuJi.Add("ADC 预分频必须是 2/4/6/8。");
-        string rtc=(c.RtcSource??"None").Trim();
-        if(rtc is not ("None" or "LSI" or "LSE" or "HSE"))cuowuJi.Add("RTC 时钟源必须是 None、LSI、LSE 或 HSE。");
-        if(rtc=="HSE"&&c.RtcHseDivider is <2 or >31)cuowuJi.Add("RTC 的 HSE 分频必须在 2–31 之间。");
-        double hse=c.HseMHz*1_000_000.0,pllInput=0,vco=0,pllOut=0,pllQ=0,sys=0;
+        string shishiShizhong=(c.RtcSource??"None").Trim();
+        if(shishiShizhong is not ("None" or "LSI" or "LSE" or "HSE"))cuowuJi.Add("RTC 时钟源必须是 None、LSI、LSE 或 HSE。");
+        if(shishiShizhong=="HSE"&&c.RtcHseDivider is <2 or >31)cuowuJi.Add("RTC 的 HSE 分频必须在 2–31 之间。");
+        double hse=c.HseMHz*1_000_000.0,pllShuru=0,yakongZhendangqi=0,pllOut=0,pllQ=0,sys=0;
         if(laiyuan=="HSI")sys=HsiHz;
         else if(laiyuan=="HSE")sys=hse;
         else if(laiyuan=="PLL")
         {
-            string pllSource=(c.PllSource??"").Trim().ToUpperInvariant();
-            double shuru=pllSource=="HSI"?HsiHz:pllSource=="HSE"?hse:0;
+            string pllLaiyuan=(c.PllSource??"").Trim().ToUpperInvariant();
+            double shuru=pllLaiyuan=="HSI"?HsiHz:pllLaiyuan=="HSE"?hse:0;
             if(shuru<=0)cuowuJi.Add("PLL 输入源必须是 HSI 或 HSE。");
             if(c.PllM is <2 or >63)cuowuJi.Add("PLLM 必须在 2–63 之间。");
             if(c.PllN is <50 or >432)cuowuJi.Add("PLLN 必须在 50–432 之间。");
@@ -39,19 +39,19 @@ public static class Stm32Clock
             if(c.PllQ is <2 or >15)cuowuJi.Add("PLLQ 必须在 2–15 之间。");
             if(shuru>0&&c.PllM>=2)
             {
-                pllInput=shuru/c.PllM;
-                if(pllInput<950_000||pllInput>2_100_000)cuowuJi.Add("PLL 输入分频后的 VCO 输入频率必须在 0.95–2.10 MHz 之间。");
+                pllShuru=shuru/c.PllM;
+                if(pllShuru<950_000||pllShuru>2_100_000)cuowuJi.Add("PLL 输入分频后的 VCO 输入频率必须在 0.95–2.10 MHz 之间。");
                 if(c.PllN>=50)
                 {
-                    vco=pllInput*c.PllN;
-                    if(vco<MinVcoMHz*1e6||vco>MaxVcoMHz*1e6)cuowuJi.Add($"PLL VCO 输出必须在 {MinVcoMHz}–{MaxVcoMHz} MHz 之间。");
+                    yakongZhendangqi=pllShuru*c.PllN;
+                    if(yakongZhendangqi<MinVcoMHz*1e6||yakongZhendangqi>MaxVcoMHz*1e6)cuowuJi.Add($"PLL VCO 输出必须在 {MinVcoMHz}–{MaxVcoMHz} MHz 之间。");
                 }
                 if(PllPChoices.Contains(c.PllP)){
-                    pllOut=vco/c.PllP;
+                    pllOut=yakongZhendangqi/c.PllP;
                     if(pllOut<MinPllOutMHz*1e6)cuowuJi.Add($"启用主 PLL 时，PLLP 输出不得低于 {MinPllOutMHz} MHz。");
                 }
                 if(c.PllQ>=2){
-                    pllQ=vco/c.PllQ;
+                    pllQ=yakongZhendangqi/c.PllQ;
                     if(pllQ>75e6)cuowuJi.Add("PLLQ 输出不得超过器件电气上限 75 MHz。");
                 }
                 sys=pllOut;
@@ -68,7 +68,7 @@ public static class Stm32Clock
         // Flash hangs off AHB: wait states must follow HCLK after HPRE, not SYSCLK.
         int latency=hclk<=30_000_000?0:hclk<=60_000_000?1:hclk<=90_000_000?2:hclk<=120_000_000?3:hclk<=150_000_000?4:5;
         bool youxiao=cuowuJi.Count==0;
-        return new(youxiao,cuowuJi,HsiHz,hse,pllInput,vco,pllOut,pllQ,youxiao?sys:0,youxiao?hclk:0,youxiao?apb1:0,youxiao?apb2:0,
+        return new(youxiao,cuowuJi,HsiHz,hse,pllShuru,yakongZhendangqi,pllOut,pllQ,youxiao?sys:0,youxiao?hclk:0,youxiao?apb1:0,youxiao?apb2:0,
             youxiao?(c.Apb1Div==1?apb1:apb1*2):0,youxiao?(c.Apb2Div==1?apb2:apb2*2):0,youxiao?latency:0,
             laiyuan=="PLL",laiyuan=="PLL"?(c.PllSource??"").ToUpperInvariant()+" → PLL":laiyuan){AdcPrescaler=c.AdcPrescaler};
     }
@@ -88,18 +88,18 @@ public static class Stm32Clock
         double bestQError=double.PositiveInfinity;
         foreach(int p in PllPChoices)
         {
-            int vco=cpuMhz*p;if(vco is <MinVcoMHz or >MaxVcoMHz)continue;
+            int yakongZhendangqi=cpuMhz*p;if(yakongZhendangqi is <MinVcoMHz or >MaxVcoMHz)continue;
             foreach(int m in Enumerable.Range(2,62).Reverse())
             {
                 if(shuru%m!=0)continue;
                 int divided=shuru/m;if(divided is <1 or >2)continue;
-                if(vco%divided!=0)continue;
-                int n=vco/divided;if(n is <50 or >432)continue;
-                int q=Enumerable.Range(2,14).OrderBy(x=>Math.Abs(vco/(double)x-48)).ThenBy(x=>x).First();
+                if(yakongZhendangqi%divided!=0)continue;
+                int n=yakongZhendangqi/divided;if(n is <50 or >432)continue;
+                int q=Enumerable.Range(2,14).OrderBy(x=>Math.Abs(yakongZhendangqi/(double)x-48)).ThenBy(x=>x).First();
                 var houxuanXiang=new Stm32ClockConfig{Source="PLL",PllSource=source,HseMHz=hseMhz,PllM=m,PllN=n,PllP=p,PllQ=q};
                 SetBuses(houxuanXiang,cpuMhz);
                 // Prefer a valid 48 MHz USB/SDIO clock when this target offers one.
-                double qError=Math.Abs(vco/(double)q-48);
+                double qError=Math.Abs(yakongZhendangqi/(double)q-48);
                 if(qError<bestQError&&Calculate(houxuanXiang).Valid){clock=houxuanXiang;bestQError=qError;if(qError==0)return true;}
             }
         }
@@ -116,7 +116,7 @@ public static class Stm32Clock
         if(string.IsNullOrWhiteSpace(text)||text.Length>80){error="请输入 SYSCLK 目标频率。";return false;}
         try{text=text.Trim().Normalize(System.Text.NormalizationForm.FormKC);}catch(ArgumentException){error="无效的频率文本。";return false;}
         if(!text.Any(char.IsLetter))text+=" MHz";
-        if(!ClockValueEditor.TryNumber(text,"Hz",out int hz)||hz>MaxSysClkHz){error="SYSCLK 应为 0–168 MHz 范围内可精确表示的正频率；可填 MHz、kHz 或 Hz。";return false;}
+        if(!ClockValueEditor.TryNumber(text,"Hz",out int hezi)||hezi>MaxSysClkHz){error="SYSCLK 应为 0–168 MHz 范围内可精确表示的正频率；可填 MHz、kHz 或 Hz。";return false;}
         if(!double.IsFinite(current.HseMHz)||current.HseMHz is <4 or >26){error="HSE 晶振频率必须在 4–26 MHz 之间。";return false;}
         string oscillator=current.Source is "HSI" or "HSE"?current.Source:current.PllSource;
         if(oscillator is not ("HSE" or "HSI")){error="请指定 HSI 或 HSE 作为输入。";return false;}
@@ -126,15 +126,15 @@ public static class Stm32Clock
             Apb1Div=current.Apb1Div,Apb2Div=current.Apb2Div,AdcPrescaler=current.AdcPrescaler,
             RtcSource=current.RtcSource,RtcHseDivider=current.RtcHseDivider};
         var unmodified=Calculate(current);
-        if(unmodified.Valid&&Math.Abs(unmodified.SysClkHz-hz)<0.000001)return true;
-        if(shuru==hz){
-            var direct=Clone();direct.Source=oscillator;AdjustDependentDividers(direct,autoApb1,autoApb2,autoAdc);
-            var check=Calculate(direct);if(check.Valid){result=direct;return true;}
+        if(unmodified.Valid&&Math.Abs(unmodified.SysClkHz-hezi)<0.000001)return true;
+        if(shuru==hezi){
+            var zhijieXiang=Clone();zhijieXiang.Source=oscillator;AdjustDependentDividers(zhijieXiang,autoApb1,autoApb2,autoAdc);
+            var check=Calculate(zhijieXiang);if(check.Valid){result=zhijieXiang;return true;}
         }
         (decimal qError,int changes,decimal deltaVco,int deltaM)? best=null;Stm32ClockConfig? bestClock=null;
         foreach(int p in PllPChoices)
         {
-            long vco=(long)hz*p;if(vco<MinVcoMHz*1_000_000L||vco>MaxVcoMHz*1_000_000L)continue;
+            long vco=(long)hezi*p;if(vco<MinVcoMHz*1_000_000L||vco>MaxVcoMHz*1_000_000L)continue;
             for(int m=2;m<=63;m++){
                 if(shuru<950_000m*m||shuru>2_100_000m*m)continue;
                 decimal n0=vco*m/shuru;
@@ -146,20 +146,20 @@ public static class Stm32Clock
                     var c=Clone();c.Source="PLL";c.PllSource=oscillator;c.PllM=m;c.PllN=n;c.PllP=p;c.PllQ=q;
                     AdjustDependentDividers(c,autoApb1,autoApb2,autoAdc);
                     var measured=Calculate(c);
-                    if(!measured.Valid||Math.Abs(measured.SysClkHz-hz)>0.000001)continue;
+                    if(!measured.Valid||Math.Abs(measured.SysClkHz-hezi)>0.000001)continue;
                     best=score;bestClock=c;
                 }
             }
         }
         if(bestClock!=null){result=bestClock;return true;}
-        error=$"保持当前 {oscillator} 输入及固定分频，无法精确得到 {hz} Hz；未改动原时钟树。";return false;
+        error=$"保持当前 {oscillator} 输入及固定分频，无法精确得到 {hezi} Hz；未改动原时钟树。";return false;
     }
 
     public static void AdjustDependentDividers(Stm32ClockConfig c,bool apb1=true,bool apb2=true,bool adc=true)
     {
         if(!AhbChoices.Contains(c.AhbDiv)||!ApbChoices.Contains(c.Apb1Div)||!ApbChoices.Contains(c.Apb2Div)||c.AdcPrescaler is not (2 or 4 or 6 or 8))return;
-        double osc=c.PllSource=="HSE"?c.HseMHz*1e6:HsiHz;
-        double sys=c.Source switch{"HSI"=>HsiHz,"HSE"=>c.HseMHz*1e6,"PLL" when c.PllM>=2&&PllPChoices.Contains(c.PllP)=>osc/c.PllM*c.PllN/c.PllP,_=>0};
+        double zhendangqi=c.PllSource=="HSE"?c.HseMHz*1e6:HsiHz;
+        double sys=c.Source switch{"HSI"=>HsiHz,"HSE"=>c.HseMHz*1e6,"PLL" when c.PllM>=2&&PllPChoices.Contains(c.PllP)=>zhendangqi/c.PllM*c.PllN/c.PllP,_=>0};
         if(!double.IsFinite(sys)||sys<=0||sys>MaxSysClkHz)return;
         double hclk=sys/c.AhbDiv;
         if(apb1&&hclk/c.Apb1Div>MaxApb1Hz)c.Apb1Div=ApbChoices.First(d=>hclk/d<=MaxApb1Hz);
@@ -171,8 +171,8 @@ public static class Stm32Clock
     public static IReadOnlyList<int> CpuChoices(string source,int hseMhz)
     {
         var zhiJi=new List<int>();
-        foreach(int mhz in BaseCpuChoices.Concat(new[]{hseMhz}).Distinct().OrderByDescending(v=>v))
-            if(TryPreset(source,hseMhz,mhz,out _))zhiJi.Add(mhz);
+        foreach(int zhaohezi in BaseCpuChoices.Concat(new[]{hseMhz}).Distinct().OrderByDescending(v=>v))
+            if(TryPreset(source,hseMhz,zhaohezi,out _))zhiJi.Add(zhaohezi);
         return zhiJi;
     }
     public static int BusMax(int cpuHz,int apbDiv) => cpuHz/apbDiv;

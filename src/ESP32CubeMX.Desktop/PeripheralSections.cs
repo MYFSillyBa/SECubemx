@@ -6,7 +6,7 @@ namespace ESP32CubeMX.Desktop;
 
 public sealed partial class MainWindow
 {
-    private static bool IsDmaParameter(string kind,string key)=>
+    private static bool sfdmacs(string kind,string key)=>
         key.StartsWith("Dma",StringComparison.Ordinal)||
         (kind,key) switch
         {

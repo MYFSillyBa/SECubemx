@@ -12,7 +12,7 @@ public static partial class Stm32NativeClock
     sealed record FlagRef(string Field,string Value);
     sealed record Schema(IReadOnlyDictionary<string,List<FlagRef>> Flags,IReadOnlyDictionary<string,string> Signals,HashSet<string> DisabledChoices);
     static readonly BoundedCache<(string,long,string,long),Lazy<Schema>> Schemas=new(64);
-    static Schema ReadSchema(string profile,string graph)
+    static Schema dqjgms(string profile,string graph)
     {
         var k=(profile,File.GetLastWriteTimeUtc(profile).Ticks,graph,File.GetLastWriteTimeUtc(graph).Ticks);
         return Schemas.GetOrAdd(k,_=>new(()=> {
@@ -29,10 +29,10 @@ public static partial class Stm32NativeClock
             }
             foreach(var s in XDocument.Load(graph).Descendants().Where(x=>x.Name.LocalName=="Signal"))
             {
-                var biaoshi=(string?)s.Attribute("id");var field=(string?)s.Attribute("refParameter");
+                var biaoshi=(string?)s.Attribute("id");var ziduan=(string?)s.Attribute("refParameter");
                 // Old F4 artwork used literal "null" as a second unused binding.
                 // Retain a single real field only, never treat a composite expression as one key.
-                var single=(field??"").Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
+                var single=(ziduan??"").Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
                     .Where(x=>!CI.Equals(x,"null")).Distinct(CI).ToArray();
                 if(!string.IsNullOrEmpty(biaoshi)&&single.Length==1)xinhaoJi[biaoshi]=single[0];
             }
@@ -71,7 +71,7 @@ public static partial class Stm32NativeClock
         }
     }
     static readonly BoundedCache<string,Predicate> ParsedConditions=new(8192,StringComparer.Ordinal);
-    static Predicate ParseCondition(string s)
+    static Predicate jxtj(string s)
     {
         int p=0,depth=0;
         void Ws(){while(p<s.Length&&char.IsWhiteSpace(s[p]))p++;}
@@ -97,6 +97,6 @@ public static partial class Stm32NativeClock
     internal static bool? Expression(string s,Func<string,string?> val,Func<string,bool?> flag)
     {
         s=s.Trim();if(s.Length==0)return true;
-        return ParsedConditions.GetOrAdd(s,ParseCondition).Eval(val,flag);
+        return ParsedConditions.GetOrAdd(s,jxtj).Eval(val,flag);
     }
 }

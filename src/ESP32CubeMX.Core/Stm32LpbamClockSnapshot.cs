@@ -15,25 +15,25 @@ public sealed record Stm32LpbamClockSnapshot(bool IsMultiConfiguration, IReadOnl
     {
         if(string.IsNullOrEmpty(ioc) || !ioc.Contains("MultiConf.NbConfig",StringComparison.Ordinal))
             return new(false,[]);
-        var doc=Stm32IocDocument.Parse(ioc);
-        if(!doc.TryGetValue("MultiConf.NbConfig",out var n)) return new(false,[]);
+        var wendang=Stm32IocDocument.Parse(ioc);
+        if(!wendang.TryGetValue("MultiConf.NbConfig",out var n)) return new(false,[]);
         if(!int.TryParse(n,NumberStyles.None,CultureInfo.InvariantCulture,out var shuliang) || shuliang<1) return new(true,[]);
         if(shuliang==1) return new(false,[]);
         // Only numbered scopes proven to exist below are iterated. Never allocate from an untrusted count.
-        if(shuliang>doc.Count || !Stm32IocDocument.MatchesReference(doc,reference) ||
-           !doc.TryGetValue("ProjectManager.LPBAM.generateCode",out var declared)) return new(true,[]);
-        var appNames=declared.Split(';',StringSplitOptions.RemoveEmptyEntries)
+        if(shuliang>wendang.Count || !Stm32IocDocument.MatchesReference(wendang,reference) ||
+           !wendang.TryGetValue("ProjectManager.LPBAM.generateCode",out var yishengmingXiang)) return new(true,[]);
+        var appNames=yishengmingXiang.Split(';',StringSplitOptions.RemoveEmptyEntries)
             .Select(s=>s.Split(':',StringSplitOptions.TrimEntries))
             .Where(p=>p.Length==2 && bool.TryParse(p[1],out _))
             .Select(p=>p[0]).ToHashSet(StringComparer.Ordinal);
         var byConfig=new Dictionary<int, Dictionary<string,string>>();
-        foreach(var pair in doc)
+        foreach(var peidui in wendang)
         {
-            var k=pair.Key; if(!k.StartsWith("CONF",StringComparison.Ordinal))continue;
+            var k=peidui.Key; if(!k.StartsWith("CONF",StringComparison.Ordinal))continue;
             int dot=k.IndexOf('.'); if(dot<=4 || dot==k.Length-1)continue;
             if(!int.TryParse(k.AsSpan(4,dot-4),NumberStyles.None,CultureInfo.InvariantCulture,out var biaoshi) || biaoshi<1 || biaoshi>shuliang)continue;
             if(!byConfig.TryGetValue(biaoshi,out var fields))byConfig[biaoshi]=fields=new(StringComparer.Ordinal);
-            fields[k[(dot+1)..]]=pair.Value;
+            fields[k[(dot+1)..]]=peidui.Value;
         }
         if(byConfig.Count!=shuliang)return new(true,[]);
         var scopes=new List<Stm32LpbamClockScope>();

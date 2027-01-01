@@ -30,10 +30,10 @@ public sealed partial class MainWindow : Window
     private readonly TextBlock targetTitle = new() { FontSize = 20, FontWeight = FontWeight.SemiBold };
     private readonly TextBlock targetInfo = new() { Foreground = Muted, TextWrapping = TextWrapping.Wrap };
     private readonly TextBox search = new() { Watermark = "搜索引脚 / 功能 / 标签" };
-    private readonly TextBox resourceSearch = new() { Watermark = "搜索外设", FontSize=12 };
+    private readonly TextBox _ziyuanSousuo = new() { Watermark = "搜索外设", FontSize=12 };
     private readonly StackPanel pinEditor = new() { Spacing = 9 }, resourceList = new() { Spacing = 4 }, pinTable = new() { Spacing = 0 };
     private readonly PackageDiagram diagram = new();
-    private readonly TextBlock zoomLabel = new() { Text = "适应", Foreground = Muted, VerticalAlignment=VerticalAlignment.Center };
+    private readonly TextBlock _suofangBiaoqian = new() { Text = "适应", Foreground = Muted, VerticalAlignment=VerticalAlignment.Center };
     private readonly TextBlock packageLabel = new(){FontSize=16,FontWeight=FontWeight.SemiBold,Foreground=Ink};
     private readonly TextBlock packageSpec = new(){FontSize=12,Foreground=Muted};
     private readonly TextBlock pinUsage = new(){Foreground=Muted,FontSize=12};
@@ -48,7 +48,7 @@ public sealed partial class MainWindow : Window
     private readonly Dictionary<string,string> previewContents=[];
     private readonly StackPanel peripherals = new() { Spacing = 10 }, clocks = new() { Spacing = 12 }, partitions = new() { Spacing = 10 }, system = new() { Spacing = 10 }, diagnostics = new() { Spacing = 6 };
     private readonly StackPanel tasks = new() { Spacing = 10 };
-    private string clockNotice="";
+    private string _shizhongTishi="";
     private bool showDisabledClockBranches;
     private readonly Button generateButton = new() { Content = "生成代码" };
     private Button? undoButton,redoButton;
@@ -67,11 +67,11 @@ public sealed partial class MainWindow : Window
         Width = 1500; Height = 900; MinWidth = 1080; MinHeight = 700;
         Background = Page; Foreground = Ink;
         FontFamily = new("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI");
-        search.TextChanged += (_, _) => DrawPins();
-        resourceSearch.TextChanged += (_,_) => {if(hasProject)DrawPins();};
-        diagram.PinSelected+=SelectPhysicalPin;
+        search.TextChanged += (_, _) => hzyjjh();
+        _ziyuanSousuo.TextChanged += (_,_) => {if(hasProject)hzyjjh();};
+        diagram.PinSelected+=xzwlyj;
         diagram.PinMenuRequested+=ShowPinMenu;
-        diagram.ZoomChanged+=ratio=>zoomLabel.Text=$"{ratio*100:F0}%";
+        diagram.ZoomChanged+=ratio=>_suofangBiaoqian.Text=$"{ratio*100:F0}%";
         generateButton.Click += async (_, _) => await RunGuarded(Generate);
         bool savingByShortcut=false;
         AddHandler(Avalonia.Input.InputElement.KeyDownEvent,async (_,e)=>{
@@ -98,7 +98,7 @@ public sealed partial class MainWindow : Window
         gen.Children.Add(gjppl());
         Grid.SetRow(pageHost, 1);
         gen.Children.Add(pageHost);
-        workspacePage = BuildWorkspace();
+        workspacePage = gjgzq();
         var dibu = new Grid { ColumnDefinitions = new("*,Auto") };
         dibu.Children.Add(status);
         Grid.SetColumn(counts,1); dibu.Children.Add(counts);
@@ -114,7 +114,7 @@ public sealed partial class MainWindow : Window
             Width = 36, Height = 36, CornerRadius = new CornerRadius(9), Background = Brushes.Transparent,
             Child = new Image { Source=Ui.AppBitmap,Stretch=Stretch.Uniform },ClipToBounds=true
         };
-        var mark = new StackPanel
+        var biaoji = new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 11, VerticalAlignment = VerticalAlignment.Center,
             Children =
@@ -131,7 +131,7 @@ public sealed partial class MainWindow : Window
                 }
             }
         };
-        brand.Children.Add(mark);
+        brand.Children.Add(biaoji);
         var shezhi = Button("设置", () => InvokeAction(SettingsRequested));
         shezhi.Background = Brush.Parse("#EEF5F7"); shezhi.BorderThickness = new Thickness(0); shezhi.Foreground = Ink;
         shezhi.FontSize = 12.5; shezhi.Padding = new Thickness(14, 6); shezhi.MinHeight = 30; shezhi.CornerRadius = new CornerRadius(9);
@@ -159,57 +159,57 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(anniu,"打开 "+name+" 项目仓库");ToolTip.SetTip(anniu,"打开 "+name+" 项目仓库");return anniu;
     }
 
-    private Control BuildWorkspace()
+    private Control gjgzq()
     {
-        var view = new Grid { RowDefinitions = new("Auto,Auto,*") };
+        var shitu = new Grid { RowDefinitions = new("Auto,Auto,*") };
         var gongjulan=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=16};
         var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         void Tool(Control c) { c.Margin = new Thickness(0,0,6,0); bar.Children.Add(c); }
-        Tool(QuietButton("＋ 新建", NewProject));Tool(QuietButton("打开", Open));Tool(QuietButton("保存", SaveProjectAsync));Tool(QuietButton("从嘉立创更新配置", UpdateFromEasyEdaAsync));
-        undoButton=QuietButton("撤销",()=>{RestoreHistory(undoHistory,redoHistory);return Task.CompletedTask;});redoButton=QuietButton("重做",()=>{RestoreHistory(redoHistory,undoHistory);return Task.CompletedTask;});Tool(undoButton);Tool(redoButton);
+        Tool(QuietButton("＋ 新建", xjgc));Tool(QuietButton("打开", Open));Tool(QuietButton("保存", SaveProjectAsync));Tool(QuietButton("从嘉立创更新配置", UpdateFromEasyEdaAsync));
+        undoButton=QuietButton("撤销",()=>{hfls(undoHistory,redoHistory);return Task.CompletedTask;});redoButton=QuietButton("重做",()=>{hfls(redoHistory,undoHistory);return Task.CompletedTask;});Tool(undoButton);Tool(redoButton);
         gongjulan.Children.Add(bar);
         generateButton.Background=Accent;generateButton.Foreground=Brushes.White;generateButton.Padding=new Thickness(16,7);generateButton.FontWeight=FontWeight.SemiBold;generateButton.CornerRadius=new CornerRadius(8);
         Grid.SetColumn(generateButton,1);gongjulan.Children.Add(generateButton);
-        view.Children.Add(new Border{Background=Panel,Padding=new Thickness(12,8),BorderBrush=Edge,BorderThickness=new Thickness(0,0,0,1),Child=gongjulan});
+        shitu.Children.Add(new Border{Background=Panel,Padding=new Thickness(12,8),BorderBrush=Edge,BorderThickness=new Thickness(0,0,0,1),Child=gongjulan});
 
         var navigation=new Grid{ColumnDefinitions=new("*,*,*,*,*,*,*"),ColumnSpacing=7,Margin=new Thickness(10,8,10,8)};
-        void AddPage(string title,Control page,bool violet,string tip)
+        void tjym(string title,Control page,bool violet,string tip)
         {
             int suoyin=workspaceNavigation.Count;
             var button=new Button{Content=title,MinHeight=42,Padding=new Thickness(8,8),CornerRadius=new CornerRadius(6),BorderThickness=new Thickness(0),FontSize=14,FontWeight=FontWeight.SemiBold,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center};
             workspaceNavigation.Add((button,page,Brush.Parse(violet?"#EEE8FB":"#E2EDFA"),Brush.Parse(violet?"#5A389B":"#23558B"),Brush.Parse(violet?"#6944AE":"#2662A8")));
-            button.Click+=(_,_)=>SelectWorkspace(suoyin);ToolTip.SetTip(button,tip);AutomationProperties.SetName(button,title);
+            button.Click+=(_,_)=>xzgzq(suoyin);ToolTip.SetTip(button,tip);AutomationProperties.SetName(button,title);
             Grid.SetColumn(button,suoyin);navigation.Children.Add(button);
         }
-        AddPage("引脚与配置",gjyjym(),false,"分配 GPIO、选择外设和设置 FreeRTOS");
-        AddPage("时钟配置",PageCard(clocks),false,"CPU 与外设时钟源");
+        tjym("引脚与配置",gjyjym(),false,"分配 GPIO、选择外设和设置 FreeRTOS");
+        tjym("时钟配置",PageCard(clocks),false,"CPU 与外设时钟源");
         managerTabs.Items.Add(Tab("工程设置",PageCard(system)));
         managerTabs.Items.Add(Tab("Flash 分区",PageCard(partitions)));
-        managerTabs.Items.Add(Tab("代码预览",BuildPreviewPage()));
+        managerTabs.Items.Add(Tab("代码预览",gjylym()));
         managerTabs.Items.Add(Tab("SDK 配置", PageCard(sdkSettings)));
         managerTabs.Items.Add(Tab("无线通信", PageCard(wirelessSettings)));
         managerTabs.SelectionChanged+=(_,e)=>{if(ReferenceEquals(e.Source,managerTabs)&&managerTabs.SelectedIndex==2)sxyl();};
-        AddPage("工程管理",managerTabs,true,"工程设置、分区、代码预览、SDK 和无线通信");
+        tjym("工程管理",managerTabs,true,"工程设置、分区、代码预览、SDK 和无线通信");
         toolTabs.Items.Add(Tab("引脚总览",PageCard(pinTable)));
         toolTabs.Items.Add(Tab("配置检查",PageCard(diagnostics)));
         toolTabs.Items.Add(Tab("芯片数据库",PageCard(hardwareDetails)));
         toolTabs.Items.Add(Tab("DMA 与中断",PageCard(resourceSettings)));
         toolTabs.SelectionChanged+=(_,e)=>{if(ReferenceEquals(e.Source,toolTabs)&&toolTabs.SelectedIndex==3&&hasProject)hzzy();};
-        AddPage("工具",toolTabs,true,"引脚总览、配置检查、芯片数据库、DMA 与中断");
-        AddPage("电源配置",PageCard(powerSettings),false,"低功耗与唤醒设置");
-        AddPage("组件管理",PageCard(componentSettings),true,"组件库和中间件依赖");
-        AddPage("开发与验证",gjgcgzq(),true,"器件手册、板级驱动、AI 业务固件、编译、软件仿真、迁移和时序分析");
-        Grid.SetRow(navigation,1);view.Children.Add(navigation);
-        workspaceBody.Margin=new Thickness(8,0,8,5);Grid.SetRow(workspaceBody,2);view.Children.Add(workspaceBody);
-        SelectWorkspace(0);
-        return view;
+        tjym("工具",toolTabs,true,"引脚总览、配置检查、芯片数据库、DMA 与中断");
+        tjym("电源配置",PageCard(powerSettings),false,"低功耗与唤醒设置");
+        tjym("组件管理",PageCard(componentSettings),true,"组件库和中间件依赖");
+        tjym("开发与验证",gjgcgzq(),true,"器件手册、板级驱动、AI 业务固件、编译、软件仿真、迁移和时序分析");
+        Grid.SetRow(navigation,1);shitu.Children.Add(navigation);
+        workspaceBody.Margin=new Thickness(8,0,8,5);Grid.SetRow(workspaceBody,2);shitu.Children.Add(workspaceBody);
+        xzgzq(0);
+        return shitu;
     }
 
-    private void SelectWorkspace(int index)
+    private void xzgzq(int index)
     {
-        for(int i=0;i<workspaceNavigation.Count;i++)
+        for(int xunhuanSuoyin=0;xunhuanSuoyin<workspaceNavigation.Count;xunhuanSuoyin++)
         {
-            var tiaomu=workspaceNavigation[i];bool yiXuanxiang=i==index;
+            var tiaomu=workspaceNavigation[xunhuanSuoyin];bool yiXuanxiang=xunhuanSuoyin==index;
             tiaomu.Button.Background=yiXuanxiang?tiaomu.Active:tiaomu.Fill;
             tiaomu.Button.Foreground=yiXuanxiang?Brushes.White:tiaomu.Ink;
             tiaomu.Button.FontWeight=yiXuanxiang?FontWeight.Bold:FontWeight.SemiBold;
@@ -233,25 +233,25 @@ public sealed partial class MainWindow : Window
         selectedPhysical = null;
         counts.Text = "";
         Title = "SECubemx";
-        var page = new WelcomePage();
-        page.NewRequested += () => _ = RunGuarded(NewProject);
-        page.OpenRequested += () => _ = RunGuarded(Open);
-        page.ImportRequested += () => _ = RunGuarded(ImportFromEasyEdaAsync);
-        page.ImportFileRequested += () => _ = RunGuarded(ImportSnapshotFileAsync);
-        page.NewStm32Requested += () => _ = RunGuarded(()=>OpenStm32Async());
-        page.OpenStm32Requested += () => _ = RunGuarded(OpenStm32FromPickerAsync);
-        pageHost.Content = page;
+        var yemian = new WelcomePage();
+        yemian.NewRequested += () => _ = RunGuarded(xjgc);
+        yemian.OpenRequested += () => _ = RunGuarded(Open);
+        yemian.ImportRequested += () => _ = RunGuarded(ImportFromEasyEdaAsync);
+        yemian.ImportFileRequested += () => _ = RunGuarded(ybdrkzwj);
+        yemian.NewStm32Requested += () => _ = RunGuarded(()=>OpenStm32Async());
+        yemian.OpenStm32Requested += () => _ = RunGuarded(OpenStm32FromPickerAsync);
+        pageHost.Content = yemian;
         SetStatus("就绪");
     }
 
-    private void ShowChipPicker()
+    private void xsxpxzq()
     {
         hasProject = false;
         counts.Text = "";
         Title = "SECubemx — 新建工程";
-        var page = new ChipPickerPage();
-        page.BackRequested += ShowWelcome;
-        page.StartRequested += selection =>
+        var yemian = new ChipPickerPage();
+        yemian.BackRequested += ShowWelcome;
+        yemian.StartRequested += selection =>
         {
             var xinpian = ChipCatalog.Get(selection.Target);
             var peizhi = new ProjectConfig
@@ -263,16 +263,16 @@ public sealed partial class MainWindow : Window
                 CpuFrequencyMHz = xinpian.CpuFrequenciesMHz.Max(),
                 SdkPath = selection.SdkPath
             };
-            StartProjectConfig(peizhi);
+            qdgcpz(peizhi);
         };
-        pageHost.Content = page;
+        pageHost.Content = yemian;
         SetStatus("选择芯片和封装");
     }
 
-    private void StartProjectConfig(ProjectConfig config)
+    private void qdgcpz(ProjectConfig config)
     {
         project=config;
-        ApplySelectedMemory(PackageCatalog.ForProject(project));
+        yyxzccq(PackageCatalog.ForProject(project));
         projectFile=null;
         generatedDirectory=null;
         selectedPin=-1;
@@ -280,26 +280,26 @@ public sealed partial class MainWindow : Window
         dirty=false;
         activeResource="GPIO";
         activeInstance="";
-        ShowWorkspace();
+        xsgzq();
         SetStatus("已新建工程");
     }
 
-    private void ShowWorkspace()
+    private void xsgzq()
     {
         hasProject = true;
-        clockNotice="";clockDraft.Clear();showDisabledClockBranches=false;
+        _shizhongTishi="";clockDraft.Clear();showDisabledClockBranches=false;
         pageHost.Content = workspacePage;
-        SelectWorkspace(0);
+        xzgzq(0);
         Title = $"SECubemx — {project.Name}";
-        RefreshAll();
-        undoHistory.Clear();redoHistory.Clear();snapshot=SerializeProject();savedSnapshot=snapshot;gxlsan();
+        sxqb();
+        undoHistory.Clear();redoHistory.Clear();snapshot=xlhgc();savedSnapshot=snapshot;gxlsan();
     }
 
     private Control gjyjym()
     {
         var wangge = new Grid { ColumnDefinitions = new("224,5,320,5,*"), ColumnSpacing = 0, Margin = new Thickness(0,3,0,0) };
         var overview = new Grid{RowDefinitions=new("Auto,*,Auto"),RowSpacing=14};
-        var details=new StackPanel{Spacing=7,Children={Sub("目标设备"),targetTitle,targetInfo,resourceSearch}};
+        var details=new StackPanel{Spacing=7,Children={Sub("目标设备"),targetTitle,targetInfo,_ziyuanSousuo}};
         overview.Children.Add(details);var liebiao=Scroll(resourceList);Grid.SetRow(liebiao,1);overview.Children.Add(liebiao);
         var stats=new Border{Background=Subtle,Padding=new Thickness(8),CornerRadius=new CornerRadius(3),Child=pinUsage};
         Grid.SetRow(stats,2);overview.Children.Add(stats);wangge.Children.Add(Card(overview));
@@ -307,36 +307,36 @@ public sealed partial class MainWindow : Window
         inspectorTabs.Items.Add(Tab("引脚属性",Scroll(pinEditor)));
         inspectorTabs.Items.Add(Tab("外设配置",Scroll(peripherals)));
         inspectorTabs.Items.Add(Tab("FreeRTOS",Scroll(tasks)));
-        var right=Card(inspectorTabs);right.Padding=new Thickness(8);Grid.SetColumn(right,2);wangge.Children.Add(right);
+        var youce=Card(inspectorTabs);youce.Padding=new Thickness(8);Grid.SetColumn(youce,2);wangge.Children.Add(youce);
         var splitter2=new GridSplitter{ResizeDirection=GridResizeDirection.Columns,Background=Page,HorizontalAlignment=HorizontalAlignment.Stretch};Grid.SetColumn(splitter2,3);wangge.Children.Add(splitter2);
         var center=new Grid{RowDefinitions=new("Auto,*,Auto"),RowSpacing=0};
-        var heading=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=15,Margin=new Thickness(14,10,14,10)};
-        heading.Children.Add(new StackPanel{Spacing=3,Children={packageLabel,packageSpec}});search.Width=200;Grid.SetColumn(search,1);heading.Children.Add(search);center.Children.Add(heading);
+        var biaoti=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=15,Margin=new Thickness(14,10,14,10)};
+        biaoti.Children.Add(new StackPanel{Spacing=3,Children={packageLabel,packageSpec}});search.Width=200;Grid.SetColumn(search,1);biaoti.Children.Add(search);center.Children.Add(biaoti);
         Grid.SetRow(diagram,1);center.Children.Add(diagram);
         var bottom=new Grid{ColumnDefinitions=new("*,Auto"),Margin=new Thickness(12,8),ColumnSpacing=8};
         var legend=new WrapPanel();
         foreach(var (biaoqian,yanse) in new[]{("空闲","#B9C5D2"),("电源","#E9C574"),("GPIO","#55B8A2"),("IO MUX","#467CD8"),("Matrix","#A35DB9"),("专用","#9D80D9"),("驱动路由","#7798EC"),("保留","#B79A70")})
             legend.Children.Add(LegendSwatch(biaoqian,yanse));
         bottom.Children.Add(legend);
-        var zoom=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={QuietButton("−",()=>{diagram.ZoomBy(1/1.2);return Task.CompletedTask;}),zoomLabel,QuietButton("+",()=>{diagram.ZoomBy(1.2);return Task.CompletedTask;}),QuietButton("适应",()=>{diagram.ResetView();return Task.CompletedTask;})}};
+        var zoom=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,Children={QuietButton("−",()=>{diagram.ZoomBy(1/1.2);return Task.CompletedTask;}),_suofangBiaoqian,QuietButton("+",()=>{diagram.ZoomBy(1.2);return Task.CompletedTask;}),QuietButton("适应",()=>{diagram.ResetView();return Task.CompletedTask;})}};
         Grid.SetColumn(zoom,1);bottom.Children.Add(zoom);Grid.SetRow(bottom,2);center.Children.Add(bottom);
         var centerCard=new Border{Background=Panel,BorderBrush=Edge,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(3),ClipToBounds=true,Child=center};
         Grid.SetColumn(centerCard,4);wangge.Children.Add(centerCard);
         return wangge;
     }
 
-    private void ApplySelectedMemory(DevicePackage package)
+    private void yyxzccq(DevicePackage package)
     {
         if(package.IntegratedFlashMb>0)project.FlashSizeMb=package.IntegratedFlashMb;
         if(package.IntegratedPsramMb>0)project.EnablePsram=true;
         if(package.OctalMemoryRequired)project.OctalMemory=true;
     }
 
-    private void SelectPhysicalPin(PhysicalPin pin)
+    private void xzwlyj(PhysicalPin pin)
     {
         selectedPhysical=pin;selectedPin=pin.Gpio??-1;
         diagram.SetProject(project,selectedPhysical,search.Text??"");
-        inspectorTabs.SelectedIndex=0;EditPin();
+        inspectorTabs.SelectedIndex=0;bjyj();
     }
 
     private void ShowPinMenu(PhysicalPin physical)
@@ -344,17 +344,17 @@ public sealed partial class MainWindow : Window
         if(!physical.IsExposedGpio||physical.Gpio is not int tongyongYinjiao)return;
         var yinjiao=ChipCatalog.Get(project.Target).Pins.FirstOrDefault(p=>p.Number==tongyongYinjiao);
         if(yinjiao is null||yinjiao.Reserved||ConfigValidator.IsMemoryReserved(project,tongyongYinjiao))return;
-        var old=project.Pins.FirstOrDefault(p=>p.Pin==tongyongYinjiao);
-        if(old?.Locked==true){SetStatus("该引脚已锁定，请先取消锁定。");return;}
+        var jiuXiang=project.Pins.FirstOrDefault(p=>p.Pin==tongyongYinjiao);
+        if(jiuXiang?.Locked==true){SetStatus("该引脚已锁定，请先取消锁定。");return;}
         var menu=new ContextMenu();
         void Assign(string? function)
         {
             project.Pins.RemoveAll(p=>p.Pin==tongyongYinjiao);
             if(function is not null)
             {
-                project.Pins.Add(new(){Pin=tongyongYinjiao,Function=function,Label=old?.Label??"",PullUp=old?.PullUp==true&&!function.StartsWith("ADC"),PullDown=old?.PullDown==true&&!function.StartsWith("ADC")});
+                project.Pins.Add(new(){Pin=tongyongYinjiao,Function=function,Label=jiuXiang?.Label??"",PullUp=jiuXiang?.PullUp==true&&!function.StartsWith("ADC"),PullDown=jiuXiang?.PullDown==true&&!function.StartsWith("ADC")});
             }
-            MarkChanged();DrawPins();EditPin();hzws();Validate();
+            bjybg();hzyjjh();bjyj();hzws();Validate();
         }
         var clear=new MenuItem{Header="取消分配"};clear.Click+=(_,_)=>Assign(null);menu.Items.Add(clear);
         foreach(var xilie in yinjiao.Functions.GroupBy(f=>System.Text.RegularExpressions.Regex.Replace(f.Split('_')[0],@"\d+$","")))
@@ -370,16 +370,16 @@ public sealed partial class MainWindow : Window
         menu.Open(diagram);
     }
 
-    private void RefreshAll()
+    private void sxqb()
     {
         var xinpian = ChipCatalog.Get(project.Target);
         targetTitle.Text = xinpian.Name; targetInfo.Text = $"{xinpian.Description}\n{xinpian.CoreCount} 核心 · {project.CpuFrequencyMHz} MHz";
-        SelectInitialPin();
-        DrawPins(); EditPin(); hzws(); hzsz(); hzfq(); hzxt(); hzrw(); Validate();
-        hzdy();hzzj();hzwxpz();DrawSdkSettings();hzyjxq();hzzy();
+        xzcsyj();
+        hzyjjh(); bjyj(); hzws(); hzsz(); hzfq(); hzxt(); hzrw(); Validate();
+        hzdy();hzzj();hzwxpz();hzkfbsz();hzyjxq();hzzy();
     }
 
-    private void SelectInitialPin()
+    private void xzcsyj()
     {
         if(selectedPhysical is not null)return;
         var xinpian=ChipCatalog.Get(project.Target);
@@ -388,7 +388,7 @@ public sealed partial class MainWindow : Window
         selectedPin=selectedPhysical?.Gpio??-1;
     }
 
-    private void DrawPins()
+    private void hzyjjh()
     {
         var chip = ChipCatalog.Get(project.Target);
         var fengzhuang=PackageCatalog.ForProject(project);
@@ -403,27 +403,27 @@ public sealed partial class MainWindow : Window
         resourceList.Children.Add(QuietButton("自动分配全部外设",()=>
         {
             if(!PinAllocator.TryReassign(project,out string yuanyin)){SetStatus(yuanyin);return Task.CompletedTask;}
-            MarkChanged();DrawPins();EditPin();hzws();Validate();SetStatus("自动分配完成，保留了锁定引脚。既有 GPIO 配置仍可编辑。");return Task.CompletedTask;
+            bjybg();hzyjjh();bjyj();hzws();Validate();SetStatus("自动分配完成，保留了锁定引脚。既有 GPIO 配置仍可编辑。");return Task.CompletedTask;
         }));
-        var definitions=PeripheralCatalog.Instances(chip.Target).Keys.Where(k=>k!="DMA").Select(k=>PeripheralCatalog.Definitions[k]);
+        var dingyiJi=PeripheralCatalog.Instances(chip.Target).Keys.Where(k=>k!="DMA").Select(k=>PeripheralCatalog.Definitions[k]);
         var families=new[]{("系统",new[]{"GPIO","FreeRTOS"}),("无线",new[]{chip.Wifi?"Wi-Fi":"",chip.Bluetooth?"Bluetooth":""}.Where(p=>p.Length>0).ToArray())}
-            .Concat(definitions.GroupBy(d=>d.Category).Select(g=>(g.Key,g.Select(d=>d.Kind).ToArray())));
+            .Concat(dingyiJi.GroupBy(d=>d.Category).Select(g=>(g.Key,g.Select(d=>d.Kind).ToArray())));
         foreach(var xilie in families.GroupBy(f=>f.Item1).Select(g=>(g.Key,g.SelectMany(f=>f.Item2).ToArray())))
         {
-            string[] filtered=xilie.Item2.Where(r=>r.Contains(resourceSearch.Text??"",StringComparison.OrdinalIgnoreCase)||
-                (PeripheralCatalog.Definitions.TryGetValue(r,out var d)&&d.Mode.Contains(resourceSearch.Text??"",StringComparison.OrdinalIgnoreCase))).ToArray();
+            string[] filtered=xilie.Item2.Where(r=>r.Contains(_ziyuanSousuo.Text??"",StringComparison.OrdinalIgnoreCase)||
+                (PeripheralCatalog.Definitions.TryGetValue(r,out var d)&&d.Mode.Contains(_ziyuanSousuo.Text??"",StringComparison.OrdinalIgnoreCase))).ToArray();
             if(filtered.Length==0)continue;
             resourceList.Children.Add(new TextBlock{Text=xilie.Item1,FontSize=11,Foreground=Muted,Margin=new Thickness(4,11,0,2)});
             foreach(var resource in filtered)
             {
                 bool yiQiyong=resource switch{"Wi-Fi"=>project.EnableWifi,"Bluetooth"=>project.EnableBluetooth,"FreeRTOS"=>project.Tasks.Count>0||project.RtosObjects.Count>0,_=>project.Pins.Any(p=>p.Function.StartsWith(resource))||project.Peripherals.Any(p=>p.Instance.StartsWith(resource))};
-                bool available=!PeripheralCatalog.Definitions.ContainsKey(resource)||IdfVersionSupport.TryResolve(project,out var sdk,out _)&&PeripheralCatalog.CanGenerate(project.Target,resource,sdk);
+                bool keyongXiang=!PeripheralCatalog.Definitions.ContainsKey(resource)||IdfVersionSupport.TryResolve(project,out var kaifabao,out _)&&PeripheralCatalog.CanGenerate(project.Target,resource,kaifabao);
                 var hang=new Grid{ColumnDefinitions=new("*,Auto")};
-                hang.Children.Add(new TextBlock{Text=resource,FontSize=13,VerticalAlignment=VerticalAlignment.Center,Foreground=yiQiyong?Accent:available?Ink:Muted,FontWeight=yiQiyong?FontWeight.SemiBold:FontWeight.Normal});
-                var zhuangtai=new TextBlock{Text=yiQiyong?"●":available?"○":"—",Foreground=yiQiyong?Brush.Parse("#268D78"):Muted,VerticalAlignment=VerticalAlignment.Center};Grid.SetColumn(zhuangtai,1);hang.Children.Add(zhuangtai);
+                hang.Children.Add(new TextBlock{Text=resource,FontSize=13,VerticalAlignment=VerticalAlignment.Center,Foreground=yiQiyong?Accent:keyongXiang?Ink:Muted,FontWeight=yiQiyong?FontWeight.SemiBold:FontWeight.Normal});
+                var zhuangtai=new TextBlock{Text=yiQiyong?"●":keyongXiang?"○":"—",Foreground=yiQiyong?Brush.Parse("#268D78"):Muted,VerticalAlignment=VerticalAlignment.Center};Grid.SetColumn(zhuangtai,1);hang.Children.Add(zhuangtai);
                 var anniu=new Button{Content=hang,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch,Background=resource==activeResource?Brush.Parse("#DDEEF3"):yiQiyong?Brush.Parse("#E9F5F0"):Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(7,3),MinHeight=25,CornerRadius=new CornerRadius(2)};
-                anniu.Click+=(_,_)=>{if(activeResource!=resource){activeInstance="";activePeripheralSection=0;}activeResource=resource; if(resource is "Wi-Fi" or "Bluetooth"){managerTabs.SelectedIndex=4;SelectWorkspace(2);}else if(resource=="FreeRTOS")inspectorTabs.SelectedIndex=2;else if(resource=="GPIO")inspectorTabs.SelectedIndex=0;else{inspectorTabs.SelectedIndex=1;hzws();}DrawPins();};
-                if(!available)ToolTip.SetTip(anniu,"芯片具备该资源，当前配置或 SDK 的生成适配待完善");
+                anniu.Click+=(_,_)=>{if(activeResource!=resource){activeInstance="";activePeripheralSection=0;}activeResource=resource; if(resource is "Wi-Fi" or "Bluetooth"){managerTabs.SelectedIndex=4;xzgzq(2);}else if(resource=="FreeRTOS")inspectorTabs.SelectedIndex=2;else if(resource=="GPIO")inspectorTabs.SelectedIndex=0;else{inspectorTabs.SelectedIndex=1;hzws();}hzyjjh();};
+                if(!keyongXiang)ToolTip.SetTip(anniu,"芯片具备该资源，当前配置或 SDK 的生成适配待完善");
                 resourceList.Children.Add(anniu);
             }
         }
@@ -433,19 +433,19 @@ public sealed partial class MainWindow : Window
     private void hzyjbg(DevicePackage package)
     {
         pinTable.Children.Clear();
-        var heading=new Grid{ColumnDefinitions=new("*,Auto"),Margin=new Thickness(0,0,0,12)};
-        heading.Children.Add(new StackPanel{Spacing=4,Children={Heading("物理引脚清单"),Sub(package.ToString())}});
-        var export=Button("导出 CSV",ExportPinout);Grid.SetColumn(export,1);heading.Children.Add(export);pinTable.Children.Add(heading);
+        var biaoti=new Grid{ColumnDefinitions=new("*,Auto"),Margin=new Thickness(0,0,0,12)};
+        biaoti.Children.Add(new StackPanel{Spacing=4,Children={Heading("物理引脚清单"),Sub(package.ToString())}});
+        var export=Button("导出 CSV",ExportPinout);Grid.SetColumn(export,1);biaoti.Children.Add(export);pinTable.Children.Add(biaoti);
         pinTable.Children.Add(TableRow(["焊盘","引脚名称","GPIO","分配信号","路由 / 类别","中心坐标 mm"],true));
         foreach(var yinjiao in package.Pins)
         {
-            var assignment=project.Pins.FirstOrDefault(p=>p.Pin==yinjiao.Gpio);
+            var fenpei=project.Pins.FirstOrDefault(p=>p.Pin==yinjiao.Gpio);
             var land=package.GetPadGeometry(yinjiao);
-            var route=assignment is null?null:PinRouting.Describe(project,assignment.Pin,assignment.Function);
-            var hang=TableRow([yinjiao.Number.ToString(),yinjiao.Name,yinjiao.Gpio?.ToString()??"—",assignment?.Function??"—",route?.Label??PhysicalCategory(yinjiao),$"{land.Xmm:0.###}, {land.Ymm:0.###}"],false);
-            if(route is not null)ToolTip.SetTip(hang,route.Detail);
+            var luyou=fenpei is null?null:PinRouting.Describe(project,fenpei.Pin,fenpei.Function);
+            var hang=TableRow([yinjiao.Number.ToString(),yinjiao.Name,yinjiao.Gpio?.ToString()??"—",fenpei?.Function??"—",luyou?.Label??PhysicalCategory(yinjiao),$"{land.Xmm:0.###}, {land.Ymm:0.###}"],false);
+            if(luyou is not null)ToolTip.SetTip(hang,luyou.Detail);
             hang.Background=yinjiao.Number%2==0?Subtle:Panel;
-            hang.PointerPressed+=(_,_)=>{SelectPhysicalPin(yinjiao);SelectWorkspace(0);};
+            hang.PointerPressed+=(_,_)=>{xzwlyj(yinjiao);xzgzq(0);};
             pinTable.Children.Add(hang);
         }
     }
@@ -460,8 +460,8 @@ public sealed partial class MainWindow : Window
         var wangge=new Grid{ColumnDefinitions=new("70,1.25*,80,1.6*,1*,1.2*"),ColumnSpacing=9};
         for(int suoyin=0;suoyin<columns.Length;suoyin++)
         {
-            var field=new TextBlock{Text=columns[suoyin],FontSize=12,Foreground=header?Muted:Ink,FontWeight=header?FontWeight.SemiBold:FontWeight.Normal,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
-            Grid.SetColumn(field,suoyin);wangge.Children.Add(field);
+            var ziduan=new TextBlock{Text=columns[suoyin],FontSize=12,Foreground=header?Muted:Ink,FontWeight=header?FontWeight.SemiBold:FontWeight.Normal,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
+            Grid.SetColumn(ziduan,suoyin);wangge.Children.Add(ziduan);
         }
         return new Border{Background=header?Brush.Parse("#E8EDF5"):Panel,BorderBrush=Edge,BorderThickness=new Thickness(0,0,0,1),Padding=new Thickness(10,8),Child=wangge};
     }
@@ -471,18 +471,18 @@ public sealed partial class MainWindow : Window
         var wenjian=await StorageProvider.SaveFilePickerAsync(new(){Title="导出物理引脚清单",SuggestedFileName=project.Name+"-pinout.csv",DefaultExtension="csv",FileTypeChoices=[new("CSV"){Patterns=["*.csv"]}]});
         if(wenjian?.TryGetLocalPath() is not string lujing)return null;
         string Csv(string value)=>"\""+value.Replace("\"","\"\"")+"\"";
-        var rows=new List<string>{"Pad,Name,GPIO,Function,Label,Category,Route,X_mm,Y_mm,LandWidth_mm,LandHeight_mm"};
+        var hangJi=new List<string>{"Pad,Name,GPIO,Function,Label,Category,Route,X_mm,Y_mm,LandWidth_mm,LandHeight_mm"};
         var fengzhuang=PackageCatalog.ForProject(project);
         foreach(var yinjiao in fengzhuang.Pins)
         {
-            var assignment=project.Pins.FirstOrDefault(p=>p.Pin==yinjiao.Gpio);
+            var fenpei=project.Pins.FirstOrDefault(p=>p.Pin==yinjiao.Gpio);
             var land=fengzhuang.GetPadGeometry(yinjiao);
-            rows.Add(FormattableString.Invariant($"{yinjiao.Number},{Csv(yinjiao.Name)},{yinjiao.Gpio},{Csv(assignment?.Function??"")},{Csv(assignment?.Label??"")},{yinjiao.Category},{Csv(assignment is null?"":PinRouting.Describe(project,assignment.Pin,assignment.Function).Label)},{land.Xmm},{land.Ymm},{land.WidthMm},{land.HeightMm}"));
+            hangJi.Add(FormattableString.Invariant($"{yinjiao.Number},{Csv(yinjiao.Name)},{yinjiao.Gpio},{Csv(fenpei?.Function??"")},{Csv(fenpei?.Label??"")},{yinjiao.Category},{Csv(fenpei is null?"":PinRouting.Describe(project,fenpei.Pin,fenpei.Function).Label)},{land.Xmm},{land.Ymm},{land.WidthMm},{land.HeightMm}"));
         }
-        File.WriteAllLines(lujing,rows,new System.Text.UTF8Encoding(true));SetStatus("引脚清单已导出");return lujing;
+        File.WriteAllLines(lujing,hangJi,new System.Text.UTF8Encoding(true));SetStatus("引脚清单已导出");return lujing;
     }
 
-    private void EditPin()
+    private void bjyj()
     {
         pinEditor.Children.Clear(); pinEditor.Children.Add(Heading("引脚属性"));
         if(selectedPhysical is null)
@@ -499,34 +499,34 @@ public sealed partial class MainWindow : Window
         if(mux.Length>0)pinEditor.Children.Add(Sub("IO MUX · "+string.Join(" / ",mux)));
         if(yinjiao.Note.Length>0)pinEditor.Children.Add(new Border{Background=Brush.Parse("#FFF4D9"),CornerRadius=new CornerRadius(6),Padding=new Thickness(10),Child=new TextBlock{Text=yinjiao.Note,Foreground=Brush.Parse("#865C1E"),TextWrapping=TextWrapping.Wrap}});
         if (yinjiao.Reserved || ConfigValidator.IsMemoryReserved(project,yinjiao.Number)) { pinEditor.Children.Add(Sub("当前配置已将此引脚保留。")); return; }
-        var existing = project.Pins.FirstOrDefault(p => p.Pin == yinjiao.Number);
-        var choice = new ComboBox { ItemsSource = new[] { "未分配" }.Concat(yinjiao.Functions).ToArray(), SelectedItem = existing?.Function ?? "未分配", HorizontalAlignment = HorizontalAlignment.Stretch };
-        var biaoqian = new TextBox { Text = existing?.Label ?? "", Watermark = "自定义信号名称" };
-        var up = new CheckBox { Content = "内部上拉", IsChecked = existing?.PullUp ?? false, IsEnabled = yinjiao.HasPull };
-        var down = new CheckBox { Content = "内部下拉", IsChecked = existing?.PullDown ?? false, IsEnabled = yinjiao.HasPull };
-        var locked = new CheckBox { Content = "锁定引脚", IsChecked = existing?.Locked ?? false };
-        var initial = new CheckBox{Content="初始高电平",IsChecked=existing?.InitialHigh??false,IsEnabled=yinjiao.CanOutput};
-        var drive = new ComboBox{ItemsSource=new[]{"默认","0","1","2","3"},SelectedIndex=(existing?.DriveStrength??-1)+1,IsEnabled=yinjiao.CanOutput,HorizontalAlignment=HorizontalAlignment.Stretch};
-        var interrupt = new ComboBox{ItemsSource=new[]{"Both","Rising","Falling","Low","High"},SelectedItem=existing?.InterruptMode??"Both",HorizontalAlignment=HorizontalAlignment.Stretch};
-        var priority=new ComboBox{ItemsSource=new[]{"自动","Level 1","Level 2","Level 3"},SelectedIndex=Math.Clamp(project.GpioInterruptPriority,0,3),HorizontalAlignment=HorizontalAlignment.Stretch};
-        var hold = new CheckBox{Content="保持引脚电平",IsChecked=existing?.Hold??false};
-        pinEditor.Children.Add(Labeled("功能",choice)); pinEditor.Children.Add(Labeled("信号标签",biaoqian));
-        var pullOptions=new WrapPanel{Children={up,down}};pinEditor.Children.Add(pullOptions);pinEditor.Children.Add(locked);
-        var driveField=Labeled("驱动强度",drive);var interruptField=Labeled("中断触发方式",interrupt);
-        var priorityField=Labeled("GPIO ISR 优先级（所有 GPIO 共用）",priority);
-        pinEditor.Children.Add(initial);pinEditor.Children.Add(driveField);pinEditor.Children.Add(interruptField);pinEditor.Children.Add(priorityField);pinEditor.Children.Add(hold);
-        void UpdatePinFields(){string selected=choice.SelectedItem?.ToString()??"";bool gpioOutput=selected is "GPIO_Output" or "GPIO_OpenDrain" or "GPIO_InputOutput" or "GPIO_RTC_Output" or "GPIO_RTC_OpenDrain" or "GPIO_RTC_InputOutput";initial.IsEnabled=initial.IsVisible=gpioOutput&&yinjiao.CanOutput;drive.IsEnabled=driveField.IsVisible=gpioOutput&&yinjiao.CanOutput;interrupt.IsEnabled=interruptField.IsVisible=priorityField.IsVisible=selected=="GPIO_Interrupt";hold.IsEnabled=hold.IsVisible=selected.StartsWith("GPIO_");pullOptions.IsVisible=yinjiao.HasPull&&!DedicatedPinFunctions.IsDedicated(selected)&&!selected.StartsWith("ADC")&&!selected.StartsWith("DAC")&&!selected.StartsWith("Touch");}
+        var yiyouXiang = project.Pins.FirstOrDefault(p => p.Pin == yinjiao.Number);
+        var xuanzeXiang = new ComboBox { ItemsSource = new[] { "未分配" }.Concat(yinjiao.Functions).ToArray(), SelectedItem = yiyouXiang?.Function ?? "未分配", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var biaoqian = new TextBox { Text = yiyouXiang?.Label ?? "", Watermark = "自定义信号名称" };
+        var up = new CheckBox { Content = "内部上拉", IsChecked = yiyouXiang?.PullUp ?? false, IsEnabled = yinjiao.HasPull };
+        var down = new CheckBox { Content = "内部下拉", IsChecked = yiyouXiang?.PullDown ?? false, IsEnabled = yinjiao.HasPull };
+        var suodingXiang = new CheckBox { Content = "锁定引脚", IsChecked = yiyouXiang?.Locked ?? false };
+        var chushiZhi = new CheckBox{Content="初始高电平",IsChecked=yiyouXiang?.InitialHigh??false,IsEnabled=yinjiao.CanOutput};
+        var drive = new ComboBox{ItemsSource=new[]{"默认","0","1","2","3"},SelectedIndex=(yiyouXiang?.DriveStrength??-1)+1,IsEnabled=yinjiao.CanOutput,HorizontalAlignment=HorizontalAlignment.Stretch};
+        var interrupt = new ComboBox{ItemsSource=new[]{"Both","Rising","Falling","Low","High"},SelectedItem=yiyouXiang?.InterruptMode??"Both",HorizontalAlignment=HorizontalAlignment.Stretch};
+        var youxianji=new ComboBox{ItemsSource=new[]{"自动","Level 1","Level 2","Level 3"},SelectedIndex=Math.Clamp(project.GpioInterruptPriority,0,3),HorizontalAlignment=HorizontalAlignment.Stretch};
+        var hold = new CheckBox{Content="保持引脚电平",IsChecked=yiyouXiang?.Hold??false};
+        pinEditor.Children.Add(Labeled("功能",xuanzeXiang)); pinEditor.Children.Add(Labeled("信号标签",biaoqian));
+        var pullOptions=new WrapPanel{Children={up,down}};pinEditor.Children.Add(pullOptions);pinEditor.Children.Add(suodingXiang);
+        var qudongZiduan=Labeled("驱动强度",drive);var zhongduanZiduan=Labeled("中断触发方式",interrupt);
+        var youxianjiZiduan=Labeled("GPIO ISR 优先级（所有 GPIO 共用）",youxianji);
+        pinEditor.Children.Add(chushiZhi);pinEditor.Children.Add(qudongZiduan);pinEditor.Children.Add(zhongduanZiduan);pinEditor.Children.Add(youxianjiZiduan);pinEditor.Children.Add(hold);
+        void gxyjzdjh(){string selected=xuanzeXiang.SelectedItem?.ToString()??"";bool gpioShuchu=selected is "GPIO_Output" or "GPIO_OpenDrain" or "GPIO_InputOutput" or "GPIO_RTC_Output" or "GPIO_RTC_OpenDrain" or "GPIO_RTC_InputOutput";chushiZhi.IsEnabled=chushiZhi.IsVisible=gpioShuchu&&yinjiao.CanOutput;drive.IsEnabled=qudongZiduan.IsVisible=gpioShuchu&&yinjiao.CanOutput;interrupt.IsEnabled=zhongduanZiduan.IsVisible=youxianjiZiduan.IsVisible=selected=="GPIO_Interrupt";hold.IsEnabled=hold.IsVisible=selected.StartsWith("GPIO_");pullOptions.IsVisible=yinjiao.HasPull&&!DedicatedPinFunctions.IsDedicated(selected)&&!selected.StartsWith("ADC")&&!selected.StartsWith("DAC")&&!selected.StartsWith("Touch");}
         var routeInfo=Sub("");pinEditor.Children.Insert(4,routeInfo);
-        void UpdateRoute(){string selected=choice.SelectedItem?.ToString()??"未分配";var route=selected=="未分配"?null:PinRouting.Describe(project,yinjiao.Number,selected);routeInfo.Text=route is null?"":$"{route.Label} · {route.Detail}";routeInfo.IsVisible=route is not null;}
-        choice.SelectionChanged+=(_,_)=>{UpdatePinFields();UpdateRoute();};UpdatePinFields();UpdateRoute();
+        void gxly(){string selected=xuanzeXiang.SelectedItem?.ToString()??"未分配";var luyou=selected=="未分配"?null:PinRouting.Describe(project,yinjiao.Number,selected);routeInfo.Text=luyou is null?"":$"{luyou.Label} · {luyou.Detail}";routeInfo.IsVisible=luyou is not null;}
+        xuanzeXiang.SelectionChanged+=(_,_)=>{gxyjzdjh();gxly();};gxyjzdjh();gxly();
         var apply=Button("应用引脚配置", () =>
         {
-            if (existing?.Locked == true && locked.IsChecked == true && choice.SelectedItem?.ToString() != existing.Function) { SetStatus("请先取消当前引脚的锁定。"); return Task.CompletedTask; }
+            if (yiyouXiang?.Locked == true && suodingXiang.IsChecked == true && xuanzeXiang.SelectedItem?.ToString() != yiyouXiang.Function) { SetStatus("请先取消当前引脚的锁定。"); return Task.CompletedTask; }
             project.Pins.RemoveAll(p => p.Pin == yinjiao.Number);
-            if (choice.SelectedItem?.ToString() is string function && function != "未分配")
-                project.Pins.Add(new() { Pin = yinjiao.Number, Function = function, Label = biaoqian.Text ?? "", PullUp = pullOptions.IsVisible&&up.IsChecked == true, PullDown = pullOptions.IsVisible&&down.IsChecked == true, Locked = locked.IsChecked == true, InitialHigh=initial.IsEnabled&&initial.IsChecked==true,DriveStrength=drive.IsEnabled?drive.SelectedIndex-1:-1,InterruptMode=interrupt.SelectedItem?.ToString()??"Both",Hold=hold.IsEnabled&&hold.IsChecked==true });
-            if(priorityField.IsVisible)project.GpioInterruptPriority=priority.SelectedIndex;
-            MarkChanged(); DrawPins(); EditPin(); hzws(); Validate(); return Task.CompletedTask;
+            if (xuanzeXiang.SelectedItem?.ToString() is string gongneng && gongneng != "未分配")
+                project.Pins.Add(new() { Pin = yinjiao.Number, Function = gongneng, Label = biaoqian.Text ?? "", PullUp = pullOptions.IsVisible&&up.IsChecked == true, PullDown = pullOptions.IsVisible&&down.IsChecked == true, Locked = suodingXiang.IsChecked == true, InitialHigh=chushiZhi.IsEnabled&&chushiZhi.IsChecked==true,DriveStrength=drive.IsEnabled?drive.SelectedIndex-1:-1,InterruptMode=interrupt.SelectedItem?.ToString()??"Both",Hold=hold.IsEnabled&&hold.IsChecked==true });
+            if(youxianjiZiduan.IsVisible)project.GpioInterruptPriority=youxianji.SelectedIndex;
+            bjybg(); hzyjjh(); bjyj(); hzws(); Validate(); return Task.CompletedTask;
         });
         apply.Background=Accent;apply.Foreground=Brushes.White;apply.HorizontalAlignment=HorizontalAlignment.Stretch;
         apply.HorizontalContentAlignment=HorizontalAlignment.Center;pinEditor.Children.Add(apply);
@@ -548,8 +548,8 @@ public sealed partial class MainWindow : Window
         peripherals.Children.Add(Labeled("外设实例",picker));
         var xiangmuXiang=ConfigValidator.EffectivePeripherals(project).FirstOrDefault(p=>p.Instance==shili);
         bool yiQiyong=xiangmuXiang is not null;
-        bool supported=IdfVersionSupport.TryResolve(project,out var profile,out _)&&PeripheralCatalog.CanGenerate(project.Target,kind,profile);
-        if(!supported&&!yiQiyong)
+        bool yizhichiXiang=IdfVersionSupport.TryResolve(project,out var peizhiZiliao,out _)&&PeripheralCatalog.CanGenerate(project.Target,kind,peizhiZiliao);
+        if(!yizhichiXiang&&!yiQiyong)
         {
             peripherals.Children.Add(Heading(jiegouMoshi.Mode));
             peripherals.Children.Add(Sub("硬件数据库已识别该外设。所选 SDK 的配置及代码生成适配尚待完成。"));
@@ -572,41 +572,41 @@ public sealed partial class MainWindow : Window
                 if(!PinAllocator.TryAssign(project,bixu,out var reason)){SetStatus(reason);moshi.SelectedIndex=0;return;}
                 project.Peripherals.Add(new(){Kind=kind,Instance=shili});
             }
-            MarkChanged();DrawPins();hzws();Validate();
+            bjybg();hzyjjh();hzws();Validate();
         });
         peripherals.Children.Add(Labeled("工作模式",moshi));
         if(!yiQiyong)return;
         var general=new StackPanel{Spacing=9};
-        var dma=new StackPanel{Spacing=9};
+        var zhijieCunchuqiFangwen=new StackPanel{Spacing=9};
         var interrupts=new StackPanel{Spacing=9};
         var xinhaoJi=new StackPanel{Spacing=9};
-        var usage=ResourceAllocation.Describe(project).FirstOrDefault(r=>r.Instance==shili);
-        dma.Children.Add(ResourceSection("DMA 资源",usage?.Dma??"—",usage?.Detail??""));
-        interrupts.Children.Add(ResourceSection("中断资源",usage?.Interrupt??"驱动管理",""));
-        bool uartDmaAvailable=kind=="UART"&&PeripheralCatalog.SupportsUartDma(project);
-        if(kind=="UART")dma.Children.Add(Sub(uartDmaAvailable?"UHCI 自动分配共享的 TX/RX DMA 通道，选择所需方向即可生成接口。串口 DMA 与蓝牙、RS485 半双工互斥。":"UART DMA 需要芯片支持 UHCI，并选择 ESP-IDF 5.5 或更高版本。"));
-        string[] sources=ClockCatalog.Options(project,kind).ToArray();
-        var sourcePicker=new ComboBox{ItemsSource=new[]{"SDK 自动选择"}.Concat(sources).ToArray(),SelectedItem=xiangmuXiang!.ClockSource.Length>0?xiangmuXiang.ClockSource:"SDK 自动选择",HorizontalAlignment=HorizontalAlignment.Stretch};
-        if(sources.Length>0)general.Children.Add(Labeled("外设时钟源",sourcePicker));
+        var shiyongLiang=ResourceAllocation.Describe(project).FirstOrDefault(r=>r.Instance==shili);
+        zhijieCunchuqiFangwen.Children.Add(ResourceSection("DMA 资源",shiyongLiang?.Dma??"—",shiyongLiang?.Detail??""));
+        interrupts.Children.Add(ResourceSection("中断资源",shiyongLiang?.Interrupt??"驱动管理",""));
+        bool uartDmaKeyong=kind=="UART"&&PeripheralCatalog.SupportsUartDma(project);
+        if(kind=="UART")zhijieCunchuqiFangwen.Children.Add(Sub(uartDmaKeyong?"UHCI 自动分配共享的 TX/RX DMA 通道，选择所需方向即可生成接口。串口 DMA 与蓝牙、RS485 半双工互斥。":"UART DMA 需要芯片支持 UHCI，并选择 ESP-IDF 5.5 或更高版本。"));
+        string[] laiyuanJi=ClockCatalog.Options(project,kind).ToArray();
+        var laiyuanXuanzeqi=new ComboBox{ItemsSource=new[]{"SDK 自动选择"}.Concat(laiyuanJi).ToArray(),SelectedItem=xiangmuXiang!.ClockSource.Length>0?xiangmuXiang.ClockSource:"SDK 自动选择",HorizontalAlignment=HorizontalAlignment.Stretch};
+        if(laiyuanJi.Length>0)general.Children.Add(Labeled("外设时钟源",laiyuanXuanzeqi));
         var editors=new List<(string Key,Func<string> Read)>();
-        var uartDmaFields=new List<Control>();
+        var uartDmaZiduanjihe=new List<Control>();
         var uartBufferFields=new List<Control>();
-        ComboBox? uartDmaMode=null,uartPriority=null;
+        ComboBox? uartDmaMode=null,uartYouxianji=null;
         foreach(var parameter in jiegouMoshi.Parameters)
         {
             int value=ConfigValidator.Number(xiangmuXiang!,parameter.Key,parameter.Default);
-            var mianban=parameter.Key=="InterruptPriority"?interrupts:IsDmaParameter(kind,parameter.Key)?dma:general;
+            var mianban=parameter.Key=="InterruptPriority"?interrupts:sfdmacs(kind,parameter.Key)?zhijieCunchuqiFangwen:general;
             Control field;
             if(kind=="UART"&&parameter.Key=="DmaMode")
             {
-                uartDmaMode=new ComboBox{ItemsSource=uartDmaAvailable?new[]{"关闭","发送 TX","接收 RX","发送与接收 TX/RX"}:new[]{"关闭"},SelectedIndex=uartDmaAvailable?Math.Clamp(value,0,3):0,IsEnabled=uartDmaAvailable,HorizontalAlignment=HorizontalAlignment.Stretch};
+                uartDmaMode=new ComboBox{ItemsSource=uartDmaKeyong?new[]{"关闭","发送 TX","接收 RX","发送与接收 TX/RX"}:new[]{"关闭"},SelectedIndex=uartDmaKeyong?Math.Clamp(value,0,3):0,IsEnabled=uartDmaKeyong,HorizontalAlignment=HorizontalAlignment.Stretch};
                 editors.Add((parameter.Key,()=>uartDmaMode.SelectedIndex.ToString()));
                 field=Labeled("DMA 传输方向",uartDmaMode);
             }
             else if(parameter.Key=="InterruptPriority")
             {
                 var priority=new ComboBox{ItemsSource=new[]{"自动","Level 1","Level 2","Level 3"},SelectedIndex=Math.Clamp(value,0,3),HorizontalAlignment=HorizontalAlignment.Stretch};
-                if(kind=="UART")uartPriority=priority;
+                if(kind=="UART")uartYouxianji=priority;
                 editors.Add((parameter.Key,()=>kind=="UART"&&uartDmaMode?.SelectedIndex>0?"0":priority.SelectedIndex.ToString()));
                 field=Labeled("中断优先级",priority);
             }
@@ -644,55 +644,55 @@ public sealed partial class MainWindow : Window
                 editors.Add((parameter.Key,()=>box.Value?.ToString("0",System.Globalization.CultureInfo.InvariantCulture)??""));field=Labeled(parameter.Label,box);
             }
             mianban.Children.Add(field);
-            if(kind=="UART"&&parameter.Key.StartsWith("Dma")&&parameter.Key!="DmaMode")uartDmaFields.Add(field);
+            if(kind=="UART"&&parameter.Key.StartsWith("Dma")&&parameter.Key!="DmaMode")uartDmaZiduanjihe.Add(field);
             if(kind=="UART"&&parameter.Key is "RxBuffer" or "TxBuffer")uartBufferFields.Add(field);
         }
         if(uartDmaMode is not null)
         {
-            var irqNote=Sub("启用 UHCI 时 DMA 中断由驱动自动分配。");interrupts.Children.Add(irqNote);
-            void UpdateUartMode()
+            var irqShuoming=Sub("启用 UHCI 时 DMA 中断由驱动自动分配。");interrupts.Children.Add(irqShuoming);
+            void gxuartms()
             {
                 bool useDma=uartDmaMode.SelectedIndex>0;
-                foreach(var field in uartDmaFields)field.IsEnabled=useDma;
+                foreach(var field in uartDmaZiduanjihe)field.IsEnabled=useDma;
                 foreach(var field in uartBufferFields)field.IsEnabled=!useDma;
-                if(uartPriority is not null)uartPriority.IsEnabled=!useDma;
-                irqNote.IsVisible=useDma;
+                if(uartYouxianji is not null)uartYouxianji.IsEnabled=!useDma;
+                irqShuoming.IsVisible=useDma;
             }
-            uartDmaMode.SelectionChanged+=(_,_)=>UpdateUartMode();UpdateUartMode();
+            uartDmaMode.SelectionChanged+=(_,_)=>gxuartms();gxuartms();
         }
         if(general.Children.Count==0)general.Children.Add(Sub("使用 SDK 默认参数。"));
-        if(dma.Children.Count==1)dma.Children.Add(Sub("该外设的 DMA 资源由驱动管理，当前没有可单独设置的参数。"));
+        if(zhijieCunchuqiFangwen.Children.Count==1)zhijieCunchuqiFangwen.Children.Add(Sub("该外设的 DMA 资源由驱动管理，当前没有可单独设置的参数。"));
         if(interrupts.Children.Count==1)interrupts.Children.Add(Sub("当前外设的中断资源由驱动管理。"));
         if(kind is "I2C" or "SPI" && ConfigValidator.Number(xiangmuXiang!, "Role",0)==0)hzzxqj(xiangmuXiang!,general);
         var sections=new TabControl();
-        sections.Items.Add(Tab("参数",general));sections.Items.Add(Tab("DMA",dma));sections.Items.Add(Tab("中断",interrupts));sections.Items.Add(Tab("引脚",xinhaoJi));
+        sections.Items.Add(Tab("参数",general));sections.Items.Add(Tab("DMA",zhijieCunchuqiFangwen));sections.Items.Add(Tab("中断",interrupts));sections.Items.Add(Tab("引脚",xinhaoJi));
         sections.SelectedIndex=Math.Clamp(activePeripheralSection,0,3);
         sections.SelectionChanged+=(_,e)=>{if(ReferenceEquals(e.Source,sections)&&sections.SelectedIndex>=0)activePeripheralSection=sections.SelectedIndex;};
-        if(editors.Count>0||sources.Length>0)peripherals.Children.Add(Button("应用参数",()=>
+        if(editors.Count>0||laiyuanJi.Length>0)peripherals.Children.Add(Button("应用参数",()=>
         {
             var peizhi=project.Peripherals.FirstOrDefault(p=>p.Instance==shili);
             if(peizhi is null){peizhi=new(){Kind=kind,Instance=shili};project.Peripherals.Add(peizhi);}
-            foreach(var editor in editors)peizhi.Parameters[editor.Key]=editor.Read();
-            if(sources.Length>0)peizhi.ClockSource=sourcePicker.SelectedIndex>0?sourcePicker.SelectedItem?.ToString()??"":"";
+            foreach(var bianjiqi in editors)peizhi.Parameters[bianjiqi.Key]=bianjiqi.Read();
+            if(laiyuanJi.Length>0)peizhi.ClockSource=laiyuanXuanzeqi.SelectedIndex>0?laiyuanXuanzeqi.SelectedItem?.ToString()??"":"";
             if(!PinAllocator.TryAssign(project,PeripheralCatalog.RequiredSignals(peizhi),out var reason))SetStatus(reason);
-            MarkChanged();DrawPins();EditPin();hzws();hzsz();Validate();return Task.CompletedTask;
+            bjybg();hzyjjh();bjyj();hzws();hzsz();Validate();return Task.CompletedTask;
         }));
         peripherals.Children.Add(sections);
-        var assignedSignals=xinpian.Pins.SelectMany(p=>p.Functions).Where(f=>f.StartsWith(shili+"_")).Distinct().Order().ToArray();
-        if(assignedSignals.Length==0)xinhaoJi.Children.Add(Sub("此外设无可重映射的 GPIO 信号。"));
-        foreach(string xinhao in assignedSignals)
+        var yifenpeiXinhaojihe=xinpian.Pins.SelectMany(p=>p.Functions).Where(f=>f.StartsWith(shili+"_")).Distinct().Order().ToArray();
+        if(yifenpeiXinhaojihe.Length==0)xinhaoJi.Children.Add(Sub("此外设无可重映射的 GPIO 信号。"));
+        foreach(string xinhao in yifenpeiXinhaojihe)
         {
-            var old=project.Pins.FirstOrDefault(p=>p.Function==xinhao);
+            var jiuXiang=project.Pins.FirstOrDefault(p=>p.Function==xinhao);
             string[] xuanxiang=new[]{"未分配"}.Concat(xinpian.Pins.Where(p=>PackageCatalog.IsExposed(project,p.Number)&&!p.Reserved&&!ConfigValidator.IsMemoryReserved(project,p.Number)&&p.Functions.Contains(xinhao)&&project.Pins.All(a=>a.Pin!=p.Number||a.Function==xinhao)).Select(p=>$"GPIO{p.Number}")).ToArray();
-            var combo=new ComboBox{ItemsSource=xuanxiang,SelectedItem=old is null?"未分配":$"GPIO{old.Pin}",IsEnabled=old?.Locked!=true,HorizontalAlignment=HorizontalAlignment.Stretch};
-            combo.SelectionChanged+=async(_,_)=>await RunGuarded(()=>
+            var zuhekuang=new ComboBox{ItemsSource=xuanxiang,SelectedItem=jiuXiang is null?"未分配":$"GPIO{jiuXiang.Pin}",IsEnabled=jiuXiang?.Locked!=true,HorizontalAlignment=HorizontalAlignment.Stretch};
+            zuhekuang.SelectionChanged+=async(_,_)=>await RunGuarded(()=>
             {
-                if(combo.SelectedItem is not string value)return Task.CompletedTask;
+                if(zuhekuang.SelectedItem is not string value)return Task.CompletedTask;
                 project.Pins.RemoveAll(p=>p.Function==xinhao);
-                if(value!="未分配"&&int.TryParse(value[4..],out int tongyongYinjiao))project.Pins.Add(new(){Pin=tongyongYinjiao,Function=xinhao,PullUp=old?.PullUp??false,PullDown=old?.PullDown??false,Label=old?.Label??""});
-                MarkChanged();DrawPins();hzws();Validate();return Task.CompletedTask;
+                if(value!="未分配"&&int.TryParse(value[4..],out int tongyongYinjiao))project.Pins.Add(new(){Pin=tongyongYinjiao,Function=xinhao,PullUp=jiuXiang?.PullUp??false,PullDown=jiuXiang?.PullDown??false,Label=jiuXiang?.Label??""});
+                bjybg();hzyjjh();hzws();Validate();return Task.CompletedTask;
             });
-            xinhaoJi.Children.Add(Labeled(xinhao,combo));
+            xinhaoJi.Children.Add(Labeled(xinhao,zuhekuang));
         }
     }
 
@@ -701,7 +701,7 @@ public sealed partial class MainWindow : Window
         clocks.Children.Clear();
         var moxing=ClockTreeCatalog.Describe(project,showDisabledClockBranches);
         clocks.Children.Add(Heading("时钟树"));
-        BuildClockForm(moxing);
+        gjszbd(moxing);
 
         var diagramHost=new ContentControl{HorizontalContentAlignment=HorizontalAlignment.Stretch};clocks.Children.Add(diagramHost);
         var legend=new WrapPanel{Margin=new Thickness(0,0,0,0)};
@@ -725,48 +725,48 @@ public sealed partial class MainWindow : Window
         if(enabledBranches.Length==0)clocks.Children.Add(Sub("尚未启用外设。到“引脚与配置”启用 UART、I²C、SPI、GPTimer 等后，这里会显示其实际时钟来源、目标频率和分频关系。"));
         else
         {
-            var branchTable=new StackPanel{Spacing=0};
-            branchTable.Children.Add(Row([Cell("外设实例",true),Cell("时钟源",true),Cell("来源与频率",true),Cell("手填目标",true),Cell("配置推导 / 分频",true)],true));
+            var fenzhiBiaoge=new StackPanel{Spacing=0};
+            fenzhiBiaoge.Children.Add(Row([Cell("外设实例",true),Cell("时钟源",true),Cell("来源与频率",true),Cell("手填目标",true),Cell("配置推导 / 分频",true)],true));
             foreach(var branch in enabledBranches)
             {
                 string shili=branch.Peripheral.Instance;
-                var instanceCell=Cell(shili);instanceCell.FontWeight=FontWeight.SemiBold;ToolTip.SetTip(instanceCell,shili+" · "+branch.Peripheral.Kind);
-                Control sourceCell=ClockSourceInput(branch);
+                var shiliDanyuange=Cell(shili);shiliDanyuange.FontWeight=FontWeight.SemiBold;ToolTip.SetTip(shiliDanyuange,shili+" · "+branch.Peripheral.Kind);
+                Control laiyuanDanyuange=ClockSourceInput(branch);
                 string sourceText=branch.SourceHz is double hz?branch.Source+" · "+ClockTreeCatalog.FormatFrequency(hz):branch.Source;
                 string computed=branch.Rate+"\n"+branch.Divider;
                 var output=Cell(computed);AutomationProperties.SetAutomationId(output,"EspClock"+shili+"Result");
                 ToolTip.SetTip(output,"配置推导或驱动目标，并非板上实测："+computed);
                 var origin=Cell(sourceText);clockPreviewBranches[shili]=(origin,output);
-                branchTable.Children.Add(Row([instanceCell,sourceCell,origin,ClockRateInput(branch),output]));
+                fenzhiBiaoge.Children.Add(Row([shiliDanyuange,laiyuanDanyuange,origin,ClockRateInput(branch),output]));
             }
-            clocks.Children.Add(branchTable);
+            clocks.Children.Add(fenzhiBiaoge);
         }
-        var showDisabled=new CheckBox{Content="显示未启用的外设实例（只读预览）",IsChecked=showDisabledClockBranches,Margin=new Thickness(0,4,0,0)};
-        showDisabled.IsCheckedChanged+=(_,_)=>{bool next=showDisabled.IsChecked==true;if(next==showDisabledClockBranches)return;showDisabledClockBranches=next;hzsz();};
-        clocks.Children.Add(showDisabled);
+        var xianshiYijinyong=new CheckBox{Content="显示未启用的外设实例（只读预览）",IsChecked=showDisabledClockBranches,Margin=new Thickness(0,4,0,0)};
+        xianshiYijinyong.IsCheckedChanged+=(_,_)=>{bool xiayiXiang=xianshiYijinyong.IsChecked==true;if(xiayiXiang==showDisabledClockBranches)return;showDisabledClockBranches=xiayiXiang;hzsz();};
+        clocks.Children.Add(xianshiYijinyong);
         if(showDisabledClockBranches)
         {
             var disabledBranches=moxing.Branches.Where(b=>!b.Enabled).ToArray();
             if(disabledBranches.Length==0)clocks.Children.Add(Sub("所有外设实例都已启用。"));
             else
             {
-                var disabledTable=new StackPanel{Spacing=0};
-                disabledTable.Children.Add(Row([Cell("未启用实例",true),Cell("当前选择",true),Cell("默认来源",true),Cell("默认目标",true),Cell("只读预览",true)],true));
+                var yijinyongBiaoge=new StackPanel{Spacing=0};
+                yijinyongBiaoge.Children.Add(Row([Cell("未启用实例",true),Cell("当前选择",true),Cell("默认来源",true),Cell("默认目标",true),Cell("只读预览",true)],true));
                 foreach(var branch in disabledBranches)
                 {
                     string sourceText=branch.SourceHz is double hz?branch.Source+" · "+ClockTreeCatalog.FormatFrequency(hz):branch.Source;
-                    disabledTable.Children.Add(Row([Cell(branch.Peripheral.Instance,false,true),Cell(branch.Choices.Length==0?(branch.Peripheral.Kind=="SPI"&&ConfigValidator.Number(branch.Peripheral,"Role",0)==1?"外部 SCLK":"—"):branch.Selected,false,true),Cell(sourceText,false,true),Cell(branch.Rate,false,true),Cell(branch.Divider,false,true)],false,true));
+                    yijinyongBiaoge.Children.Add(Row([Cell(branch.Peripheral.Instance,false,true),Cell(branch.Choices.Length==0?(branch.Peripheral.Kind=="SPI"&&ConfigValidator.Number(branch.Peripheral,"Role",0)==1?"外部 SCLK":"—"):branch.Selected,false,true),Cell(sourceText,false,true),Cell(branch.Rate,false,true),Cell(branch.Divider,false,true)],false,true));
                 }
-                clocks.Children.Add(disabledTable);
+                clocks.Children.Add(yijinyongBiaoge);
             }
         }
 
         AddDetailedClockEditors();
-        diagramHost.Content=BuildEspTree(moxing); // all target-specific fields now registered for graph focus
+        diagramHost.Content=gjesps(moxing); // all target-specific fields now registered for graph focus
         if(clockDraft.Count>0)pdszyl();
         clocks.Children.Add(Heading("外设与 DMA / 中断资源"));
-        var hardware=HardwareDatabase.Get(project.Target);
-        foreach(var cap in hardware.Caps.Where(c=>c.Key.Contains("INTR_NUM")||c.Key.Contains("GDMA_PAIRS")||c.Key.Contains("GDMA_NUM_GROUPS")||c.Key=="SOC_RMT_CHANNELS_PER_GROUP"||c.Key=="SOC_LEDC_TIMER_NUM"||c.Key=="SOC_TIMER_GROUP_TOTAL_TIMERS").OrderBy(c=>c.Key))
+        var yingjian=HardwareDatabase.Get(project.Target);
+        foreach(var cap in yingjian.Caps.Where(c=>c.Key.Contains("INTR_NUM")||c.Key.Contains("GDMA_PAIRS")||c.Key.Contains("GDMA_NUM_GROUPS")||c.Key=="SOC_RMT_CHANNELS_PER_GROUP"||c.Key=="SOC_LEDC_TIMER_NUM"||c.Key=="SOC_TIMER_GROUP_TOTAL_TIMERS").OrderBy(c=>c.Key))
             clocks.Children.Add(Sub($"{cap.Key}  =  {cap.Value}"));
     }
 
@@ -797,12 +797,12 @@ public sealed partial class MainWindow : Window
         partitions.Children.Clear(); partitions.Children.Add(Heading($"Flash 分区 · {project.FlashSizeMb} MB"));
         bool automaticZigbee=project.Partitions.Count==0&&ConfigValidator.EffectivePartitions(project).Count>0;
         partitions.Children.Add(Sub(automaticZigbee?"当前 Zigbee 工程自动使用含 zb_storage 和 zb_fct 的分区布局。":"空表使用 SDK 默认布局。自定义表会检查偏移、对齐和空间占用。"));
-        if(automaticZigbee)partitions.Children.Add(Button("将 Zigbee 布局转为可编辑分区",()=>{project.Partitions=ConfigValidator.EffectivePartitions(project).ToList();MarkChanged();hzfq();Validate();return Task.CompletedTask;}));
+        if(automaticZigbee)partitions.Children.Add(Button("将 Zigbee 布局转为可编辑分区",()=>{project.Partitions=ConfigValidator.EffectivePartitions(project).ToList();bjybg();hzfq();Validate();return Task.CompletedTask;}));
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        bar.Children.Add(Button("默认模板", () => { project.Partitions = [new() {Name="nvs",Subtype="nvs",Offset="0x9000",Size="24K"},new() {Name="phy_init",Subtype="phy",Size="4K"},new() {Name="factory",Type="app",Subtype="factory",Size="1M"}]; MarkChanged(); hzfq(); Validate(); return Task.CompletedTask; }));
-        bar.Children.Add(Button("OTA 双分区",()=>{long appSize=((project.FlashSizeMb*1048576L-0x20000)/2/0x10000)*0x10000;project.Partitions=[new(){Name="nvs",Subtype="nvs",Offset="0x9000",Size="24K"},new(){Name="otadata",Subtype="ota",Size="8K"},new(){Name="phy_init",Subtype="phy",Size="4K"},new(){Name="ota_0",Type="app",Subtype="ota_0",Offset="0x20000",Size=appSize.ToString()},new(){Name="ota_1",Type="app",Subtype="ota_1",Size=appSize.ToString()}];MarkChanged();hzfq();Validate();return Task.CompletedTask;}));
-        bar.Children.Add(Button("添加分区", () => { project.Partitions.Add(new() { Name=ProjectNames.FirstUnused("data",project.Partitions.Select(p=>p.Name)),Subtype="nvs",Size="24K" }); MarkChanged(); hzfq(); Validate(); return Task.CompletedTask; }));
-        bar.Children.Add(Button("使用 SDK 默认", () => { project.Partitions.Clear(); MarkChanged(); hzfq(); Validate(); return Task.CompletedTask; }));
+        bar.Children.Add(Button("默认模板", () => { project.Partitions = [new() {Name="nvs",Subtype="nvs",Offset="0x9000",Size="24K"},new() {Name="phy_init",Subtype="phy",Size="4K"},new() {Name="factory",Type="app",Subtype="factory",Size="1M"}]; bjybg(); hzfq(); Validate(); return Task.CompletedTask; }));
+        bar.Children.Add(Button("OTA 双分区",()=>{long appSize=((project.FlashSizeMb*1048576L-0x20000)/2/0x10000)*0x10000;project.Partitions=[new(){Name="nvs",Subtype="nvs",Offset="0x9000",Size="24K"},new(){Name="otadata",Subtype="ota",Size="8K"},new(){Name="phy_init",Subtype="phy",Size="4K"},new(){Name="ota_0",Type="app",Subtype="ota_0",Offset="0x20000",Size=appSize.ToString()},new(){Name="ota_1",Type="app",Subtype="ota_1",Size=appSize.ToString()}];bjybg();hzfq();Validate();return Task.CompletedTask;}));
+        bar.Children.Add(Button("添加分区", () => { project.Partitions.Add(new() { Name=ProjectNames.FirstUnused("data",project.Partitions.Select(p=>p.Name)),Subtype="nvs",Size="24K" }); bjybg(); hzfq(); Validate(); return Task.CompletedTask; }));
+        bar.Children.Add(Button("使用 SDK 默认", () => { project.Partitions.Clear(); bjybg(); hzfq(); Validate(); return Task.CompletedTask; }));
         partitions.Children.Add(bar);
         if(ConfigValidator.EffectivePartitions(project).Count>0)
         {
@@ -810,7 +810,7 @@ public sealed partial class MainWindow : Window
             {
                 var segments=ConfigValidator.LayoutPartitions(project);double capacity=project.FlashSizeMb*1048576.0;
                 var memory=new Grid{Height=42,ClipToBounds=true};
-                long next=0;
+                long xiayiXiang=0;
                 void Segment(long bytes,string label,IBrush color)
                 {
                     if(bytes<=0)return;
@@ -820,20 +820,20 @@ public sealed partial class MainWindow : Window
                 }
                 foreach(var (p,qidian,daxiao) in segments)
                 {
-                    Segment(qidian-next,"保留 / 空闲",Brush.Parse("#A5B2C4"));Segment(daxiao,p.Name,p.Type=="app"?Accent:Brush.Parse("#278C7D"));next=qidian+daxiao;
+                    Segment(qidian-xiayiXiang,"保留 / 空闲",Brush.Parse("#A5B2C4"));Segment(daxiao,p.Name,p.Type=="app"?Accent:Brush.Parse("#278C7D"));xiayiXiang=qidian+daxiao;
                 }
-                Segment((long)capacity-next,"空闲",Brush.Parse("#A5B2C4"));partitions.Children.Add(memory);
-                partitions.Children.Add(Sub($"已布局 {next/1048576.0:F2} MiB / {capacity/1048576.0:F0} MiB"));
+                Segment((long)capacity-xiayiXiang,"空闲",Brush.Parse("#A5B2C4"));partitions.Children.Add(memory);
+                partitions.Children.Add(Sub($"已布局 {xiayiXiang/1048576.0:F2} MiB / {capacity/1048576.0:F0} MiB"));
             }
-            catch(Exception ex) when(ex is FormatException or OverflowException){partitions.Children.Add(Sub("请先修正分区参数。"));}
+            catch(Exception yichang) when(yichang is FormatException or OverflowException){partitions.Children.Add(Sub("请先修正分区参数。"));}
         }
         foreach (var partition in project.Partitions.ToArray())
         {
-            var fields = new[] { ("名称",partition.Name),("类型",partition.Type),("子类型",partition.Subtype),("偏移",partition.Offset),("大小",partition.Size),("标记",partition.Flags) };
-            var boxes = fields.Select(f => new TextBox { Text=f.Item2, Width=110 }).ToArray();
-            var hang = new WrapPanel(); for(int i=0;i<fields.Length;i++){var kongjian=Labeled(fields[i].Item1,boxes[i]);kongjian.Margin=new Thickness(0,0,8,6);hang.Children.Add(kongjian);}
-            hang.Children.Add(Button("应用", () => { partition.Name=boxes[0].Text??"";partition.Type=boxes[1].Text??"";partition.Subtype=boxes[2].Text??"";partition.Offset=boxes[3].Text??"";partition.Size=boxes[4].Text??"";partition.Flags=boxes[5].Text??""; MarkChanged(); hzfq(); Validate(); return Task.CompletedTask; }));
-            hang.Children.Add(Button("删除", () => { project.Partitions.Remove(partition); MarkChanged(); hzfq(); Validate(); return Task.CompletedTask; }));
+            var ziduanJi = new[] { ("名称",partition.Name),("类型",partition.Type),("子类型",partition.Subtype),("偏移",partition.Offset),("大小",partition.Size),("标记",partition.Flags) };
+            var boxes = ziduanJi.Select(f => new TextBox { Text=f.Item2, Width=110 }).ToArray();
+            var hang = new WrapPanel(); for(int xunhuanSuoyin=0;xunhuanSuoyin<ziduanJi.Length;xunhuanSuoyin++){var kongjian=Labeled(ziduanJi[xunhuanSuoyin].Item1,boxes[xunhuanSuoyin]);kongjian.Margin=new Thickness(0,0,8,6);hang.Children.Add(kongjian);}
+            hang.Children.Add(Button("应用", () => { partition.Name=boxes[0].Text??"";partition.Type=boxes[1].Text??"";partition.Subtype=boxes[2].Text??"";partition.Offset=boxes[3].Text??"";partition.Size=boxes[4].Text??"";partition.Flags=boxes[5].Text??""; bjybg(); hzfq(); Validate(); return Task.CompletedTask; }));
+            hang.Children.Add(Button("删除", () => { project.Partitions.Remove(partition); bjybg(); hzfq(); Validate(); return Task.CompletedTask; }));
             partitions.Children.Add(Card(hang));
         }
     }
@@ -841,14 +841,14 @@ public sealed partial class MainWindow : Window
     private void hzrw()
     {
         tasks.Children.Clear(); tasks.Children.Add(Heading("FreeRTOS 任务"));
-        tasks.Children.Add(Button("新增任务", () => { project.Tasks.Add(new() { Name=ProjectNames.FirstUnused("worker",project.Tasks.Select(t=>t.Name)) }); MarkChanged(); hzrw(); Validate(); return Task.CompletedTask; }));
+        tasks.Children.Add(Button("新增任务", () => { project.Tasks.Add(new() { Name=ProjectNames.FirstUnused("worker",project.Tasks.Select(t=>t.Name)) }); bjybg(); hzrw(); Validate(); return Task.CompletedTask; }));
         foreach (var renwu in project.Tasks.ToArray())
         {
-            var mingcheng=new TextBox { Text=renwu.Name,Width=140 };var prio=new TextBox {Text=renwu.Priority.ToString(),Width=75};var stack=new TextBox {Text=renwu.StackSize.ToString(),Width=100};
+            var mingcheng=new TextBox { Text=renwu.Name,Width=140 };var prio=new TextBox {Text=renwu.Priority.ToString(),Width=75};var zhan=new TextBox {Text=renwu.StackSize.ToString(),Width=100};
             var core=new ComboBox { ItemsSource=Enumerable.Range(-1,ChipCatalog.Get(project.Target).CoreCount+1).ToArray(),SelectedItem=renwu.Core,Width=80 };
-            var hang=new WrapPanel {Children={Labeled("名称",mingcheng),Labeled("优先级",prio),Labeled("栈字节",stack),Labeled("核 (-1 自动)",core)}};
-            hang.Children.Add(Button("应用",()=>{if(int.TryParse(prio.Text,out int p)&&int.TryParse(stack.Text,out int s)&&core.SelectedItem is int c){renwu.Name=mingcheng.Text??"";renwu.Priority=p;renwu.StackSize=s;renwu.Core=c;MarkChanged();Validate();}return Task.CompletedTask;}));
-            hang.Children.Add(Button("删除",()=>{project.Tasks.Remove(renwu);MarkChanged();hzrw();Validate();return Task.CompletedTask;}));
+            var hang=new WrapPanel {Children={Labeled("名称",mingcheng),Labeled("优先级",prio),Labeled("栈字节",zhan),Labeled("核 (-1 自动)",core)}};
+            hang.Children.Add(Button("应用",()=>{if(int.TryParse(prio.Text,out int p)&&int.TryParse(zhan.Text,out int s)&&core.SelectedItem is int c){renwu.Name=mingcheng.Text??"";renwu.Priority=p;renwu.StackSize=s;renwu.Core=c;bjybg();Validate();}return Task.CompletedTask;}));
+            hang.Children.Add(Button("删除",()=>{project.Tasks.Remove(renwu);bjybg();hzrw();Validate();return Task.CompletedTask;}));
             tasks.Children.Add(Card(hang));
         }
         DrawRtosObjects();
@@ -859,7 +859,7 @@ public sealed partial class MainWindow : Window
         system.Children.Clear();
         system.Children.Add(Heading("工程及开发环境"));
         var mingcheng = new TextBox { Text = project.Name, Width = 300 };
-        var sdk = new TextBox { Text = project.SdkPath, Width = 500 };
+        var kaifabao = new TextBox { Text = project.SdkPath, Width = 500 };
         var flash = new ComboBox { ItemsSource = new[] { 2, 4, 8, 16, 32 }, SelectedItem = project.FlashSizeMb, Width = 120 };
         var xinpian = ChipCatalog.Get(project.Target);
         var wifi = new CheckBox { Content = "启用原生 Wi-Fi STA", IsChecked = project.EnableWifi, IsEnabled = xinpian.Wifi };
@@ -880,37 +880,37 @@ public sealed partial class MainWindow : Window
         if (!pioSupported)
             system.Children.Add(Sub("当前芯片没有官方 PlatformIO 开发板映射，只能使用 ESP-IDF。"));
 
-        var sdkChoices = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12.5, MaxDropDownHeight = 360 };
+        var kaifabaoXuanzejihe = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12.5, MaxDropDownHeight = 360 };
         var sdkInfo = new TextBlock { FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap };
         var discover = Button("自动发现 SDK", () =>
         {
-            sdk.Text = SdkRunner.Discover() ?? "";
-            sxkfbxx(sdk.Text);
+            kaifabao.Text = SdkRunner.Discover() ?? "";
+            sxkfbxx(kaifabao.Text);
             return Task.CompletedTask;
         });
-        var install = Button("下载并安装 ESP-IDF…", InstallSdkAsync);
-        var sdkBlock = new StackPanel
+        var install = Button("下载并安装 ESP-IDF…", ybazkfb);
+        var kaifabaoQukuai = new StackPanel
         {
             Spacing = 8,
             Children =
             {
                 Sub("检测到的 ESP-IDF 安装："),
-                sdkChoices,
-                Labeled("ESP-IDF SDK 路径", sdk),
+                kaifabaoXuanzejihe,
+                Labeled("ESP-IDF SDK 路径", kaifabao),
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { discover, install } },
                 sdkInfo
             }
         };
         var pioNote = Sub("PlatformIO 会使用官方 platformio/espressif32@6.12.0 内置的 ESP-IDF 5.5.0；生成的源码与配置会按该版本适配。");
         pioNote.TextWrapping = TextWrapping.Wrap;
-        system.Children.Add(sdkBlock);
+        system.Children.Add(kaifabaoQukuai);
         system.Children.Add(pioNote);
         var installations = Array.Empty<SdkInstallation>();
         bool updatingSdkChoice = false;
 
         void UpdateSdkInfo()
         {
-            string lujing = (sdk.Text ?? "").Trim();
+            string lujing = (kaifabao.Text ?? "").Trim();
             sdkInfo.Foreground = Muted;
             if (lujing.Length == 0)
             {
@@ -924,57 +924,57 @@ public sealed partial class MainWindow : Window
                 sdkInfo.Text = "无法读取该路径的 ESP-IDF 版本，请选择包含 tools/idf.py 的目录。";
                 return;
             }
-            if (!IdfVersionSupport.TryGetProfile(banben, out var profile))
+            if (!IdfVersionSupport.TryGetProfile(banben, out var peizhiZiliao))
             {
                 sdkInfo.Foreground = Brush.Parse("#A32B3C");
                 sdkInfo.Text = $"检测到 ESP-IDF {banben}，但软件仅适配 {IdfVersionSupport.SupportedRange}。请选择受支持的版本。";
                 return;
             }
-            if (!IdfVersionSupport.SupportsTarget(profile.Version, project.Target))
+            if (!IdfVersionSupport.SupportsTarget(peizhiZiliao.Version, project.Target))
             {
                 sdkInfo.Foreground = Brush.Parse("#A8661A");
-                sdkInfo.Text = $"ESP-IDF {profile.Version} 不支持当前目标 {xinpian.Name}，请更换 SDK 版本。";
+                sdkInfo.Text = $"ESP-IDF {peizhiZiliao.Version} 不支持当前目标 {xinpian.Name}，请更换 SDK 版本。";
                 return;
             }
-            sdkInfo.Text = $"已适配 ESP-IDF {profile.Version}：将按该版本生成对应的依赖、构建配置与源码。";
+            sdkInfo.Text = $"已适配 ESP-IDF {peizhiZiliao.Version}：将按该版本生成对应的依赖、构建配置与源码。";
         }
 
         void sxkfbxx(string? preferredPath = null)
         {
             installations = SdkRunner.DiscoverAll().ToArray();
-            string wanted = (preferredPath ?? sdk.Text ?? "").Trim();
+            string wanted = (preferredPath ?? kaifabao.Text ?? "").Trim();
             updatingSdkChoice = true;
-            sdkChoices.ItemsSource = installations.Select(item => $"{item.Version}  ·  {item.Path}").ToArray();
-            sdkChoices.SelectedIndex = Array.FindIndex(installations, item => string.Equals(item.Path, wanted, StringComparison.OrdinalIgnoreCase));
+            kaifabaoXuanzejihe.ItemsSource = installations.Select(item => $"{item.Version}  ·  {item.Path}").ToArray();
+            kaifabaoXuanzejihe.SelectedIndex = Array.FindIndex(installations, item => string.Equals(item.Path, wanted, StringComparison.OrdinalIgnoreCase));
             updatingSdkChoice = false;
-            sdkChoices.IsEnabled = installations.Length > 0;
+            kaifabaoXuanzejihe.IsEnabled = installations.Length > 0;
             UpdateSdkInfo();
         }
 
-        async Task InstallSdkAsync()
+        async Task ybazkfb()
         {
-            string? selectedPath = sdk.Text?.Trim();
-            string initialVersion = (selectedPath is { Length: > 0 } ? SdkRunner.ReadVersion(selectedPath) : null) ?? EspIdfInstaller.DefaultIdfVersion;
-            string? installed = await EspIdfSetupDialog.InstallAsync(this, initialVersion, project.Target);
-            if (installed is null) return;
-            sdk.Text = installed;
-            sxkfbxx(installed);
+            string? xuanzhongLujing = kaifabao.Text?.Trim();
+            string chushiBanben = (xuanzhongLujing is { Length: > 0 } ? SdkRunner.ReadVersion(xuanzhongLujing) : null) ?? EspIdfInstaller.DefaultIdfVersion;
+            string? yianzhuangXiang = await EspIdfSetupDialog.InstallAsync(this, chushiBanben, project.Target);
+            if (yianzhuangXiang is null) return;
+            kaifabao.Text = yianzhuangXiang;
+            sxkfbxx(yianzhuangXiang);
             SetStatus("ESP-IDF 安装完成，已选择新版本。");
         }
 
-        sdkChoices.SelectionChanged += (_, _) =>
+        kaifabaoXuanzejihe.SelectionChanged += (_, _) =>
         {
-            if (updatingSdkChoice || sdkChoices.SelectedIndex < 0 || sdkChoices.SelectedIndex >= installations.Length) return;
-            sdk.Text = installations[sdkChoices.SelectedIndex].Path;
+            if (updatingSdkChoice || kaifabaoXuanzejihe.SelectedIndex < 0 || kaifabaoXuanzejihe.SelectedIndex >= installations.Length) return;
+            kaifabao.Text = installations[kaifabaoXuanzejihe.SelectedIndex].Path;
             UpdateSdkInfo();
         };
-        sdk.TextChanged += (_, _) => UpdateSdkInfo();
-        espIdfRadio.IsCheckedChanged += (_, _) => { if (espIdfRadio.IsChecked == true) { sdkBlock.IsVisible = true; pioNote.IsVisible = false; } };
-        pioRadio.IsCheckedChanged += (_, _) => { if (pioRadio.IsChecked == true) { sdkBlock.IsVisible = false; pioNote.IsVisible = true; } };
+        kaifabao.TextChanged += (_, _) => UpdateSdkInfo();
+        espIdfRadio.IsCheckedChanged += (_, _) => { if (espIdfRadio.IsChecked == true) { kaifabaoQukuai.IsVisible = true; pioNote.IsVisible = false; } };
+        pioRadio.IsCheckedChanged += (_, _) => { if (pioRadio.IsChecked == true) { kaifabaoQukuai.IsVisible = false; pioNote.IsVisible = true; } };
         sxkfbxx(project.SdkPath);
-        bool showEspIdf = espIdfRadio.IsChecked == true;
-        sdkBlock.IsVisible = showEspIdf;
-        pioNote.IsVisible = !showEspIdf;
+        bool xianshiEspIdf = espIdfRadio.IsChecked == true;
+        kaifabaoQukuai.IsVisible = xianshiEspIdf;
+        pioNote.IsVisible = !xianshiEspIdf;
 
         system.Children.Add(Labeled("Flash 容量 (MB)", flash));
         system.Children.Add(wifi);
@@ -988,20 +988,20 @@ public sealed partial class MainWindow : Window
             var xiangmuXiangJi = new Dictionary<string, string>();
             foreach (var hang in (kconfig.Text ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                var pair = hang.Split('=', 2);
-                if (pair.Length != 2 || !xiangmuXiangJi.TryAdd(pair[0].Trim(), pair[1].Trim())) { SetStatus("Kconfig 格式无效或出现重复参数。"); return Task.CompletedTask; }
+                var peidui = hang.Split('=', 2);
+                if (peidui.Length != 2 || !xiangmuXiangJi.TryAdd(peidui[0].Trim(), peidui[1].Trim())) { SetStatus("Kconfig 格式无效或出现重复参数。"); return Task.CompletedTask; }
             }
             project.Name = mingcheng.Text ?? "";
             project.Framework = espIdfRadio.IsChecked == true ? ProjectFrameworks.EspIdf : ProjectFrameworks.PlatformIO;
-            project.SdkPath = sdk.Text ?? "";
+            project.SdkPath = kaifabao.Text ?? "";
             project.FlashSizeMb = flash.SelectedItem is int daxiao ? daxiao : 4;
             project.EnableWifi = wifi.IsChecked == true;
             project.EnableBluetooth = ble.IsChecked == true;
             project.OctalMemory = memory.IsChecked == true;
             project.EnablePsram=psram.IsChecked==true;
             project.Kconfig = xiangmuXiangJi;
-            MarkChanged();
-            RefreshAll();
+            bjybg();
+            sxqb();
             return Task.CompletedTask;
         }));
         system.Children.Add(Sub($"软件已适配 ESP-IDF {IdfVersionSupport.SupportedRange}，会按所选版本生成对应代码；PlatformIO 使用内置的 ESP-IDF {ProjectFrameworks.PlatformIoIdfVersion}。"));
@@ -1018,7 +1018,7 @@ public sealed partial class MainWindow : Window
 
     public async Task<bool> SaveProjectAsync()
     {
-        if(!ApplyClockEdits()){SelectWorkspace(1);return false;}
+        if(!ApplyClockEdits()){xzgzq(1);return false;}
         string? lujing=projectFile;
         if (lujing is null)
         {
@@ -1026,13 +1026,13 @@ public sealed partial class MainWindow : Window
             lujing=wenjian?.TryGetLocalPath();
             if(lujing is null)return false;
         }
-        ProjectStore.Save(project,lujing);projectFile=lujing;dirty=false;savedSnapshot=SerializeProject();Title=$"SECubemx — {project.Name}";SetStatus("工程已保存");return true;
+        ProjectStore.Save(project,lujing);projectFile=lujing;dirty=false;savedSnapshot=xlhgc();Title=$"SECubemx — {project.Name}";SetStatus("工程已保存");return true;
     }
 
     public void OpenProject(string path)
     {
         project=ProjectStore.Load(path);projectFile=path;generatedDirectory=Path.GetFileName(path)=="project.espmx"&&File.Exists(Path.Combine(Path.GetDirectoryName(path)!,"CMakeLists.txt"))?Path.GetDirectoryName(path):null;
-        dirty=false;selectedPin=-1;selectedPhysical=null;ShowWorkspace();SetStatus("工程已打开");
+        dirty=false;selectedPin=-1;selectedPhysical=null;xsgzq();SetStatus("工程已打开");
     }
 
     private async Task<bool> Open()
@@ -1054,19 +1054,19 @@ public sealed partial class MainWindow : Window
             {
                 await Stm32Hal2DeviceWindow.OpenSavedAsync(this,path);SetStatus("已返回 SECubemx 工作台");return;
             }
-            var isLegacy=geshi==Stm32ProjectFormat.Legacy;
-            var installation=isLegacy?null:Stm32OfficialDatabase.DiscoverInstallation();
+            var shifouJiuban=geshi==Stm32ProjectFormat.Legacy;
+            var installation=shifouJiuban?null:Stm32OfficialDatabase.DiscoverInstallation();
             // A newly selected HAL2 catalog is independent of HAL1 XML or the legacy F407 fallback.
             // Existing projects still enter their original parser; do not open HAL2 as a HAL1 project.
             Stm32Hal2Catalog? hal2=null;
             if(path is null)try{hal2=await Task.Run(()=>Stm32Hal2Catalog.Discover());}catch(Exception ex){SetStatus("内置芯片资料读取失败："+ex.Message);}
             Stm32OfficialDatabase? db=null;
-            string? legacyError=null;
+            string? jiubanCuowu=null;
             if(installation is not null)
             {
                 SetStatus("正在加载 STM32 官方器件目录…");
                 try{db=await Task.Run(()=>Stm32OfficialDatabase.Open(installation));}
-                catch(Exception ex) when(path is null&&hal2!=null){legacyError="本机部分芯片目录不可用："+ex.Message;}
+                catch(Exception ex) when(path is null&&hal2!=null){jiubanCuowu="本机部分芯片目录不可用："+ex.Message;}
             }
             if(db is not null)
             {
@@ -1078,7 +1078,7 @@ public sealed partial class MainWindow : Window
                 var chooser=new Window{Title="SECubemx · STM32 器件选择",Icon=Ui.AppIcon,Width=1400,Height=880,MinWidth=1100,MinHeight=680,
                     Background=Ui.Page,Foreground=Ui.Ink,FontFamily=new("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI")};
                 var buju=new DockPanel();
-                if(legacyError!=null){var shuoming=Stm32CatalogPicker.Message(legacyError);DockPanel.SetDock(shuoming,Dock.Top);buju.Children.Add(shuoming);}
+                if(jiubanCuowu!=null){var shuoming=Stm32CatalogPicker.Message(jiubanCuowu);DockPanel.SetDock(shuoming,Dock.Top);buju.Children.Add(shuoming);}
                 var fallback=new Button{Content="打开 F407 快速配置（无本机官方目录）",Margin=new Avalonia.Thickness(12,2,12,8)};
                 fallback.Click+=async(_,_)=>await new Stm32Window(null).ShowDialog(chooser);DockPanel.SetDock(fallback,Dock.Bottom);buju.Children.Add(fallback);
                 buju.Children.Add(new Stm32CatalogPicker(null,hal2,_=>Task.CompletedTask,
@@ -1087,9 +1087,9 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                if(path!=null&&!isLegacy)throw new InvalidDataException("当前缺少此芯片所需的器件资料，原工程未修改。");
+                if(path!=null&&!shifouJiuban)throw new InvalidDataException("当前缺少此芯片所需的器件资料，原工程未修改。");
                 await new Stm32Window(path).ShowDialog(this);
-                if(!isLegacy)SetStatus("未找到本机 STM32CubeMX 数据库，已打开 F407 快速配置。");
+                if(!shifouJiuban)SetStatus("未找到本机 STM32CubeMX 数据库，已打开 F407 快速配置。");
             }
             SetStatus("已返回 ESP32 工作台");
         }
@@ -1102,18 +1102,18 @@ public sealed partial class MainWindow : Window
         if(wenjianJi.FirstOrDefault()?.TryGetLocalPath() is string lujing)await OpenStm32Async(lujing);
     }
 
-    private async Task NewProject()
+    private async Task xjgc()
     {
         if(hasProject&&(dirty||clockDraft.Count>0)&&!await ConfirmAsync("新建工程","当前工程修改尚未保存，继续新建？"))return;
         hasProject=false;dirty=false;projectFile=null;generatedDirectory=null;selectedPin=-1;selectedPhysical=null;
-        ShowChipPicker();
+        xsxpxzq();
     }
 
     public async Task Generate()
     {
-        if(!ApplyClockEdits()){SelectWorkspace(1);return;}
+        if(!ApplyClockEdits()){xzgzq(1);return;}
         var cuowuJi=ConfigValidator.Validate(project).Where(d=>d.Severity=="错误").ToArray();
-        if(cuowuJi.Length!=0){SetStatus("请先解决配置检查中的错误。");toolTabs.SelectedIndex=1;SelectWorkspace(3);return;}
+        if(cuowuJi.Length!=0){SetStatus("请先解决配置检查中的错误。");toolTabs.SelectedIndex=1;xzgzq(3);return;}
         if(generatedDirectory is null)
         {
             var dirs=await StorageProvider.OpenFolderPickerAsync(new(){Title="选择生成工程的目录"});
@@ -1121,7 +1121,7 @@ public sealed partial class MainWindow : Window
             generatedDirectory=lujing;
         }
         ProjectGenerator.Generate(project,generatedDirectory);projectFile=Path.Combine(generatedDirectory,"project.espmx");dirty=false;
-        savedSnapshot=SerializeProject();Title=$"SECubemx — {project.Name}";
+        savedSnapshot=xlhgc();Title=$"SECubemx — {project.Name}";
         SetStatus("工程生成完成 · "+generatedDirectory);
     }
 
@@ -1129,31 +1129,31 @@ public sealed partial class MainWindow : Window
         WorkspaceDialogs.ConfirmAsync(this,title,message,espLayout:true);
 
     public void SetStatus(string text)=>Dispatcher.UIThread.Post(()=>status.Text=text);
-    private string SerializeProject()=>System.Text.Json.JsonSerializer.Serialize(project);
+    private string xlhgc()=>System.Text.Json.JsonSerializer.Serialize(project);
     private void gxlsan(){if(undoButton is not null)undoButton.IsEnabled=undoHistory.Count>0;if(redoButton is not null)redoButton.IsEnabled=redoHistory.Count>0;}
-    private bool RestoreHistory(Stack<string> source,Stack<string> destination)
+    private bool hfls(Stack<string> source,Stack<string> destination)
     {
         if(source.Count==0||!ClockDraftAllowsReplacement("撤销或重做已应用的配置"))return false;
-        string previousTarget=project.Target;destination.Push(SerializeProject());snapshot=source.Pop();project=System.Text.Json.JsonSerializer.Deserialize<ProjectConfig>(snapshot)!;
+        string previousTarget=project.Target;destination.Push(xlhgc());snapshot=source.Pop();project=System.Text.Json.JsonSerializer.Deserialize<ProjectConfig>(snapshot)!;
         if(previousTarget!=project.Target)generatedDirectory=null;
-        selectedPin=-1;selectedPhysical=null;activeResource="GPIO";dirty=snapshot!=savedSnapshot;Title=$"SECubemx — {project.Name}{(dirty?" *":"")}";RefreshAll();gxlsan();return true;
+        selectedPin=-1;selectedPhysical=null;activeResource="GPIO";dirty=snapshot!=savedSnapshot;Title=$"SECubemx — {project.Name}{(dirty?" *":"")}";sxqb();gxlsan();return true;
     }
-    private void MarkChanged()
+    private void bjybg()
     {
-        string next=SerializeProject();if(snapshot.Length>0&&next!=snapshot){undoHistory.Push(snapshot);redoHistory.Clear();}snapshot=next;dirty=snapshot!=savedSnapshot;
+        string xiayiXiang=xlhgc();if(snapshot.Length>0&&xiayiXiang!=snapshot){undoHistory.Push(snapshot);redoHistory.Clear();}snapshot=xiayiXiang;dirty=snapshot!=savedSnapshot;
         Title=$"SECubemx — {project.Name}{(dirty?" *":"")}";gxlsan();
     }
-    private async Task RunGuarded(Func<Task> action){try{await action();}catch(Exception ex){SetStatus(ex.Message);}}
+    private async Task RunGuarded(Func<Task> action){try{await action();}catch(Exception yichang){SetStatus(yichang.Message);}}
     private Task InvokeAction(Func<MainWindow,Task>? action)=>action?.Invoke(this)??Task.CompletedTask;
     // Lucian UX/UI Prompt #416 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#416
-    private Control BuildPreviewPage()
+    private Control gjylym()
     {
         var head=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=12};
         head.Children.Add(previewFiles);var reload=QuietButton("刷新预览",()=>{sxyl();return Task.CompletedTask;});
         Grid.SetColumn(reload,1);head.Children.Add(reload);
-        previewFiles.SelectionChanged+=(_,_)=>{if(previewFiles.SelectedItem is string mingcheng&&previewContents.TryGetValue(mingcheng,out var code))previewCode.Text=code;};
-        var page=new Grid{RowDefinitions=new("Auto,*"),RowSpacing=12};
-        page.Children.Add(head);Grid.SetRow(previewCode,1);page.Children.Add(previewCode);return Card(page);
+        previewFiles.SelectionChanged+=(_,_)=>{if(previewFiles.SelectedItem is string mingcheng&&previewContents.TryGetValue(mingcheng,out var daima))previewCode.Text=daima;};
+        var yemian=new Grid{RowDefinitions=new("Auto,*"),RowSpacing=12};
+        yemian.Children.Add(head);Grid.SetRow(previewCode,1);yemian.Children.Add(previewCode);return Card(yemian);
     }
     private void sxyl()
     {
@@ -1168,13 +1168,13 @@ public sealed partial class MainWindow : Window
             }
             try
             {
-                foreach(var pair in ProjectGenerator.Render(project))
+                foreach(var peidui in ProjectGenerator.Render(project))
                 {
-                    string? existing=generatedDirectory is not null&&ProjectGenerator.IsEditableFile(pair.Key)?System.IO.Path.Combine(generatedDirectory,pair.Key):null;
-                    previewContents[pair.Key]=existing is not null&&File.Exists(existing)?File.ReadAllText(existing):pair.Value;
+                    string? yiyouXiang=generatedDirectory is not null&&ProjectGenerator.IsEditableFile(peidui.Key)?System.IO.Path.Combine(generatedDirectory,peidui.Key):null;
+                    previewContents[peidui.Key]=yiyouXiang is not null&&File.Exists(yiyouXiang)?File.ReadAllText(yiyouXiang):peidui.Value;
                 }
             }
-            catch(Exception ex){previewCode.Text=ex.Message;return;}
+            catch(Exception yichang){previewCode.Text=yichang.Message;return;}
             previewFiles.ItemsSource=previewContents.Keys.ToArray();previewFiles.SelectedIndex=previewContents.Count>0?0:-1;
         }
         finally
@@ -1204,7 +1204,7 @@ public sealed partial class MainWindow : Window
         var wenben=new TextBlock{Text=header,Foreground=Muted,FontSize=13,FontWeight=FontWeight.Medium};
         var surface=new Border{Padding=new Thickness(11,6),CornerRadius=new CornerRadius(5),Child=wenben};
         var tab=new TabItem{Header=surface,Content=content,Padding=new Thickness(3,3),FontSize=13};
-        void ShowSelection(){surface.Background=tab.IsSelected?Panel:Brushes.Transparent;wenben.Foreground=tab.IsSelected?Accent:Muted;wenben.FontWeight=tab.IsSelected?FontWeight.SemiBold:FontWeight.Medium;}
-        tab.PropertyChanged+=(_,e)=>{if(e.Property==TabItem.IsSelectedProperty)ShowSelection();};ShowSelection();return tab;
+        void xsxz(){surface.Background=tab.IsSelected?Panel:Brushes.Transparent;wenben.Foreground=tab.IsSelected?Accent:Muted;wenben.FontWeight=tab.IsSelected?FontWeight.SemiBold:FontWeight.Medium;}
+        tab.PropertyChanged+=(_,e)=>{if(e.Property==TabItem.IsSelectedProperty)xsxz();};xsxz();return tab;
     }
 }

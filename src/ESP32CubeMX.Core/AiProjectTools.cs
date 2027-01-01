@@ -15,18 +15,18 @@ public static class AiProjectTools
     {
         try
         {
-            var args=JsonNode.Parse(arguments,new JsonNodeOptions{PropertyNameCaseInsensitive=true}) as JsonObject??throw new ArgumentException("工具参数必须是 JSON 对象。");
+            var canshuJi=JsonNode.Parse(arguments,new JsonNodeOptions{PropertyNameCaseInsensitive=true}) as JsonObject??throw new ArgumentException("工具参数必须是 JSON 对象。");
             return name switch
             {
-                "get_catalog"=>Catalog(args),
+                "get_catalog"=>Catalog(canshuJi),
                 "get_project"=>current is null?new(true,"尚未打开工程。",new{hasProject=false}):new(true,"当前工程配置。",Describe(current)),
-                "inspect_hardware"=>Inspect(args,current),
-                "search_datasheet"=>current is null?new(false,"请先打开工程。"):SearchManual(args,current),
+                "inspect_hardware"=>Inspect(canshuJi,current),
+                "search_datasheet"=>current is null?new(false,"请先打开工程。"):jsqjsc(canshuJi,current),
                 "analyze_timing"=>current is null?new(false,"请先打开工程。"):new(true,"任务时序分析完成。",RtosTiming.Analyze(current)),
                 "simulate_firmware"=>current is null?new(false,"请先打开工程。"):SimulateFirmware(current),
-                "preview_migration"=>current is null?new(false,"请先打开工程。"):PreviewMigration(args,current),
-                "create_project"=>Create(args),
-                "apply_configuration"=>current is null?new(false,"请先创建或打开工程。\n") : Apply(args,current),
+                "preview_migration"=>current is null?new(false,"请先打开工程。"):ylqy(canshuJi,current),
+                "create_project"=>Create(canshuJi),
+                "apply_configuration"=>current is null?new(false,"请先创建或打开工程。\n") : Apply(canshuJi,current),
                 _=>new(false,$"不支持工具 {name}。")
             };
         }
@@ -36,11 +36,11 @@ public static class AiProjectTools
         }
     }
 
-    private static AiProjectResult SearchManual(JsonObject args,ProjectConfig project)
+    private static AiProjectResult jsqjsc(JsonObject args,ProjectConfig project)
     {
-        Keys(args,["query","part"]);string query=RequiredText(args,"query");string? part=Text(args,"part");
-        var excerpts=project.Datasheets.Where(d=>part is null||d.Part.Contains(part,StringComparison.OrdinalIgnoreCase))
-            .SelectMany(d=>DatasheetLibrary.Search(d,query,limit:6)).OrderByDescending(e=>e.Score).Take(12).ToArray();
+        Keys(args,["query","part"]);string chaxun=RequiredText(args,"query");string? bujian=Text(args,"part");
+        var excerpts=project.Datasheets.Where(d=>bujian is null||d.Part.Contains(bujian,StringComparison.OrdinalIgnoreCase))
+            .SelectMany(d=>DatasheetLibrary.Search(d,chaxun,limit:6)).OrderByDescending(e=>e.Score).Take(12).ToArray();
         return new(true,"手册检索完成。",excerpts);
     }
 
@@ -49,7 +49,7 @@ public static class AiProjectTools
         var report=FirmwareSimulation.Run(project);
         return new(report.Passed,$"仿真 {report.Scenarios.Count(s=>s.Passed)}/{report.Scenarios.Count} 通过。",new{report.HasUnsimulatedExtension,scenarios=report.Scenarios.Select(s=>new{s.Name,s.Passed,s.Assertions,s.Jobs,s.Detail})});
     }
-    private static AiProjectResult PreviewMigration(JsonObject args,ProjectConfig project)
+    private static AiProjectResult ylqy(JsonObject args,ProjectConfig project)
     {
         Keys(args,["target","packageId","sdkPath"]);
         string mubiao=RequiredText(args,"target");
@@ -88,7 +88,7 @@ public static class AiProjectTools
         return new(true,"芯片目录及本机 SDK。",new{chips,sdks,frameworks=new[]{ProjectFrameworks.EspIdf,ProjectFrameworks.PlatformIO}});
     }
 
-    private static ProjectConfig NewConfig(string target,DevicePackage package,string framework,string? sdk,string? name)
+    private static ProjectConfig xjpz(string target,DevicePackage package,string framework,string? sdk,string? name)
     {
         var xinpian=ChipCatalog.Get(target);
         if(!ProjectFrameworks.IsKnown(framework))throw new ArgumentException("开发框架应为 ESP-IDF 或 PlatformIO。");
@@ -106,7 +106,7 @@ public static class AiProjectTools
     {
         Keys(args,["target","packageId","framework","sdkPath","name"]);
         string mubiao=Target(RequiredText(args,"target"));var fengzhuang=Package(mubiao,RequiredText(args,"packageId"));
-        var gongcheng=NewConfig(mubiao,fengzhuang,Text(args,"framework")??ProjectFrameworks.EspIdf,Text(args,"sdkPath"),Text(args,"name"));
+        var gongcheng=xjpz(mubiao,fengzhuang,Text(args,"framework")??ProjectFrameworks.EspIdf,Text(args,"sdkPath"),Text(args,"name"));
         var cuowuJi=ConfigValidator.Validate(gongcheng).Where(d=>d.Severity=="错误").ToArray();
         if(cuowuJi.Length>0&&fengzhuang.HasVerifiedPinout)return new(false,"工程基本配置不合法。",cuowuJi);
         if(!ProjectNames.IsEspProjectName(gongcheng.Name))return new(false,"工程名应以英文字母开头，只含字母、数字、_ 或 -。");
@@ -120,11 +120,11 @@ public static class AiProjectTools
         var fengzhuang=Package(mubiao,Text(args,"packageId")??(current?.Target==mubiao?current.PackageId:null));
         var chip=ChipCatalog.Get(mubiao);
         var shangxiawen=current?.Target==mubiao&&PackageCatalog.ForProject(current).Id==fengzhuang.Id?current:new ProjectConfig{Target=mubiao,PackageId=fengzhuang.Id,CpuFrequencyMHz=chip.CpuFrequenciesMHz.Max(),SdkPath=SdkRunner.DiscoverAll().FirstOrDefault(s=>IdfVersionSupport.SupportsTarget(s.Version,mubiao))?.Path??"",EnablePsram=fengzhuang.IntegratedPsramMb>0,OctalMemory=fengzhuang.OctalMemoryRequired};
-        IdfVersionSupport.TryResolve(shangxiawen,out var profile,out _);
+        IdfVersionSupport.TryResolve(shangxiawen,out var peizhiZiliao,out _);
         string? leibie=Text(args,"kind");
         int? tongyongYinjiao=args["pin"]?.GetValue<int>();
         string? xinhao=Text(args,"signal");
-        string? query=Text(args,"kconfigQuery");
+        string? chaxun=Text(args,"kconfigQuery");
         if(tongyongYinjiao is int yinjiao)
         {
             var definition=chip.Pins.FirstOrDefault(p=>p.Number==yinjiao)??throw new ArgumentException("当前芯片不存在该 GPIO。");
@@ -135,18 +135,18 @@ public static class AiProjectTools
             var houxuanJi=PinAllocator.Candidates(shangxiawen,xinhao).Select(n=>new{gpio=n,note=chip.Pins.First(p=>p.Number==n).Note,route=PinRouting.Describe(shangxiawen,n,xinhao).Label,usedBy=shangxiawen.Pins.FirstOrDefault(p=>p.Pin==n)?.Function,locked=shangxiawen.Pins.FirstOrDefault(p=>p.Pin==n)?.Locked??false});
             return new(true,$"{xinhao} 的引脚候选。",houxuanJi);
         }
-        if(query is not null)
+        if(chaxun is not null)
         {
             if(string.IsNullOrWhiteSpace(shangxiawen.SdkPath))return new(false,"请先选择本机 ESP-IDF SDK。");
-            return new(true,"SDK Kconfig 搜索结果。",KconfigCatalog.Read(shangxiawen.SdkPath,mubiao).Where(option=>JsonSerializer.Serialize(option).Contains(query,StringComparison.OrdinalIgnoreCase)).Take(40).ToArray());
+            return new(true,"SDK Kconfig 搜索结果。",KconfigCatalog.Read(shangxiawen.SdkPath,mubiao).Where(option=>JsonSerializer.Serialize(option).Contains(chaxun,StringComparison.OrdinalIgnoreCase)).Take(40).ToArray());
         }
         if(leibie is not null&&leibie!="GPIO")
         {
             if(!PeripheralCatalog.Definitions.TryGetValue(leibie,out var schema))return new(false,"未知外设类型，请查询芯片外设列表。");
             var instances=PeripheralCatalog.Names(mubiao,leibie);
-            return new(true,$"{leibie} 配置定义。",new{schema,instances,canGenerate=profile is not null&&PeripheralCatalog.CanGenerate(mubiao,leibie,profile),clockSources=ClockCatalog.Options(shangxiawen,leibie),uartDmaSupported=leibie=="UART"&&PeripheralCatalog.SupportsUartDma(shangxiawen),uhciControllers=leibie=="UART"?PeripheralCatalog.UartDmaControllers(mubiao):0,configured=ConfigValidator.EffectivePeripherals(shangxiawen).Where(p=>p.Kind==leibie)});
+            return new(true,$"{leibie} 配置定义。",new{schema,instances,canGenerate=peizhiZiliao is not null&&PeripheralCatalog.CanGenerate(mubiao,leibie,peizhiZiliao),clockSources=ClockCatalog.Options(shangxiawen,leibie),uartDmaSupported=leibie=="UART"&&PeripheralCatalog.SupportsUartDma(shangxiawen),uhciControllers=leibie=="UART"?PeripheralCatalog.UartDmaControllers(mubiao):0,configured=ConfigValidator.EffectivePeripherals(shangxiawen).Where(p=>p.Kind==leibie)});
         }
-        return new(true,"芯片硬件资源。",new{chip.Target,chip.Name,package=PackageInfo(fengzhuang),chip.CpuFrequenciesMHz,chip.CoreCount,chip.Wifi,chip.Bluetooth,pins=fengzhuang.Pins.Select(p=>new{p.Number,p.Name,p.Gpio,p.Category,note=p.Gpio is int n?chip.Pins.FirstOrDefault(c=>c.Number==n)?.Note:null}),peripherals=PeripheralCatalog.Instances(mubiao).Select(p=>new{kind=p.Key,instances=PeripheralCatalog.Names(mubiao,p.Key),mode=PeripheralCatalog.Definitions[p.Key].Mode,canGenerate=profile is not null&&PeripheralCatalog.CanGenerate(mubiao,p.Key,profile)})});
+        return new(true,"芯片硬件资源。",new{chip.Target,chip.Name,package=PackageInfo(fengzhuang),chip.CpuFrequenciesMHz,chip.CoreCount,chip.Wifi,chip.Bluetooth,pins=fengzhuang.Pins.Select(p=>new{p.Number,p.Name,p.Gpio,p.Category,note=p.Gpio is int n?chip.Pins.FirstOrDefault(c=>c.Number==n)?.Note:null}),peripherals=PeripheralCatalog.Instances(mubiao).Select(p=>new{kind=p.Key,instances=PeripheralCatalog.Names(mubiao,p.Key),mode=PeripheralCatalog.Definitions[p.Key].Mode,canGenerate=peizhiZiliao is not null&&PeripheralCatalog.CanGenerate(mubiao,p.Key,peizhiZiliao)})});
     }
 
     public static object Describe(ProjectConfig project)
@@ -163,96 +163,96 @@ public static class AiProjectTools
     {
         var jiedian=JsonSerializer.SerializeToNode(existing,AiToolCatalog.Json)!.AsObject();
         Keys(patch,allowed??jiedian.Select(p=>p.Key));
-        foreach(var pair in patch)
+        foreach(var peidui in patch)
         {
-            if(pair.Value is null)throw new ArgumentException($"参数 {pair.Key} 不能为 null。");
-            string jian=jiedian.Select(p=>p.Key).First(k=>k.Equals(pair.Key,StringComparison.OrdinalIgnoreCase));
-            jiedian[jian]=pair.Value.DeepClone();
+            if(peidui.Value is null)throw new ArgumentException($"参数 {peidui.Key} 不能为 null。");
+            string jian=jiedian.Select(p=>p.Key).First(k=>k.Equals(peidui.Key,StringComparison.OrdinalIgnoreCase));
+            jiedian[jian]=peidui.Value.DeepClone();
         }
         return jiedian.Deserialize<T>(AiToolCatalog.Json)??throw new InvalidOperationException("配置内容为空。");
     }
 
-    private static List<T> ReadList<T>(JsonNode value)=>value.Deserialize<List<T>>(AiToolCatalog.Json)??throw new ArgumentException("列表内容为空。");
+    private static List<T> dqlb<T>(JsonNode value)=>value.Deserialize<List<T>>(AiToolCatalog.Json)??throw new ArgumentException("列表内容为空。");
     private static JsonObject Patch(JsonNode value)=>value as JsonObject??throw new ArgumentException("配置项必须是对象。");
 
     private static AiProjectResult Apply(JsonObject args,ProjectConfig current)
     {
         Keys(args,["options","pins","peripherals","power","wireless","watchdog","partitions","tasks","rtosObjects","components","boardDevices","applicationActions","kconfig","removeKconfig","autoReassign"]);
-        var next=JsonSerializer.Deserialize<ProjectConfig>(JsonSerializer.Serialize(current,ProjectStore.Json),ProjectStore.Json)!;
-        if(args["options"] is JsonNode xuanxiang)next=Merge(next,Patch(xuanxiang),AiToolCatalog.OptionNames);
-        if(args["power"] is JsonNode power)next.Power=Merge(next.Power,Patch(power));
+        var xiayiXiang=JsonSerializer.Deserialize<ProjectConfig>(JsonSerializer.Serialize(current,ProjectStore.Json),ProjectStore.Json)!;
+        if(args["options"] is JsonNode xuanxiang)xiayiXiang=Merge(xiayiXiang,Patch(xuanxiang),AiToolCatalog.OptionNames);
+        if(args["power"] is JsonNode power)xiayiXiang.Power=Merge(xiayiXiang.Power,Patch(power));
         if(args["wireless"] is JsonNode wifi)
         {
             foreach(string key in new[]{"staPassword","apPassword"})if(Patch(wifi)[key]?.GetValue<string>()=="[已配置，隐藏]")throw new ArgumentException("密码占位文字不能写入工程，请保留原值。");
-            next.Wireless=Merge(next.Wireless,Patch(wifi));
+            xiayiXiang.Wireless=Merge(xiayiXiang.Wireless,Patch(wifi));
         }
-        if(args["watchdog"] is JsonNode watchdog)next.Watchdog=Merge(next.Watchdog,Patch(watchdog));
-        if(args["partitions"] is JsonNode partitions)next.Partitions=ReadList<PartitionConfig>(partitions);
-        if(args["tasks"] is JsonNode renwuJi)next.Tasks=ReadList<TaskConfig>(renwuJi);
-        if(args["rtosObjects"] is JsonNode rtos)next.RtosObjects=ReadList<RtosObjectConfig>(rtos);
-        if(args["components"] is JsonNode components)next.Components=ReadList<ComponentDependency>(components);
-        if(args["boardDevices"] is JsonNode boardDevices)next.BoardDevices=ReadList<BoardDeviceConfig>(boardDevices);
-        if(args["applicationActions"] is JsonNode applicationActions)next.ApplicationActions=ReadList<ApplicationAction>(applicationActions);
-        if(args["kconfig"] is JsonNode kconfig)foreach(var pair in Patch(kconfig))
+        if(args["watchdog"] is JsonNode watchdog)xiayiXiang.Watchdog=Merge(xiayiXiang.Watchdog,Patch(watchdog));
+        if(args["partitions"] is JsonNode partitions)xiayiXiang.Partitions=dqlb<PartitionConfig>(partitions);
+        if(args["tasks"] is JsonNode renwuJi)xiayiXiang.Tasks=dqlb<TaskConfig>(renwuJi);
+        if(args["rtosObjects"] is JsonNode rtos)xiayiXiang.RtosObjects=dqlb<RtosObjectConfig>(rtos);
+        if(args["components"] is JsonNode zujianJi)xiayiXiang.Components=dqlb<ComponentDependency>(zujianJi);
+        if(args["boardDevices"] is JsonNode banQijianjihe)xiayiXiang.BoardDevices=dqlb<BoardDeviceConfig>(banQijianjihe);
+        if(args["applicationActions"] is JsonNode applicationActions)xiayiXiang.ApplicationActions=dqlb<ApplicationAction>(applicationActions);
+        if(args["kconfig"] is JsonNode kconfig)foreach(var peidui in Patch(kconfig))
         {
-            string zhi=pair.Value?.GetValue<string>()??throw new ArgumentException("Kconfig 值不能为空。");
+            string zhi=peidui.Value?.GetValue<string>()??throw new ArgumentException("Kconfig 值不能为空。");
             if(zhi=="[已配置，隐藏]")throw new ArgumentException("敏感 Kconfig 占位文字不能写入工程。");
-            next.Kconfig[pair.Key]=zhi;
+            xiayiXiang.Kconfig[peidui.Key]=zhi;
         }
-        if(args["removeKconfig"] is JsonNode removeKconfig)foreach(string key in ReadList<string>(removeKconfig))next.Kconfig.Remove(key);
+        if(args["removeKconfig"] is JsonNode removeKconfig)foreach(string key in dqlb<string>(removeKconfig))xiayiXiang.Kconfig.Remove(key);
         var auto=new List<PeripheralConfig>();
-        if(args["peripherals"] is JsonArray waisheJi)foreach(var item in waisheJi)UpdatePeripheral(next,Patch(item!),auto);
+        if(args["peripherals"] is JsonArray waisheJi)foreach(var item in waisheJi)gxws(xiayiXiang,Patch(item!),auto);
         if(args["pins"] is JsonArray yinjiaoJi)
         {
-            var seen=new HashSet<int>();
+            var yijianXiang=new HashSet<int>();
             foreach(var item in yinjiaoJi)
             {
                 var patch=Patch(item!);int yinjiao=patch["pin"]?.GetValue<int>()??throw new ArgumentException("引脚操作缺少 pin。");
-                if(!seen.Add(yinjiao))throw new ArgumentException($"GPIO{yinjiao} 在本次操作中重复。");
-                var existing=next.Pins.FirstOrDefault(p=>p.Pin==yinjiao);
-                if(existing?.Locked==true&&patch["locked"]?.GetValue<bool>()!=false)throw new ArgumentException($"GPIO{yinjiao} 已锁定，请先明确解锁。");
-                var copy=(JsonObject)patch.DeepClone();copy.Remove("remove");
-                if(Flag(patch,"remove")){if(existing is not null)next.Pins.Remove(existing);continue;}
-                var changed=Merge(existing??new PinAssignment{Pin=yinjiao},copy);
-                if(existing is not null)next.Pins.Remove(existing);
-                next.Pins.Add(changed);
+                if(!yijianXiang.Add(yinjiao))throw new ArgumentException($"GPIO{yinjiao} 在本次操作中重复。");
+                var yiyouXiang=xiayiXiang.Pins.FirstOrDefault(p=>p.Pin==yinjiao);
+                if(yiyouXiang?.Locked==true&&patch["locked"]?.GetValue<bool>()!=false)throw new ArgumentException($"GPIO{yinjiao} 已锁定，请先明确解锁。");
+                var fuben=(JsonObject)patch.DeepClone();fuben.Remove("remove");
+                if(Flag(patch,"remove")){if(yiyouXiang is not null)xiayiXiang.Pins.Remove(yiyouXiang);continue;}
+                var changed=Merge(yiyouXiang??new PinAssignment{Pin=yinjiao},fuben);
+                if(yiyouXiang is not null)xiayiXiang.Pins.Remove(yiyouXiang);
+                xiayiXiang.Pins.Add(changed);
             }
         }
-        if(!PinAllocator.TryAssign(next,auto.SelectMany(peripheral=>MissingSignals(next,peripheral)),out string assignError))return new(false,assignError);
-        if(Flag(args,"autoReassign")&&!PinAllocator.TryReassign(next,out string yuanyin))return new(false,yuanyin);
-        var before=ConfigValidator.Validate(current).Where(d=>d.Severity=="错误").Select(d=>d.Message).ToHashSet();
-        var cuowuJi=ConfigValidator.Validate(next).Where(d=>d.Severity=="错误"&&!before.Contains(d.Message)).ToArray();
+        if(!PinAllocator.TryAssign(xiayiXiang,auto.SelectMany(peripheral=>MissingSignals(xiayiXiang,peripheral)),out string assignError))return new(false,assignError);
+        if(Flag(args,"autoReassign")&&!PinAllocator.TryReassign(xiayiXiang,out string yuanyin))return new(false,yuanyin);
+        var zhiqianZhi=ConfigValidator.Validate(current).Where(d=>d.Severity=="错误").Select(d=>d.Message).ToHashSet();
+        var cuowuJi=ConfigValidator.Validate(xiayiXiang).Where(d=>d.Severity=="错误"&&!zhiqianZhi.Contains(d.Message)).ToArray();
         if(cuowuJi.Length>0)return new(false,"配置存在新增错误，未提交。请修正后重新提交完整操作。",cuowuJi);
-        return new(true,ConfigValidator.Validate(next).Any(d=>d.Severity=="错误")?"已应用配置，仍存在原有校验错误。":"配置变更已通过校验。",Describe(next),next);
+        return new(true,ConfigValidator.Validate(xiayiXiang).Any(d=>d.Severity=="错误")?"已应用配置，仍存在原有校验错误。":"配置变更已通过校验。",Describe(xiayiXiang),xiayiXiang);
     }
 
-    private static void UpdatePeripheral(ProjectConfig project,JsonObject patch,List<PeripheralConfig> auto)
+    private static void gxws(ProjectConfig project,JsonObject patch,List<PeripheralConfig> auto)
     {
         Keys(patch,["kind","instance","clockSource","parameters","devices","enabled","autoAssign"]);
         string shili=RequiredText(patch,"instance");
         string leibie=Text(patch,"kind")??PeripheralCatalog.Instances(project.Target).Keys.FirstOrDefault(k=>PeripheralCatalog.Names(project.Target,k).Contains(shili))??throw new ArgumentException($"无法识别外设实例 {shili}。");
         if(!PeripheralCatalog.IsAvailable(project.Target,leibie,shili))throw new ArgumentException($"当前芯片不支持 {shili}。");
-        var existing=project.Peripherals.FirstOrDefault(p=>p.Instance==shili);
+        var yiyouXiang=project.Peripherals.FirstOrDefault(p=>p.Instance==shili);
         if(!Flag(patch,"enabled",true))
         {
             if(project.Pins.Any(p=>p.Locked&&p.Function.StartsWith(shili+"_")))throw new ArgumentException($"{shili} 有锁定引脚，不能直接关闭。");
-            if(existing is not null)project.Peripherals.Remove(existing);
+            if(yiyouXiang is not null)project.Peripherals.Remove(yiyouXiang);
             project.Pins.RemoveAll(p=>p.Function.StartsWith(shili+"_"));return;
         }
-        var peizhi=existing??new PeripheralConfig{Kind=leibie,Instance=shili};
+        var peizhi=yiyouXiang??new PeripheralConfig{Kind=leibie,Instance=shili};
         if(patch["clockSource"] is not null)peizhi.ClockSource=Text(patch,"clockSource")??"";
         if(patch["parameters"] is JsonObject zhiJi)
         {
-            var allowed=PeripheralCatalog.Definitions[leibie].Parameters.Select(p=>p.Key).ToArray();
-            foreach(var pair in zhiJi)
+            var yunxuXiang=PeripheralCatalog.Definitions[leibie].Parameters.Select(p=>p.Key).ToArray();
+            foreach(var peidui in zhiJi)
             {
-                string jian=allowed.FirstOrDefault(k=>k.Equals(pair.Key,StringComparison.OrdinalIgnoreCase))??throw new ArgumentException($"{shili} 不支持参数 {pair.Key}。");
-                if(pair.Value is null)throw new ArgumentException($"{shili}.{jian} 不可为空。");
-                peizhi.Parameters[jian]=pair.Value is JsonValue v&&v.TryGetValue<string>(out var wenben)?wenben:pair.Value.ToJsonString();
+                string jian=yunxuXiang.FirstOrDefault(k=>k.Equals(peidui.Key,StringComparison.OrdinalIgnoreCase))??throw new ArgumentException($"{shili} 不支持参数 {peidui.Key}。");
+                if(peidui.Value is null)throw new ArgumentException($"{shili}.{jian} 不可为空。");
+                peizhi.Parameters[jian]=peidui.Value is JsonValue v&&v.TryGetValue<string>(out var wenben)?wenben:peidui.Value.ToJsonString();
             }
         }
-        if(patch["devices"] is JsonNode qijianJi)peizhi.Devices=ReadList<BusDeviceConfig>(qijianJi);
-        if(existing is null)project.Peripherals.Add(peizhi);
+        if(patch["devices"] is JsonNode qijianJi)peizhi.Devices=dqlb<BusDeviceConfig>(qijianJi);
+        if(yiyouXiang is null)project.Peripherals.Add(peizhi);
         if(Flag(patch,"autoAssign",true))auto.Add(peizhi);
     }
 

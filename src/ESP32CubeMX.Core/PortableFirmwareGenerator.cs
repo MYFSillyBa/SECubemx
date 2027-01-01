@@ -10,7 +10,7 @@ public static class PortableFirmwareGenerator
 
     public static Dictionary<string,string> RenderPortable(ProjectConfig project)
     {
-        var program=project.Firmware??throw new InvalidOperationException("没有业务程序。");
+        var chengxu=project.Firmware??throw new InvalidOperationException("没有业务程序。");
         var shuchu=new Dictionary<string,string>();
         var toubu=new StringBuilder("""
             #pragma once
@@ -31,23 +31,23 @@ public static class PortableFirmwareGenerator
             bool mx_logic_variable(const char *name, int32_t *value);
             """+"\n");
         for(int i=0;i<project.BoardDevices.Count;i++)toubu.AppendLine($"#define MX_DEVICE_{Macro(project.BoardDevices[i].Name)} {i}");
-        for(int i=0;i<program.Registers.Count;i++)toubu.AppendLine($"#define MX_REG_{Macro(program.Registers[i].Name)} {i}");
-        if(program.ExtensionCode.Length>0)toubu.AppendLine("void mx_logic_extension(uint32_t now_ms);");
+        for(int i=0;i<chengxu.Registers.Count;i++)toubu.AppendLine($"#define MX_REG_{Macro(chengxu.Registers[i].Name)} {i}");
+        if(chengxu.ExtensionCode.Length>0)toubu.AppendLine("void mx_logic_extension(uint32_t now_ms);");
         shuchu["mx_logic_port.h"]=toubu.ToString();
-        var code=new StringBuilder("#include \"mx_logic_port.h\"\n#include <limits.h>\n#include <string.h>\n\n");
-        if(program.Registers.Count>0)
+        var daima=new StringBuilder("#include \"mx_logic_port.h\"\n#include <limits.h>\n#include <string.h>\n\n");
+        if(chengxu.Registers.Count>0)
         {
-            code.AppendLine("static const mx_logic_register_t registers[] = {");
-            foreach(var reg in program.Registers)code.AppendLine($"    {{ MX_DEVICE_{reg.Device}, {reg.Address}, {reg.Width}, {reg.SpiReadMask}, {reg.SpiWriteMask}, {(reg.BigEndian?"true":"false")}, {(reg.Access!="WO"?"true":"false")}, {(reg.Access!="RO"?"true":"false")} }},");
-            code.AppendLine("};\nconst mx_logic_register_t *mx_logic_register(int index, int device, bool write)\n{\n    if (index < 0 || (size_t)index >= sizeof(registers)/sizeof(registers[0])) return NULL;\n    const mx_logic_register_t *r = &registers[index];\n    return r->device == device && (write ? r->writable : r->readable) ? r : NULL;\n}");
+            daima.AppendLine("static const mx_logic_register_t registers[] = {");
+            foreach(var reg in chengxu.Registers)daima.AppendLine($"    {{ MX_DEVICE_{reg.Device}, {reg.Address}, {reg.Width}, {reg.SpiReadMask}, {reg.SpiWriteMask}, {(reg.BigEndian?"true":"false")}, {(reg.Access!="WO"?"true":"false")}, {(reg.Access!="RO"?"true":"false")} }},");
+            daima.AppendLine("};\nconst mx_logic_register_t *mx_logic_register(int index, int device, bool write)\n{\n    if (index < 0 || (size_t)index >= sizeof(registers)/sizeof(registers[0])) return NULL;\n    const mx_logic_register_t *r = &registers[index];\n    return r->device == device && (write ? r->writable : r->readable) ? r : NULL;\n}");
         }
-        else code.AppendLine("const mx_logic_register_t *mx_logic_register(int index, int device, bool write)\n{ (void)index; (void)device; (void)write; return NULL; }");
-        foreach(var variable in program.Variables)code.AppendLine($"static int32_t v_{variable.Key} = {Integer(variable.Value)};");
-        code.AppendLine("bool mx_logic_variable(const char *name, int32_t *value)\n{\n    if (name == NULL || value == NULL) return false;");
-        foreach(var variable in program.Variables)code.AppendLine($"    if (strcmp(name, \"{variable.Key}\") == 0) {{ *value = v_{variable.Key}; return true; }}");
-        code.AppendLine("    return false;\n}");
-        if(program.Jobs.SelectMany(j=>FirmwareProgramRules.Walk(j.Steps)).Any(s=>s.Op=="Calc"))
-            code.AppendLine("""
+        else daima.AppendLine("const mx_logic_register_t *mx_logic_register(int index, int device, bool write)\n{ (void)index; (void)device; (void)write; return NULL; }");
+        foreach(var variable in chengxu.Variables)daima.AppendLine($"static int32_t v_{variable.Key} = {Integer(variable.Value)};");
+        daima.AppendLine("bool mx_logic_variable(const char *name, int32_t *value)\n{\n    if (name == NULL || value == NULL) return false;");
+        foreach(var variable in chengxu.Variables)daima.AppendLine($"    if (strcmp(name, \"{variable.Key}\") == 0) {{ *value = v_{variable.Key}; return true; }}");
+        daima.AppendLine("    return false;\n}");
+        if(chengxu.Jobs.SelectMany(j=>FirmwareProgramRules.Walk(j.Steps)).Any(s=>s.Op=="Calc"))
+            daima.AppendLine("""
                 static int32_t clamp64(int64_t n) { return n < INT32_MIN ? INT32_MIN : n > INT32_MAX ? INT32_MAX : (int32_t)n; }
                 static int32_t calculate(int op, int32_t a, int32_t b)
                 {
@@ -68,60 +68,60 @@ public static class PortableFirmwareGenerator
                     }
                 }
                 """);
-        string Operand(string value)=>FirmwareProgramRules.Literal(value,out int number)?Integer(number):"v_"+value;
+        string Operand(string value)=>FirmwareProgramRules.Literal(value,out int shuzi)?Integer(shuzi):"v_"+value;
         int serial=0;
         void Steps(IEnumerable<FirmwareStep> steps,int depth)
         {
             string indent=new(' ',depth*4);
-            foreach(var step in steps)
+            foreach(var buzhou in steps)
             {
-                string a=Operand(step.A),b=Operand(step.B),variable="v_"+step.Variable;
-                string reg=step.Register.Length==0?"-1":"MX_REG_"+step.Register;
-                string qijian="MX_DEVICE_"+step.Device;
-                string jieguo=step.Status.Length>0?"v_"+step.Status:"";
-                switch(step.Op)
+                string a=Operand(buzhou.A),b=Operand(buzhou.B),variable="v_"+buzhou.Variable;
+                string reg=buzhou.Register.Length==0?"-1":"MX_REG_"+buzhou.Register;
+                string qijian="MX_DEVICE_"+buzhou.Device;
+                string jieguo=buzhou.Status.Length>0?"v_"+buzhou.Status:"";
+                switch(buzhou.Op)
                 {
-                    case "Set":code.AppendLine($"{indent}{variable} = {a};");break;
-                    case "Calc":code.AppendLine($"{indent}{variable} = calculate({Array.IndexOf(FirmwareProgramRules.Operators,step.Operator)}, {a}, {b});");break;
+                    case "Set":daima.AppendLine($"{indent}{variable} = {a};");break;
+                    case "Calc":daima.AppendLine($"{indent}{variable} = calculate({Array.IndexOf(FirmwareProgramRules.Operators,buzhou.Operator)}, {a}, {b});");break;
                     case "Read":
                         int biaoshi=serial++;
-                        code.AppendLine($"{indent}{{ int32_t value_{biaoshi} = 0; int status_{biaoshi} = mx_port_read({qijian}, {reg}, &value_{biaoshi});");
-                        code.AppendLine($"{indent}    if (status_{biaoshi} == 0) {variable} = value_{biaoshi};");
-                        if(jieguo.Length>0)code.AppendLine($"{indent}    {jieguo} = status_{biaoshi};");
-                        code.AppendLine(indent+"}");break;
+                        daima.AppendLine($"{indent}{{ int32_t value_{biaoshi} = 0; int status_{biaoshi} = mx_port_read({qijian}, {reg}, &value_{biaoshi});");
+                        daima.AppendLine($"{indent}    if (status_{biaoshi} == 0) {variable} = value_{biaoshi};");
+                        if(jieguo.Length>0)daima.AppendLine($"{indent}    {jieguo} = status_{biaoshi};");
+                        daima.AppendLine(indent+"}");break;
                     case "Write":
-                        code.AppendLine($"{indent}{(jieguo.Length>0?jieguo+" = ":"(void)")}mx_port_write({qijian}, {reg}, {a});");break;
+                        daima.AppendLine($"{indent}{(jieguo.Length>0?jieguo+" = ":"(void)")}mx_port_write({qijian}, {reg}, {a});");break;
                     case "If":
-                        string comparison=step.Operator switch{"Eq"=>"==","Ne"=>"!=","Lt"=>"<","Le"=>"<=","Gt"=>">",_=>">="};
-                        code.AppendLine($"{indent}if ({a} {comparison} {b}) {{");Steps(step.Then,depth+1);
-                        if(step.Else.Count>0){code.AppendLine(indent+"} else {");Steps(step.Else,depth+1);}
-                        code.AppendLine(indent+"}");break;
+                        string comparison=buzhou.Operator switch{"Eq"=>"==","Ne"=>"!=","Lt"=>"<","Le"=>"<=","Gt"=>">",_=>">="};
+                        daima.AppendLine($"{indent}if ({a} {comparison} {b}) {{");Steps(buzhou.Then,depth+1);
+                        if(buzhou.Else.Count>0){daima.AppendLine(indent+"} else {");Steps(buzhou.Else,depth+1);}
+                        daima.AppendLine(indent+"}");break;
                     case "Repeat":
                         int loop=serial++;
-                        code.AppendLine($"{indent}for (unsigned i_{loop} = 0; i_{loop} < {step.Count}u; ++i_{loop}) {{");
-                        Steps(step.Then,depth+1);code.AppendLine(indent+"}");break;
+                        daima.AppendLine($"{indent}for (unsigned i_{loop} = 0; i_{loop} < {buzhou.Count}u; ++i_{loop}) {{");
+                        Steps(buzhou.Then,depth+1);daima.AppendLine(indent+"}");break;
                 }
             }
         }
-        foreach(var job in program.Jobs)
+        foreach(var job in chengxu.Jobs)
         {
-            code.AppendLine($"static uint32_t due_{job.Name};\nstatic bool ready_{job.Name};\nstatic void job_{job.Name}(void)\n{{");
-            Steps(job.Steps,1);code.AppendLine("}");
+            daima.AppendLine($"static uint32_t due_{job.Name};\nstatic bool ready_{job.Name};\nstatic void job_{job.Name}(void)\n{{");
+            Steps(job.Steps,1);daima.AppendLine("}");
         }
-        code.AppendLine("void mx_logic_reset(void)\n{");
-        foreach(var variable in program.Variables)code.AppendLine($"    v_{variable.Key} = {Integer(variable.Value)};");
-        foreach(var job in program.Jobs)code.AppendLine($"    due_{job.Name} = 0; ready_{job.Name} = false;");
-        code.AppendLine("}\nvoid mx_logic_poll(uint32_t now_ms)\n{\n    (void)now_ms;");
-        foreach(var job in program.Jobs.OrderByDescending(j=>j.Priority).ThenBy(j=>j.Name,StringComparer.Ordinal))
+        daima.AppendLine("void mx_logic_reset(void)\n{");
+        foreach(var variable in chengxu.Variables)daima.AppendLine($"    v_{variable.Key} = {Integer(variable.Value)};");
+        foreach(var job in chengxu.Jobs)daima.AppendLine($"    due_{job.Name} = 0; ready_{job.Name} = false;");
+        daima.AppendLine("}\nvoid mx_logic_poll(uint32_t now_ms)\n{\n    (void)now_ms;");
+        foreach(var job in chengxu.Jobs.OrderByDescending(j=>j.Priority).ThenBy(j=>j.Name,StringComparer.Ordinal))
         {
             string mingcheng=job.Name;
-            code.AppendLine($"    if (!ready_{mingcheng}) {{ due_{mingcheng} = now_ms; ready_{mingcheng} = true; }}");
-            code.AppendLine($"    if ((int32_t)(now_ms - due_{mingcheng}) >= 0) {{ job_{mingcheng}(); due_{mingcheng} += {job.PeriodMs}u; if ((int32_t)(now_ms - due_{mingcheng}) >= 0) due_{mingcheng} = now_ms + {job.PeriodMs}u; }}");
+            daima.AppendLine($"    if (!ready_{mingcheng}) {{ due_{mingcheng} = now_ms; ready_{mingcheng} = true; }}");
+            daima.AppendLine($"    if ((int32_t)(now_ms - due_{mingcheng}) >= 0) {{ job_{mingcheng}(); due_{mingcheng} += {job.PeriodMs}u; if ((int32_t)(now_ms - due_{mingcheng}) >= 0) due_{mingcheng} = now_ms + {job.PeriodMs}u; }}");
         }
-        if(program.ExtensionCode.Length>0)code.AppendLine("    mx_logic_extension(now_ms);");
-        code.AppendLine("}\n");
-        shuchu["mx_logic.c"]=code.ToString();
-        if(program.ExtensionCode.Length>0)shuchu["mx_logic_extension.c"]="#include \"mx_logic_port.h\"\n"+program.ExtensionCode.TrimEnd()+"\n";
+        if(chengxu.ExtensionCode.Length>0)daima.AppendLine("    mx_logic_extension(now_ms);");
+        daima.AppendLine("}\n");
+        shuchu["mx_logic.c"]=daima.ToString();
+        if(chengxu.ExtensionCode.Length>0)shuchu["mx_logic_extension.c"]="#include \"mx_logic_port.h\"\n"+chengxu.ExtensionCode.TrimEnd()+"\n";
         return shuchu;
     }
 
@@ -144,11 +144,11 @@ public static class PortableFirmwareGenerator
 
     public static string RenderEspPort(ProjectConfig project)
     {
-        var code=new StringBuilder("#include \"mx_logic_port.h\"\n#include \"esp32mx.h\"\n#include \"esp32mx_board.h\"\n#include \"esp_err.h\"\n#include \"esp_timer.h\"\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n");
-        bool registerBus=project.BoardDevices.Any(d=>d.Kind is "I2CRegister" or "SPI");
-        if(registerBus)code.AppendLine(Conversion);
+        var daima=new StringBuilder("#include \"mx_logic_port.h\"\n#include \"esp32mx.h\"\n#include \"esp32mx_board.h\"\n#include \"esp_err.h\"\n#include \"esp_timer.h\"\n#include \"freertos/FreeRTOS.h\"\n#include \"freertos/task.h\"\n");
+        bool jicunqiZongxian=project.BoardDevices.Any(d=>d.Kind is "I2CRegister" or "SPI");
+        if(jicunqiZongxian)daima.AppendLine(Conversion);
         string Handle(BoardDeviceConfig d)=>"mx_"+d.BusInstance.ToLowerInvariant()+(d.BusDevice.Length>0?"_dev_"+d.BusDevice:d.Kind=="I2CRegister"?"_device":"");
-        code.AppendLine("int mx_port_read(int device, int reg, int32_t *value)\n{\n    if (value == NULL) return -3;\n    const mx_logic_register_t *r = mx_logic_register(reg, device, false);\n    if (reg >= 0 && r == NULL) return -3;\n    switch (device) {");
+        daima.AppendLine("int mx_port_read(int device, int reg, int32_t *value)\n{\n    if (value == NULL) return -3;\n    const mx_logic_register_t *r = mx_logic_register(reg, device, false);\n    if (reg >= 0 && r == NULL) return -3;\n    switch (device) {");
         foreach(var d in project.BoardDevices)
         {
             string name="board_"+d.Name;
@@ -162,9 +162,9 @@ public static class PortableFirmwareGenerator
                 "SPI"=>$"uint8_t tx[5]={{0}}, rx[5]={{0}}; if (r) tx[0] = r->address | r->read_mask; if ({name}_transfer(tx, rx, r ? r->width + 1u : 1) != ESP_OK) return -1; *value = r ? decode_register(rx + 1, r) : rx[0]; return 0;",
                 _=>"return -3;"
             };
-            code.AppendLine($"    case MX_DEVICE_{d.Name}: {{ {body} }}");
+            daima.AppendLine($"    case MX_DEVICE_{d.Name}: {{ {body} }}");
         }
-        code.AppendLine("    default: return -3;\n    }\n}\nint mx_port_write(int device, int reg, int32_t value)\n{\n    (void)value;\n    const mx_logic_register_t *r = mx_logic_register(reg, device, true);\n    if (reg >= 0 && r == NULL) return -3;\n    switch (device) {");
+        daima.AppendLine("    default: return -3;\n    }\n}\nint mx_port_write(int device, int reg, int32_t value)\n{\n    (void)value;\n    const mx_logic_register_t *r = mx_logic_register(reg, device, true);\n    if (reg >= 0 && r == NULL) return -3;\n    switch (device) {");
         foreach(var d in project.BoardDevices)
         {
             string name="board_"+d.Name;
@@ -177,9 +177,9 @@ public static class PortableFirmwareGenerator
                 "SPI"=>$"uint8_t data[5]={{0}}; if(r) {{ data[0] = r->address | r->write_mask; encode_register(data + 1, r, value); }} else {{ if (value < 0 || value > 255) return -3; data[0] = (uint8_t)value; }} return {name}_transfer(data, NULL, r ? r->width + 1u : 1) == ESP_OK ? 0 : -1;",
                 _=>"return -3;"
             };
-            code.AppendLine($"    case MX_DEVICE_{d.Name}: {{ {body} }}");
+            daima.AppendLine($"    case MX_DEVICE_{d.Name}: {{ {body} }}");
         }
-        code.AppendLine("""
+        daima.AppendLine("""
                 default: return -3;
                 }
             }
@@ -197,6 +197,6 @@ public static class PortableFirmwareGenerator
                 return xTaskCreate(mx_logic_worker, "mx_logic", 4096, NULL, 5, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
             }
             """);
-        return code.ToString();
+        return daima.ToString();
     }
 }

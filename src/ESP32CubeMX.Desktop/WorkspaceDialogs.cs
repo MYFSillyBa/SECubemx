@@ -16,7 +16,7 @@ internal static class WorkspaceDialogs
         WindowStartupLocation=WindowStartupLocation.CenterOwner,CanResize=false,Background=Ui.Panel,Foreground=Ui.Ink
     };
 
-    private static void SetContent(Window dialog,string message,double bodySpacing,double actionSpacing,params Button[] buttons)
+    private static void sznr(Window dialog,string message,double bodySpacing,double actionSpacing,params Button[] buttons)
     {
         var caozuoJi=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Spacing=actionSpacing};
         foreach(var anniu in buttons)caozuoJi.Children.Add(anniu);
@@ -34,7 +34,7 @@ internal static class WorkspaceDialogs
         no.Click+=(_,_)=>duihuakuang.Close(false);
         var yes=new Button{Content="确认"};
         yes.Click+=(_,_)=>duihuakuang.Close(true);
-        SetContent(duihuakuang,message,espLayout?20:18,espLayout?10:8,no,yes);
+        sznr(duihuakuang,message,espLayout?20:18,espLayout?10:8,no,yes);
         return duihuakuang.ShowDialog<bool>(owner);
     }
 
@@ -47,7 +47,7 @@ internal static class WorkspaceDialogs
         discard.Click+=(_,_)=>duihuakuang.Close(Stm32SaveChoice.Discard);
         var cancel=new Button{Content="取消"};
         cancel.Click+=(_,_)=>duihuakuang.Close(Stm32SaveChoice.Cancel);
-        SetContent(duihuakuang,"是否保存 STM32 工程？",18,8,cancel,discard,save);
+        sznr(duihuakuang,"是否保存 STM32 工程？",18,8,cancel,discard,save);
         return duihuakuang.ShowDialog<Stm32SaveChoice>(owner);
     }
 
@@ -56,7 +56,7 @@ internal static class WorkspaceDialogs
         var duihuakuang=Create(title,560);
         var ok=new Button{Content="确定"};
         ok.Click+=(_,_)=>duihuakuang.Close();
-        SetContent(duihuakuang,message,18,0,ok);
+        sznr(duihuakuang,message,18,0,ok);
         return duihuakuang.ShowDialog(owner);
     }
 }

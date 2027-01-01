@@ -81,8 +81,8 @@ internal static class UpdateReleaseSummary
             var mubiao=bullet?bullets:paragraphs;
             if(mubiao.Count<5)
             {
-                var info=new System.Globalization.StringInfo(zhi);
-                mubiao.Add(info.LengthInTextElements>132?info.SubstringByTextElements(0,132)+"…":zhi);
+                var xinxi=new System.Globalization.StringInfo(zhi);
+                mubiao.Add(xinxi.LengthInTextElements>132?xinxi.SubstringByTextElements(0,132)+"…":zhi);
             }
             if(bullets.Count==5)break;
         }
@@ -95,16 +95,16 @@ internal static class UpdateReleaseSummary
     {
         var b=new StackPanel{Spacing=7};
         var head=new TextBlock{Text="本次更新要点",FontSize=14,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink};
-        b.Children.Add(head);var rows=new StackPanel{Spacing=5};
-        AutomationProperties.SetAutomationId(rows,"UpdateNotesSummary");
+        b.Children.Add(head);var hangJi=new StackPanel{Spacing=5};
+        AutomationProperties.SetAutomationId(hangJi,"UpdateNotesSummary");
         foreach(var tiaomu in Extract(notes))
         {
             var hang=new Grid{ColumnDefinitions=new("Auto,*"),ColumnSpacing=7};
-            var mark=new TextBlock{Text="•",Foreground=Ui.Accent,FontSize=13};
+            var biaoji=new TextBlock{Text="•",Foreground=Ui.Accent,FontSize=13};
             var wenben=new TextBlock{Text=tiaomu,TextWrapping=TextWrapping.Wrap,Foreground=Ui.Ink,FontSize=12.5};
-            Grid.SetColumn(wenben,1);hang.Children.Add(mark);hang.Children.Add(wenben);rows.Children.Add(hang);
+            Grid.SetColumn(wenben,1);hang.Children.Add(biaoji);hang.Children.Add(wenben);hangJi.Children.Add(hang);
         }
-        b.Children.Add(rows);
+        b.Children.Add(hangJi);
         var link=new Button{Content="查看完整发布说明 ↗",Foreground=Ui.Accent,Background=Brushes.Transparent,
             HorizontalAlignment=HorizontalAlignment.Left,Padding=new Thickness(2,4),FontSize=12.5};
         AutomationProperties.SetAutomationId(link,"UpdateFullNotes");

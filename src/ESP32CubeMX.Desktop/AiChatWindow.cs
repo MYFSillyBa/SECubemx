@@ -45,11 +45,11 @@ internal sealed class AiChatWindow : Window
             Position=new PixelPoint(x,y);
         }
 
-        var headerButtons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6,HorizontalAlignment=HorizontalAlignment.Right,Children={settings,clear}};
-        var heading=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=8};
-        heading.Children.Add(new TextBlock{Text="AI 自动配置",FontSize=19,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink,VerticalAlignment=VerticalAlignment.Center});
-        Grid.SetColumn(headerButtons,1);heading.Children.Add(headerButtons);
-        var toubu=new StackPanel{Spacing=8,Children={heading,connection}};
+        var toubuAnniujihe=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6,HorizontalAlignment=HorizontalAlignment.Right,Children={settings,clear}};
+        var biaoti=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=8};
+        biaoti.Children.Add(new TextBlock{Text="AI 自动配置",FontSize=19,FontWeight=FontWeight.SemiBold,Foreground=Ui.Ink,VerticalAlignment=VerticalAlignment.Center});
+        Grid.SetColumn(toubuAnniujihe,1);biaoti.Children.Add(toubuAnniujihe);
+        var toubu=new StackPanel{Spacing=8,Children={biaoti,connection}};
         transcript=new ScrollViewer{Content=messages,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var caozuoJi=new Grid{ColumnDefinitions=new("*,Auto,Auto"),ColumnSpacing=8};
         caozuoJi.Children.Add(new TextBlock{Text="Ctrl + Enter 发送",FontSize=11,Foreground=Ui.Muted,VerticalAlignment=VerticalAlignment.Center});
@@ -61,11 +61,11 @@ internal sealed class AiChatWindow : Window
         var bottom=new Border{Padding=new Thickness(14,12),Background=Ui.Subtle,BorderBrush=Ui.Edge,BorderThickness=new Thickness(0,1,0,0),Child=composer};
         Grid.SetRow(bottom,2);buju.Children.Add(bottom);Content=buju;
 
-        send.Click+=async(_,_)=>await SendAsync();
+        send.Click+=async(_,_)=>await ybfs();
         stop.Click+=(_,_)=>request?.Cancel();
         clear.Click+=(_,_)=>Reset();
         settings.Click+=async(_,_)=>{await owner.RequestAiSettingsAsync();sxljxx();};
-        input.KeyDown+=async(_,e)=>{if(e.Key==Key.Enter&&e.KeyModifiers.HasFlag(KeyModifiers.Control)){e.Handled=true;await SendAsync();}};
+        input.KeyDown+=async(_,e)=>{if(e.Key==Key.Enter&&e.KeyModifiers.HasFlag(KeyModifiers.Control)){e.Handled=true;await ybfs();}};
         Activated+=(_,_)=>{if(request is null)sxljxx();};
         Closing+=(_,e)=>
         {
@@ -77,9 +77,9 @@ internal sealed class AiChatWindow : Window
 
     private void sxljxx()
     {
-        var configured=AiSettingsStore.Load();
-        connection.Text=configured.IsConfigured?$"{configured.Model}  ·  {configured.CompletionUri().Authority}":"尚未配置 AI 服务，打开 AI 配置填写地址和模型。";
-        send.IsEnabled=request is null&&configured.IsConfigured;
+        var yipeizhiXiang=AiSettingsStore.Load();
+        connection.Text=yipeizhiXiang.IsConfigured?$"{yipeizhiXiang.Model}  ·  {yipeizhiXiang.CompletionUri().Authority}":"尚未配置 AI 服务，打开 AI 配置填写地址和模型。";
+        send.IsEnabled=request is null&&yipeizhiXiang.IsConfigured;
     }
 
     private void Reset()
@@ -88,47 +88,47 @@ internal sealed class AiChatWindow : Window
         conversation?.Dispose();conversation=null;sessionSettings=null;
         messages.Children.Clear();
         input.Text="";
-        AddMessage("助手","请告诉我您要配置的芯片或外设。我会在主窗口中实时应用设置。\n例如：帮我创建 ESP32-S3 工程，配置 UART1 和 I2C0。",false);
+        tjxx("助手","请告诉我您要配置的芯片或外设。我会在主窗口中实时应用设置。\n例如：帮我创建 ESP32-S3 工程，配置 UART1 和 I2C0。",false);
         UpdateUsage(new());status.Text="就绪";stop.IsVisible=false;
     }
 
-    private async Task SendAsync()
+    private async Task ybfs()
     {
         if(request is not null||closed)return;
         string wenben=input.Text?.Trim()??"";
         if(wenben.Length==0)return;
-        var configured=AiSettingsStore.Load();
-        if(!configured.IsConfigured){sxljxx();return;}
-        if(conversation is null||configured!=sessionSettings)
+        var yipeizhiXiang=AiSettingsStore.Load();
+        if(!yipeizhiXiang.IsConfigured){sxljxx();return;}
+        if(conversation is null||yipeizhiXiang!=sessionSettings)
         {
             try
             {
                 if(conversation is null)
                 {
-                    conversation=new AiConversation(configured,owner.ExecuteAiToolAsync);
+                    conversation=new AiConversation(yipeizhiXiang,owner.ExecuteAiToolAsync);
                     conversation.Activity+=OnActivity;
                     conversation.UsageChanged+=UpdateUsage;
                 }
                 else
                 {
-                    conversation.Reconfigure(configured);
+                    conversation.Reconfigure(yipeizhiXiang);
                     AddActivity("已切换 AI 服务配置，继续当前对话。",null);
                 }
-                sessionSettings=configured;
+                sessionSettings=yipeizhiXiang;
             }
             catch(Exception ex){AddActivity(ex.Message,false);return;}
         }
         var dangqianZhi=conversation;
-        AddMessage("您",wenben,true);input.Text="";
-        var cancellation=new CancellationTokenSource();request=cancellation;
+        tjxx("您",wenben,true);input.Text="";
+        var quxiaoCaozuo=new CancellationTokenSource();request=quxiaoCaozuo;
         var finished=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);requestFinished=finished;
         send.IsEnabled=false;clear.IsEnabled=false;settings.IsEnabled=false;stop.IsVisible=true;stop.IsEnabled=true;
         try
         {
-            string answer=await dangqianZhi.SendAsync(wenben,cancellation.Token);
-            if(!closed){AddMessage("助手",answer,false);status.Text="已完成";}
+            string answer=await dangqianZhi.SendAsync(wenben,quxiaoCaozuo.Token);
+            if(!closed){tjxx("助手",answer,false);status.Text="已完成";}
         }
-        catch(OperationCanceledException) when(cancellation.IsCancellationRequested)
+        catch(OperationCanceledException) when(quxiaoCaozuo.IsCancellationRequested)
         {
             if(!closed){AddActivity("已停止本轮请求，已应用的配置可以在主窗口中查看。",null);status.Text="已停止";}
         }
@@ -138,7 +138,7 @@ internal sealed class AiChatWindow : Window
         }
         finally
         {
-            request=null;requestFinished=null;cancellation.Dispose();
+            request=null;requestFinished=null;quxiaoCaozuo.Dispose();
             try
             {
                 if(closed)dangqianZhi.Dispose();
@@ -150,9 +150,9 @@ internal sealed class AiChatWindow : Window
 
     internal async Task StopAndWaitAsync()
     {
-        var pending=requestFinished;
+        var daichuliXiang=requestFinished;
         request?.Cancel();
-        if(pending is not null)await pending.Task;
+        if(daichuliXiang is not null)await daichuliXiang.Task;
     }
 
     private void OnActivity(AiActivity activity)
@@ -160,7 +160,7 @@ internal sealed class AiChatWindow : Window
         if(closed)return;
         switch(activity.Kind)
         {
-            case "assistant":AddMessage("助手",activity.Message,false);break;
+            case "assistant":tjxx("助手",activity.Message,false);break;
             case "status":status.Text=activity.Message;break;
             case "tool":status.Text=activity.Message+"…";AddActivity(activity.Message,null);break;
             case "result":AddActivity(activity.Message,activity.Success);break;
@@ -170,12 +170,12 @@ internal sealed class AiChatWindow : Window
     private void UpdateUsage(AiUsageCounter usage)
     {
         if(closed)return;
-        string rate=usage.CacheRate is double zhi?$"{zhi:F1}% · {usage.CachedTokens:N0}/{usage.CacheMeasuredInput:N0} 输入 tokens":usage.Requests==0?"等待首次响应":"服务商未返回可计算的缓存统计";
+        string sulv=usage.CacheRate is double zhi?$"{zhi:F1}% · {usage.CachedTokens:N0}/{usage.CacheMeasuredInput:N0} 输入 tokens":usage.Requests==0?"等待首次响应":"服务商未返回可计算的缓存统计";
         string last=usage.Last?.CacheRate is double recent?$" · 最近 {recent:F1}%":"";
-        cache.Text=$"缓存命中率  {rate}{last}\nAPI 响应 {usage.Requests} 次 · 缓存统计 {usage.MeasuredRequests} 次";
+        cache.Text=$"缓存命中率  {sulv}{last}\nAPI 响应 {usage.Requests} 次 · 缓存统计 {usage.MeasuredRequests} 次";
     }
 
-    private void AddMessage(string title,string text,bool fromUser)
+    private void tjxx(string title,string text,bool fromUser)
     {
         var neirong=new StackPanel{Spacing=5,Children={
             new TextBlock{Text=title,FontSize=11.5,FontWeight=FontWeight.SemiBold,Foreground=fromUser?Purple:Ui.Accent},

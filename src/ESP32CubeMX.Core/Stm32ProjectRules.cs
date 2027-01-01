@@ -18,21 +18,21 @@ public static class Stm32ProjectRules
     public static string? FindCubeF4Path()
     {
         var houxuanJi=new List<string>();
-        foreach(string variable in new[]{"STM32_CUBE_F4_PATH","STM32CUBEF4_PATH","STM32CUBE_F4_REPOSITORY"})
+        foreach(string bianliang in new[]{"STM32_CUBE_F4_PATH","STM32CUBEF4_PATH","STM32CUBE_F4_REPOSITORY"})
         {
-            string? zhi=Environment.GetEnvironmentVariable(variable);
+            string? zhi=Environment.GetEnvironmentVariable(bianliang);
             if(!string.IsNullOrWhiteSpace(zhi))
             {
-                if(variable=="STM32CUBE_F4_REPOSITORY")houxuanJi.AddRange(Directory.Exists(zhi)?Directory.GetDirectories(zhi,"STM32Cube_FW_F4_*"):[]);
+                if(bianliang=="STM32CUBE_F4_REPOSITORY")houxuanJi.AddRange(Directory.Exists(zhi)?Directory.GetDirectories(zhi,"STM32Cube_FW_F4_*"):[]);
                 else houxuanJi.Add(zhi);
             }
         }
-        var explicitSdk=houxuanJi.FirstOrDefault(IsCubeF4Path);
-        if(explicitSdk is not null)return explicitSdk;
+        var mingquezhidingKaifabao=houxuanJi.FirstOrDefault(IsCubeF4Path);
+        if(mingquezhidingKaifabao is not null)return mingquezhidingKaifabao;
         var managed=Stm32SupportPackageManager.GetManagedRoots("Firmware","STM32F4").FirstOrDefault(IsCubeF4Path);
         if(managed is not null)return managed;
-        var external=Stm32SupportPackageManager.GetExternalRoots("Firmware","STM32F4").FirstOrDefault(IsCubeF4Path);
-        if(external is not null)return external;
+        var waibuXiang=Stm32SupportPackageManager.GetExternalRoots("Firmware","STM32F4").FirstOrDefault(IsCubeF4Path);
+        if(waibuXiang is not null)return waibuXiang;
         foreach(string gen in new[]{@"C:\STM32Cube_FW",@"D:\STM32Cube_FW",Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"STM32Cube","Repository")})
             if(Directory.Exists(gen))houxuanJi.AddRange(Directory.GetDirectories(gen,"STM32Cube_FW_F4_*"));
         return houxuanJi.Where(IsCubeF4Path).OrderByDescending(p=>p,StringComparer.OrdinalIgnoreCase).FirstOrDefault()??"";
@@ -84,9 +84,9 @@ public static class Stm32ProjectRules
     private static Dictionary<string,string> PinsByInstance(Stm32ProjectConfig project)
     {
         var jieguo=new Dictionary<string,string>(StringComparer.Ordinal);
-        foreach(var assignment in project.Pins.Where(p=>IsPeripheralFunction(p.Function)))
+        foreach(var fenpei in project.Pins.Where(p=>IsPeripheralFunction(p.Function)))
         {
-            var (shili,_)=Split(assignment.Function);string leibie=KindOfInstance(shili);
+            var (shili,_)=Split(fenpei.Function);string leibie=KindOfInstance(shili);
             if(leibie.Length>0)jieguo[shili]=leibie;
         }
         return jieguo;
@@ -128,24 +128,24 @@ public static class Stm32ProjectRules
         var shizhong=Stm32Clock.Calculate(project.Clock);
         foreach(string xiaoxi in shizhong.Errors)Error(xiaoxi,"时钟");
         if(mcu is null)return cuowuJi;
-        var seenPins=new HashSet<string>(StringComparer.Ordinal);var seenFunctions=new HashSet<string>(StringComparer.Ordinal);var extiBits=new Dictionary<int,string>();
-        foreach(var assignment in project.Pins)
+        var seenPins=new HashSet<string>(StringComparer.Ordinal);var seenFunctions=new HashSet<string>(StringComparer.Ordinal);var extiWeijihe=new Dictionary<int,string>();
+        foreach(var fenpei in project.Pins)
         {
-            if(string.IsNullOrEmpty(assignment.Function))continue;
-            var yinjiao=mcu.FindPin(assignment.Pin);
-            if(yinjiao is null){Error($"芯片 {mcu.Name} 没有引脚 {assignment.Pin}。","引脚");continue;}
+            if(string.IsNullOrEmpty(fenpei.Function))continue;
+            var yinjiao=mcu.FindPin(fenpei.Pin);
+            if(yinjiao is null){Error($"芯片 {mcu.Name} 没有引脚 {fenpei.Pin}。","引脚");continue;}
             if(!yinjiao.IsIo){Error($"{yinjiao.Name} 是{TypeLabel(yinjiao.Type)}引脚，不能分配 GPIO 或复用功能。","引脚");continue;}
             if(!seenPins.Add(yinjiao.Name))Error($"{yinjiao.Name} 被重复分配。","引脚");
-            if(!Stm32Catalog.IsAllowed(mcu,yinjiao,assignment.Function))Error($"{yinjiao.Name} 不支持功能 {assignment.Function}。","引脚");
-            if(!assignment.Function.StartsWith("GPIO_",StringComparison.Ordinal)&&!seenFunctions.Add(assignment.Function))Error($"功能 {assignment.Function} 被多个引脚重复分配。","引脚");
-            if(assignment.PullUp&&assignment.PullDown)Error($"{yinjiao.Name} 不能同时启用上拉和下拉。","引脚");
-            if(assignment.Function=="GPIO_Interrupt")
+            if(!Stm32Catalog.IsAllowed(mcu,yinjiao,fenpei.Function))Error($"{yinjiao.Name} 不支持功能 {fenpei.Function}。","引脚");
+            if(!fenpei.Function.StartsWith("GPIO_",StringComparison.Ordinal)&&!seenFunctions.Add(fenpei.Function))Error($"功能 {fenpei.Function} 被多个引脚重复分配。","引脚");
+            if(fenpei.PullUp&&fenpei.PullDown)Error($"{yinjiao.Name} 不能同时启用上拉和下拉。","引脚");
+            if(fenpei.Function=="GPIO_Interrupt")
             {
-                if(extiBits.TryGetValue(yinjiao.Bit,out string? other))Error($"{yinjiao.Name} 与 {other} 共用 EXTI{yinjiao.Bit} 线路，不能同时作为外部中断。","引脚");
-                else extiBits[yinjiao.Bit]=yinjiao.Name;
-                if(assignment.InterruptMode is not ("Both" or "Rising" or "Falling"))Error($"{yinjiao.Name} 的中断模式无效。","引脚");
+                if(extiWeijihe.TryGetValue(yinjiao.Bit,out string? qitaXiang))Error($"{yinjiao.Name} 与 {qitaXiang} 共用 EXTI{yinjiao.Bit} 线路，不能同时作为外部中断。","引脚");
+                else extiWeijihe[yinjiao.Bit]=yinjiao.Name;
+                if(fenpei.InterruptMode is not ("Both" or "Rising" or "Falling"))Error($"{yinjiao.Name} 的中断模式无效。","引脚");
             }
-            if(assignment.Function.StartsWith("ADC1_",StringComparison.Ordinal)&&(assignment.PullUp||assignment.PullDown))Warn($"{yinjiao.Name} 为模拟输入，上下拉配置不会启用。","引脚");
+            if(fenpei.Function.StartsWith("ADC1_",StringComparison.Ordinal)&&(fenpei.PullUp||fenpei.PullDown))Warn($"{yinjiao.Name} 为模拟输入，上下拉配置不会启用。","引脚");
         }
         foreach(var use in EffectivePeripherals(project))
         {
@@ -159,7 +159,7 @@ public static class Stm32ProjectRules
                     if(!use.Has("TX")&&!use.Has("RX"))Error($"{use.Instance} 至少需要 TX 或 RX 一个引脚。","外设");
                     if(!use.Has("TX")||!use.Has("RX"))Warn($"{use.Instance} 只配置了单向引脚，将按当前可用信号生成。","外设");
                     Range(use,"BaudRate",115200,1200,10_000_000,"波特率");
-                    int word=Read(use.Settings,"WordLength",8);if(word is not (8 or 9))Error($"{use.Instance} WordLength 只支持 8 或 9。","外设");
+                    int zi=Read(use.Settings,"WordLength",8);if(zi is not (8 or 9))Error($"{use.Instance} WordLength 只支持 8 或 9。","外设");
                     Range(use,"StopBits",1,1,2,"停止位");Range(use,"Parity",0,0,2,"校验位");Range(use,"Mode",0,0,2,"方向");break;
                 case "I2C":
                     if(!use.Has("SCL")||!use.Has("SDA"))Error($"{use.Instance} 需要同时配置 SCL 和 SDA 引脚。","外设");
@@ -183,8 +183,8 @@ public static class Stm32ProjectRules
             if(use.Kind=="SPI")
             {
                 // F4 SPI on APB2 (SPI1) / APB1 (SPI2-3) can prescale down to HCLK/256; at least one valid prescaler must exist.
-                double bus=use.Instance=="SPI1"?shizhong.Apb2Hz:shizhong.Apb1Hz;
-                if(shizhong.Valid&&bus>0&&Read(use.Settings,"ClockHz",1000000)<bus/256)Warn($"{use.Instance} 请求的 SPI 时钟低于可选最低速率，将使用最大预分频。","外设");
+                double zongxian=use.Instance=="SPI1"?shizhong.Apb2Hz:shizhong.Apb1Hz;
+                if(shizhong.Valid&&zongxian>0&&Read(use.Settings,"ClockHz",1000000)<zongxian/256)Warn($"{use.Instance} 请求的 SPI 时钟低于可选最低速率，将使用最大预分频。","外设");
             }
         }
         return cuowuJi;

@@ -10,7 +10,7 @@ namespace ESP32CubeMX.Desktop;
 internal sealed partial class Stm32Hal2DeviceWindow
 {
     private Stm32Hal2PinConfiguration? config;
-    private string? projectPath;
+    private string? _gongchengLujing;
     private bool dirty, closingAccepted, saving;
     private readonly Button startEdit=Id(new Button{Content="配置引脚"},"Hal2StartEdit");
     private readonly Button generate=Id(new Button{Content="生成工程"},"Hal2Generate");
@@ -27,8 +27,8 @@ internal sealed partial class Stm32Hal2DeviceWindow
     public static async Task OpenSavedAsync(Window owner,string path,Stm32Hal2Catalog? catalog=null)
     {
         catalog??=await Task.Run(Stm32Hal2Catalog.Discover)??throw new InvalidDataException("找不到此工程所需的 HAL2 器件资料。");
-        var doc=await Task.Run(()=>Stm32Hal2PinConfiguration.Load(catalog,path));
-        await new Stm32Hal2DeviceWindow(catalog,doc.Entry,doc,path).ShowDialog(owner);
+        var wendang=await Task.Run(()=>Stm32Hal2PinConfiguration.Load(catalog,path));
+        await new Stm32Hal2DeviceWindow(catalog,wendang.Entry,wendang,path).ShowDialog(owner);
     }
 
     private Control EditorToolbar(Stm32Hal2PinConfiguration? opened)
@@ -40,32 +40,32 @@ internal sealed partial class Stm32Hal2DeviceWindow
             {
                 config=Stm32Hal2PinConfiguration.Create(catalog,entry,code,"NoTZ");
                 statusNote.Text="已按 "+code+" 打开引脚配置。单击芯片焊盘选择 GPIO 或复用功能。";
-                UpdateToolbar();refreshPins?.Invoke();
+                gxgjl();refreshPins?.Invoke();
             }
-            catch(Exception ex){statusNote.Text="该型号或当前配置条件暂不支持引脚配置："+ex.Message;}
+            catch(Exception yichang){statusNote.Text="该型号或当前配置条件暂不支持引脚配置："+yichang.Message;}
         };
         undoEdit.Click+=(_,_)=>Change(()=>config!.Undo(),"已撤销上一步。");
-        saveEdit.Click+=async(_,_)=>await SaveAsync();saveAs.Click+=async(_,_)=>await SaveAsync(true);
+        saveEdit.Click+=async(_,_)=>await ybbc();saveAs.Click+=async(_,_)=>await ybbc(true);
         generate.Click+=(_,_)=>{
-            if(exportPath.Text is not {Length:>0}&&projectPath!=null)exportPath.Text=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(projectPath))!,config!.OrderCode+"-CMake");
+            if(exportPath.Text is not {Length:>0}&&_gongchengLujing!=null)exportPath.Text=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_gongchengLujing))!,config!.OrderCode+"-CMake");
             exportPanel.IsVisible=true;exportPath.Focus();
         };
-        if(opened!=null){orderCodes.SelectedItem=opened.OrderCode;code=opened.OrderCode;statusNote.Text="已读取工程："+projectPath;}
+        if(opened!=null){orderCodes.SelectedItem=opened.OrderCode;code=opened.OrderCode;statusNote.Text="已读取工程："+_gongchengLujing;}
         var bar=new WrapPanel();
         foreach(var c in new Control[]{Text("完整型号"),orderCodes,startEdit,undoEdit,saveEdit,saveAs,generate})
         {c.Margin=new Thickness(0,0,8,3);bar.Children.Add(c);}
         return bar;
     }
-    private void UpdateToolbar()
+    private void gxgjl()
     {
         orderCodes.IsEnabled=config is null;
         startEdit.IsVisible=config is null;
         startEdit.IsEnabled=config is null&&code is not null;
         undoEdit.IsEnabled=config?.CanUndo==true&&!saving;
         saveEdit.IsEnabled=saveAs.IsEnabled=config!=null&&!saving;
-        var supported=config is not null&&Stm32Hal2ProjectGenerator.IsSupported(entry.Ppn,config.OrderCode,config.Context);
-        generate.IsEnabled=supported&&!saving&&config!.Routes.Count>0&&config.Routes.All(r=>r.Signal=="GPIO"&&config.GetGpio(r.Position)!=null);
-        ToolTip.SetTip(generate,!supported?"当前型号或配置条件尚未验证工程生成。":!generate.IsEnabled?"请先分配至少一个 GPIO 并填写每个引脚的电气属性；已分配的 AF 暂不能生成。":"从当前引脚配置直接生成含设备支持文件的 CMake 工程。");
+        var yizhichiXiang=config is not null&&Stm32Hal2ProjectGenerator.IsSupported(entry.Ppn,config.OrderCode,config.Context);
+        generate.IsEnabled=yizhichiXiang&&!saving&&config!.Routes.Count>0&&config.Routes.All(r=>r.Signal=="GPIO"&&config.GetGpio(r.Position)!=null);
+        ToolTip.SetTip(generate,!yizhichiXiang?"当前型号或配置条件尚未验证工程生成。":!generate.IsEnabled?"请先分配至少一个 GPIO 并填写每个引脚的电气属性；已分配的 AF 暂不能生成。":"从当前引脚配置直接生成含设备支持文件的 CMake 工程。");
         Title=WindowTitle;
     }
 
@@ -84,7 +84,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
         browse.Click+=async(_,_)=>{
             try{var dirs=await StorageProvider.OpenFolderPickerAsync(new(){Title="选择 CMake 工程的上级目录"});
               if(dirs.FirstOrDefault()?.TryGetLocalPath() is {} fuji)exportPath.Text=Path.Combine(fuji,config!.OrderCode+"-CMake");}
-            catch(Exception ex){statusNote.Text="无法选择目录："+ex.Message;}
+            catch(Exception yichang){statusNote.Text="无法选择目录："+yichang.Message;}
         };
         var submit=Id(new Button{Content="生成到此目录"},"Hal2GenerateSubmit");
         submit.Click+=async(_,_)=>await GenerateAsync();
@@ -98,7 +98,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
     private async Task GenerateAsync()
     {
         if(config is null||!generate.IsEnabled)return;
-        saving=true;UpdateToolbar();
+        saving=true;gxgjl();
         try
         {
             string? mubiao=exportPath.Text?.Trim();
@@ -106,24 +106,24 @@ internal sealed partial class Stm32Hal2DeviceWindow
             exportPanel.IsEnabled=false;
             await Task.Run(()=>Stm32Hal2ProjectGenerator.Generate(config,mubiao));exportPanel.IsVisible=false;statusNote.Text="工程已生成："+mubiao;
         }
-        catch(Exception ex){statusNote.Text="未能生成工程："+ex.Message;}
-        finally{exportPanel.IsEnabled=true;saving=false;UpdateToolbar();}
+        catch(Exception yichang){statusNote.Text="未能生成工程："+yichang.Message;}
+        finally{exportPanel.IsEnabled=true;saving=false;gxgjl();}
     }
-    private async Task SaveAsync(bool saveAsCopy=false)
+    private async Task ybbc(bool saveAsCopy=false)
     {
-        if(config is null||saving)return;saving=true;UpdateToolbar();
+        if(config is null||saving)return;saving=true;gxgjl();
         try
         {
-            string? lujing=!saveAsCopy&&ProjectFileTypes.HasExtension(projectPath,ProjectFileTypes.Stm32)?projectPath:null;
+            string? lujing=!saveAsCopy&&ProjectFileTypes.HasExtension(_gongchengLujing,ProjectFileTypes.Stm32)?_gongchengLujing:null;
             if(lujing is null)
             {
-                lujing=await new Stm32SaveFormatDialog(config.OrderCode,projectPath,Stm32SaveFormatDialog.NewDeviceReason).ShowDialog<string?>(this);
+                lujing=await new Stm32SaveFormatDialog(config.OrderCode,_gongchengLujing,Stm32SaveFormatDialog.NewDeviceReason).ShowDialog<string?>(this);
             }
             if(lujing is null)return;
-            config.Save(lujing);projectPath=lujing;dirty=false;unsaved.IsVisible=false;statusNote.Text="工程已保存："+lujing;
+            config.Save(lujing);_gongchengLujing=lujing;dirty=false;unsaved.IsVisible=false;statusNote.Text="工程已保存："+lujing;
         }
-        catch(Exception ex){statusNote.Text="保存失败，修改仍在当前窗口："+ex.Message;}
-        finally{saving=false;UpdateToolbar();}
+        catch(Exception yichang){statusNote.Text="保存失败，修改仍在当前窗口："+yichang.Message;}
+        finally{saving=false;gxgjl();}
     }
     private void Change(Func<bool> mutate,string success)
     {
@@ -131,21 +131,21 @@ internal sealed partial class Stm32Hal2DeviceWindow
         try
         {
             if(!mutate())return;dirty=true;statusNote.Text=success+" 已分配 "+config.Routes.Count+" 个引脚。";
-            UpdateToolbar();refreshPins?.Invoke();
+            gxgjl();refreshPins?.Invoke();
         }
-        catch(Exception ex){statusNote.Text="修改未应用："+ex.Message;}
+        catch(Exception yichang){statusNote.Text="修改未应用："+yichang.Message;}
     }
     private IReadOnlyDictionary<string,string> PinMap()=>config?.Routes.ToDictionary(r=>r.DiePad,r=>r.Signal,StringComparer.OrdinalIgnoreCase)
         ??new Dictionary<string,string>();
     private static string RouteText(Stm32Hal2Route r)=>r.DiePad+" · "+(r.Signal=="GPIO"?"通用输入/输出（GPIO）":Stm32ChineseUi.WithToken(Stm32ChineseUi.Signal(r.Signal),r.Signal))
-        +(r.Alternate is {} af?" · AF"+af:"");
-    private void RenderPinEditor(StackPanel panel,string position)
+        +(r.Alternate is {} fuyongGongneng?" · AF"+fuyongGongneng:"");
+    private void scyjbjq(StackPanel panel,string position)
     {
         if(config is null){panel.Children.Add(Text("浏览模式。要配置此引脚，请选择完整型号并点击“配置引脚”。"));return;}
         var dangqianZhi=config.Routes.FirstOrDefault(r=>r.Position==position);
         panel.Children.Add(Id(Text(dangqianZhi is null?"当前：未分配":"当前："+RouteText(dangqianZhi),true),"Hal2CurrentRoute"));
         IReadOnlyList<Stm32Hal2Route> houxuanJi;
-        try{houxuanJi=config.Candidates(position);}catch(Exception ex){panel.Children.Add(Text("此焊盘不能编辑："+ex.Message));return;}
+        try{houxuanJi=config.Candidates(position);}catch(Exception yichang){panel.Children.Add(Text("此焊盘不能编辑："+yichang.Message));return;}
         if(houxuanJi.Count>0)
         {
             var xuanxiang=Id(new ComboBox{ItemsSource=houxuanJi,SelectedItem=dangqianZhi,PlaceholderText="选择引脚功能",
@@ -159,7 +159,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
         else panel.Children.Add(Text("此焊盘没有已验证可分配的功能（可能为电源、调试、共享或受限制的引脚）。"));
         if(dangqianZhi!=null)
         {
-            if(dangqianZhi.Signal=="GPIO"&&config.SupportsGpioSettings(position))RenderGpioEditor(panel,position);
+            if(dangqianZhi.Signal=="GPIO"&&config.SupportsGpioSettings(position))scgpiobjq(panel,position);
             var clear=Id(new Button{Content="取消该脚分配"},"Hal2RemoveRoute");
             clear.Click+=(_,_)=>Change(()=>config.Remove(position),"已取消分配。");panel.Children.Add(clear);
         }

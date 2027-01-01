@@ -41,16 +41,16 @@ public static class SystemConfiguration
             var w=project.Wireless;
             if(w.WifiMode is not ("STA" or "AP" or "APSTA"))error("Wi-Fi 工作模式不正确。");
             // Retain inactive role settings when switching modes, but do not validate or emit them.
-            void CheckCredentials(string role,string ssid,string password)
+            void jcpj(string role,string ssid,string password)
             {
                 if(Encoding.UTF8.GetByteCount(ssid)>32)error($"Wi-Fi {role} SSID 最多 32 字节。");
                 if(password.Contains('\0')||(password.Length>0&&Encoding.UTF8.GetByteCount(password) is <8 or >63))error($"Wi-Fi {role} 密码应为空或为 8–63 字节，且不得包含 NUL 字符。");
             }
-            if(w.WifiMode is "STA" or "APSTA")CheckCredentials("STA",w.StaSsid,w.StaPassword);
+            if(w.WifiMode is "STA" or "APSTA")jcpj("STA",w.StaSsid,w.StaPassword);
             if(w.WifiMode is "AP" or "APSTA")
             {
                 if(w.ApSsid.Length==0||w.ApChannel is <1 or >13||w.ApConnections is <1 or >8)error("Wi-Fi AP 参数无效。");
-                CheckCredentials("AP",w.ApSsid,w.ApPassword);
+                jcpj("AP",w.ApSsid,w.ApPassword);
             }
         }
         if(project.EnableBluetooth)

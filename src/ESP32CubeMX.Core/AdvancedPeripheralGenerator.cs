@@ -104,8 +104,8 @@ internal static class AdvancedPeripheralGenerator
                 break;
             case "RMTTX":
             case "RMTRX":
-                bool tx=p.Kind=="RMTTX";
-                string moshi=tx?"tx":"rx";
+                bool fasongXinhao=p.Kind=="RMTTX";
+                string moshi=fasongXinhao?"tx":"rx";
                 int words=N("MemorySymbols",0)>0?N("MemorySymbols",0):HardwareDatabase.Get(project.Target).Count("RMT_MEM_WORDS_PER_CHANNEL");
                 if(words<=0)throw new InvalidOperationException("RMT 内存块长度资料缺失。");
                 int rmtPriority=N("InterruptPriority",0);
@@ -116,7 +116,7 @@ internal static class AdvancedPeripheralGenerator
                     if(rmtPriority==0)rmtPriority=fenzu.Select(x=>ConfigValidator.Number(x,"InterruptPriority",0)).FirstOrDefault(x=>x>0);
                     if(rmtClock=="RMT_CLK_SRC_DEFAULT")rmtClock=fenzu.Select(x=>x.ClockSource).FirstOrDefault(c=>c.Length>0&&c!="RMT_CLK_SRC_DEFAULT")??rmtClock;
                 }
-                add($"rmt_{moshi}_channel_config_t {biaoshi}_cfg = {{ .gpio_num = {Pin(tx?"OUT":"IN")}, .clk_src = {rmtClock}, .resolution_hz = {N("ResolutionHz",1000000)}, .mem_block_symbols = {words}, {(tx?$".trans_queue_depth = {N("QueueSize",4)}, ":"")}.intr_priority = {rmtPriority}, .flags.invert_{(tx?"out":"in")} = {N("Invert",0)}, .flags.with_dma = {N("Dma",0)} }};");
+                add($"rmt_{moshi}_channel_config_t {biaoshi}_cfg = {{ .gpio_num = {Pin(fasongXinhao?"OUT":"IN")}, .clk_src = {rmtClock}, .resolution_hz = {N("ResolutionHz",1000000)}, .mem_block_symbols = {words}, {(fasongXinhao?$".trans_queue_depth = {N("QueueSize",4)}, ":"")}.intr_priority = {rmtPriority}, .flags.invert_{(fasongXinhao?"out":"in")} = {N("Invert",0)}, .flags.with_dma = {N("Dma",0)} }};");
                 add($"ESP_ERROR_CHECK(rmt_new_{moshi}_channel(&{biaoshi}_cfg, &{handle}));");
                 add($"ESP_ERROR_CHECK(rmt_enable({handle}));");
                 break;
@@ -215,14 +215,14 @@ internal static class AdvancedPeripheralGenerator
                 int banben=HardwareDatabase.Get(project.Target).Count("TOUCH_SENSOR_VERSION");
                 string yangben=banben switch {1=>"TOUCH_SENSOR_V1_DEFAULT_SAMPLE_CONFIG(5.0, TOUCH_VOLT_LIM_L_0V5, TOUCH_VOLT_LIM_H_1V7)",2=>"TOUCH_SENSOR_V2_DEFAULT_SAMPLE_CONFIG(500, TOUCH_VOLT_LIM_L_0V5, TOUCH_VOLT_LIM_H_2V2)",_=>"TOUCH_SENSOR_V3_DEFAULT_SAMPLE_CONFIG2(3, 29, 8, 3)"};
                 string threshold=banben==1?"abs_active_thresh":"active_thresh";
-                string extra=banben switch {1=>", .charge_speed = TOUCH_CHARGE_SPEED_7, .init_charge_volt = TOUCH_INIT_CHARGE_VOLT_DEFAULT, .group = TOUCH_CHAN_TRIG_GROUP_BOTH",2=>", .charge_speed = TOUCH_CHARGE_SPEED_7, .init_charge_volt = TOUCH_INIT_CHARGE_VOLT_DEFAULT",_=>""};
+                string ewaiXiang=banben switch {1=>", .charge_speed = TOUCH_CHARGE_SPEED_7, .init_charge_volt = TOUCH_INIT_CHARGE_VOLT_DEFAULT, .group = TOUCH_CHAN_TRIG_GROUP_BOTH",2=>", .charge_speed = TOUCH_CHARGE_SPEED_7, .init_charge_volt = TOUCH_INIT_CHARGE_VOLT_DEFAULT",_=>""};
                 add($"static touch_sensor_sample_config_t {biaoshi}_sample[1] = {{ {yangben} }};");
                 add($"touch_sensor_config_t {biaoshi}_cfg = TOUCH_SENSOR_DEFAULT_BASIC_CONFIG(1, {biaoshi}_sample);");
                 add($"ESP_ERROR_CHECK(touch_sensor_new_controller(&{biaoshi}_cfg, &{handle}));");
-                add($"touch_channel_config_t {biaoshi}_chcfg = {{ .{threshold} = {{ {N("Threshold",1000)} }}{extra} }};");
-                foreach(var assignment in project.Pins.Where(a=>a.Function.StartsWith(p.Instance+"_CH")))
+                add($"touch_channel_config_t {biaoshi}_chcfg = {{ .{threshold} = {{ {N("Threshold",1000)} }}{ewaiXiang} }};");
+                foreach(var fenpei in project.Pins.Where(a=>a.Function.StartsWith(p.Instance+"_CH")))
                 {
-                    int ch=int.Parse(assignment.Function.Split("CH")[1]);
+                    int ch=int.Parse(fenpei.Function.Split("CH")[1]);
                     declarations.AppendLine($"touch_channel_handle_t {handle}_ch{ch};");
                     add($"ESP_ERROR_CHECK(touch_sensor_new_channel({handle}, {ch}, &{biaoshi}_chcfg, &{handle}_ch{ch}));");
                 }
@@ -271,10 +271,10 @@ internal static class AdvancedPeripheralGenerator
                 add($"ESP_ERROR_CHECK(esp_ieee802154_set_channel({N("Channel",15)})); ESP_ERROR_CHECK(esp_ieee802154_set_panid({N("PanId",4660)})); ESP_ERROR_CHECK(esp_ieee802154_set_short_address({N("ShortAddress",1)}));");
                 break;
             case "AnalogComparator":
-                bool external=N("ExternalReference",0)==1;
-                add($"ana_cmpr_config_t {biaoshi}_cfg = {{ .unit = (ana_cmpr_unit_t){index}, .clk_src = {Clock("ANA_CMPR_CLK_SRC_DEFAULT")}, .ref_src = ANA_CMPR_REF_SRC_{(external?"EXTERNAL":"INTERNAL")}, .cross_type = (ana_cmpr_cross_type_t){N("CrossType",3)}, .intr_priority = {N("InterruptPriority",0)} }};");
+                bool waibuXiang=N("ExternalReference",0)==1;
+                add($"ana_cmpr_config_t {biaoshi}_cfg = {{ .unit = (ana_cmpr_unit_t){index}, .clk_src = {Clock("ANA_CMPR_CLK_SRC_DEFAULT")}, .ref_src = ANA_CMPR_REF_SRC_{(waibuXiang?"EXTERNAL":"INTERNAL")}, .cross_type = (ana_cmpr_cross_type_t){N("CrossType",3)}, .intr_priority = {N("InterruptPriority",0)} }};");
                 add($"ESP_ERROR_CHECK(ana_cmpr_new_unit(&{biaoshi}_cfg, &{handle}));");
-                if(!external){add($"ana_cmpr_internal_ref_config_t {biaoshi}_ref = {{ .ref_volt = (ana_cmpr_ref_voltage_t){N("ReferencePercent",5)} }};");add($"ESP_ERROR_CHECK(ana_cmpr_set_internal_reference({handle}, &{biaoshi}_ref));");}
+                if(!waibuXiang){add($"ana_cmpr_internal_ref_config_t {biaoshi}_ref = {{ .ref_volt = (ana_cmpr_ref_voltage_t){N("ReferencePercent",5)} }};");add($"ESP_ERROR_CHECK(ana_cmpr_set_internal_reference({handle}, &{biaoshi}_ref));");}
                 if(N("DebounceUs",0)>0){add($"ana_cmpr_debounce_config_t {biaoshi}_db = {{ .wait_us = {N("DebounceUs",0)} }};");add($"ESP_ERROR_CHECK(ana_cmpr_set_debounce({handle}, &{biaoshi}_db));");}
                 if(N("CrossType",3)!=0)
                 {
@@ -301,8 +301,8 @@ internal static class AdvancedPeripheralGenerator
                 add($"{biaoshi}_io.clock_config.rmii.clock_mode = EMAC_CLK_EXT_IN; {biaoshi}_io.clock_config.rmii.clock_gpio = {Pin("REFCLK")};");
                 if(project.Target=="esp32p4")
                 {
-                    foreach(var (field,xinhao) in new[]{("tx_en_num","TXEN"),("txd0_num","TXD0"),("txd1_num","TXD1"),("crs_dv_num","CRSDV"),("rxd0_num","RXD0"),("rxd1_num","RXD1")})
-                        add($"{biaoshi}_io.emac_dataif_gpio.rmii.{field} = {Pin(xinhao)};");
+                    foreach(var (ziduan,xinhao) in new[]{("tx_en_num","TXEN"),("txd0_num","TXD0"),("txd1_num","TXD1"),("crs_dv_num","CRSDV"),("rxd0_num","RXD0"),("rxd1_num","RXD1")})
+                        add($"{biaoshi}_io.emac_dataif_gpio.rmii.{ziduan} = {Pin(xinhao)};");
                 }
                 add($"esp_eth_mac_t *{biaoshi}_mac = esp_eth_mac_new_esp32(&{biaoshi}_io, &{biaoshi}_mac_cfg); ESP_ERROR_CHECK({biaoshi}_mac ? ESP_OK : ESP_ERR_NO_MEM);");
                 add($"esp_eth_phy_t *{biaoshi}_phy = esp_eth_phy_new_{phy}(&{biaoshi}_phy_cfg); ESP_ERROR_CHECK({biaoshi}_phy ? ESP_OK : ESP_ERR_NO_MEM);");
@@ -347,11 +347,11 @@ internal static class AdvancedPeripheralGenerator
                 break;
             case "Zigbee":
                 includes.Add("ha/esp_zigbee_ha_standard.h");
-                int role=N("Role",0);
-                string roleName=role switch{1=>"ESP_ZB_DEVICE_TYPE_ROUTER",2=>"ESP_ZB_DEVICE_TYPE_COORDINATOR",_=>"ESP_ZB_DEVICE_TYPE_ED"};
-                string nwk=role==0?".nwk_cfg.zed_cfg = { .ed_timeout = ESP_ZB_ED_AGING_TIMEOUT_64MIN, .keep_alive = 3000 }":".nwk_cfg.zczr_cfg = { .max_children = 10 }";
-                string commissioning=N("Commissioning",0)==1?$"if ((type == ESP_ZB_BDB_SIGNAL_DEVICE_FIRST_START || type == ESP_ZB_BDB_SIGNAL_DEVICE_REBOOT) && signal->esp_err_status == ESP_OK && esp_zb_bdb_is_factory_new()) (void)esp_zb_bdb_start_top_level_commissioning({(role==2?"ESP_ZB_BDB_MODE_NETWORK_FORMATION":"ESP_ZB_BDB_MODE_NETWORK_STEERING")});":"";
-                if(role==2&&N("Commissioning",0)==1)commissioning+=" if (type == ESP_ZB_BDB_SIGNAL_FORMATION && signal->esp_err_status == ESP_OK) (void)esp_zb_bdb_start_top_level_commissioning(ESP_ZB_BDB_MODE_NETWORK_STEERING);";
+                int juese=N("Role",0);
+                string roleName=juese switch{1=>"ESP_ZB_DEVICE_TYPE_ROUTER",2=>"ESP_ZB_DEVICE_TYPE_COORDINATOR",_=>"ESP_ZB_DEVICE_TYPE_ED"};
+                string nwk=juese==0?".nwk_cfg.zed_cfg = { .ed_timeout = ESP_ZB_ED_AGING_TIMEOUT_64MIN, .keep_alive = 3000 }":".nwk_cfg.zczr_cfg = { .max_children = 10 }";
+                string commissioning=N("Commissioning",0)==1?$"if ((type == ESP_ZB_BDB_SIGNAL_DEVICE_FIRST_START || type == ESP_ZB_BDB_SIGNAL_DEVICE_REBOOT) && signal->esp_err_status == ESP_OK && esp_zb_bdb_is_factory_new()) (void)esp_zb_bdb_start_top_level_commissioning({(juese==2?"ESP_ZB_BDB_MODE_NETWORK_FORMATION":"ESP_ZB_BDB_MODE_NETWORK_STEERING")});":"";
+                if(juese==2&&N("Commissioning",0)==1)commissioning+=" if (type == ESP_ZB_BDB_SIGNAL_FORMATION && signal->esp_err_status == ESP_OK) (void)esp_zb_bdb_start_top_level_commissioning(ESP_ZB_BDB_MODE_NETWORK_STEERING);";
                 declarations.AppendLine($"__attribute__((weak)) void esp_zb_app_signal_handler(esp_zb_app_signal_t *signal) {{ esp_zb_app_signal_type_t type = (esp_zb_app_signal_type_t)*signal->p_app_signal; if (type == ESP_ZB_ZDO_SIGNAL_SKIP_STARTUP) (void)esp_zb_bdb_start_top_level_commissioning(ESP_ZB_BDB_MODE_INITIALIZATION); {commissioning} }}");
                 declarations.AppendLine($"static void mx_{biaoshi}_task(void *arg) {{ (void)arg; esp_zb_cfg_t network = {{ .esp_zb_role = {roleName}, .install_code_policy = false, {nwk} }}; esp_zb_init(&network); esp_zb_on_off_light_cfg_t light = ESP_ZB_DEFAULT_ON_OFF_LIGHT_CONFIG(); esp_zb_ep_list_t *ep = esp_zb_on_off_light_ep_create({N("Endpoint",10)}, &light); ESP_ERROR_CHECK(ep ? ESP_OK : ESP_ERR_NO_MEM); esp_zb_device_register(ep); esp_zb_set_primary_network_channel_set(1UL << {N("Channel",15)}); ESP_ERROR_CHECK(esp_zb_start(false)); esp_zb_stack_main_loop(); vTaskDelete(NULL); }}");
                 add($"esp_zb_platform_config_t {biaoshi}_cfg = {{ .radio_config = {{ .radio_mode = ZB_RADIO_MODE_NATIVE }}, .host_config = {{ .host_connection_mode = ZB_HOST_CONNECTION_MODE_NONE }} }};");

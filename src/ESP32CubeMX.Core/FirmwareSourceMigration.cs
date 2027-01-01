@@ -16,7 +16,7 @@ public static class FirmwareSourceMigration
         string gen=Path.GetFullPath(directory);
         string manifest=Path.Combine(gen,".esp32mx-generated.json");
         if(!File.Exists(manifest)||!File.Exists(Path.Combine(gen,"project.espmx")))throw new IOException("请选择 ESP32CubeMX 已生成的工程目录。");
-        var known=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(manifest))??[];
+        var yizhiXiang=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(manifest))??[];
         var wenjianJi=new List<SourceFile>();
         foreach(string sub in new[]{"main","components"})
         {
@@ -25,7 +25,7 @@ public static class FirmwareSourceMigration
             foreach(string lujing in Directory.EnumerateFiles(wenjianjia,"*",new EnumerationOptions{RecurseSubdirectories=true,AttributesToSkip=FileAttributes.ReparsePoint}))
             {
                 string xiangduiXiang=Path.GetRelativePath(gen,lujing).Replace('\\','/');
-                known.TryGetValue(xiangduiXiang,out string? zhi);
+                yizhiXiang.TryGetValue(xiangduiXiang,out string? zhi);
                 wenjianJi.Add(new(xiangduiXiang,lujing,zhi is not null,zhi));
             }
         }
@@ -39,23 +39,23 @@ public static class FirmwareSourceMigration
         if(!lujing.StartsWith(Path.TrimEndingDirectorySeparator(gen)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new IOException("迁移文件路径无效。");
         return lujing;
     }
-    private static bool IsText(SourceFile file)=>Path.GetExtension(file.Relative).ToLowerInvariant() is ".c" or ".h" or ".cpp" or ".cc" or ".hpp" or ".s" or ".txt" or ".cmake" or ".yml" or ".yaml";
+    private static bool sfwb(SourceFile file)=>Path.GetExtension(file.Relative).ToLowerInvariant() is ".c" or ".h" or ".cpp" or ".cc" or ".hpp" or ".s" or ".txt" or ".cmake" or ".yml" or ".yaml";
     private static bool Matches(SourceFile file,string text,UserCodeMerger merger)=>file.Known?.StartsWith("user-v1:",StringComparison.Ordinal)==true?file.Known=="user-v1:"+Hash(merger.Skeleton):file.Known==Hash(text);
 
     private static string Remap(string text,EspMigrationResult plan)
     {
         var yinjiaoJi=new Dictionary<int,int>();var shiliJi=new Dictionary<string,string>(StringComparer.Ordinal);
-        foreach(var map in plan.Mappings)
+        foreach(var yingshe in plan.Mappings)
         {
-            var pipeiJieguo=Regex.Match(map.Item,@"^GPIO(\d+)$");
-            var target=Regex.Match(map.Destination,@"^GPIO(\d+)\s*/");
+            var pipeiJieguo=Regex.Match(yingshe.Item,@"^GPIO(\d+)$");
+            var target=Regex.Match(yingshe.Destination,@"^GPIO(\d+)\s*/");
             if(pipeiJieguo.Success&&target.Success)yinjiaoJi[int.Parse(pipeiJieguo.Groups[1].Value)]=int.Parse(target.Groups[1].Value);
-            if(map.Item=="外设"&&map.State=="已迁移")shiliJi[map.Source]=map.Destination;
+            if(yingshe.Item=="外设"&&yingshe.State=="已迁移")shiliJi[yingshe.Source]=yingshe.Destination;
         }
         // Skip comments and literals, replacing only exact recognized SDK identifiers in code.
         return Regex.Replace(text,@"(?s)/\*.*?\*/|//[^\r\n]*|""(?:\\.|[^""\\])*""|'(?:\\.|[^'\\])*'|(?<gpio>\bGPIO_NUM_(?<n>\d+)\b)|(?<bus>\b(?<prefix>UART|I2C)_NUM_(?<b>\d+)\b)|(?<spi>\bSPI(?<s>\d+)_HOST\b)|(?<handle>\bmx_(?<h>[a-z]+\d+)(?=\b|_))",m=>
         {
-            if(m.Groups["gpio"].Success&&int.TryParse(m.Groups["n"].Value,out int n)&&yinjiaoJi.TryGetValue(n,out int mapped))return "GPIO_NUM_"+mapped;
+            if(m.Groups["gpio"].Success&&int.TryParse(m.Groups["n"].Value,out int n)&&yinjiaoJi.TryGetValue(n,out int yiyingsheXiang))return "GPIO_NUM_"+yiyingsheXiang;
             if(m.Groups["bus"].Success)
             {
                 string qianzhui=m.Groups["prefix"].Value;
@@ -73,7 +73,7 @@ public static class FirmwareSourceMigration
         foreach(var wenjian in Files(sourceDirectory))
         {
             if(!wenjian.Managed){changes.Add(new(wenjian.Relative,"保留","用户自定义源码或资源。"));continue;}
-            if(!IsText(wenjian))continue;
+            if(!sfwb(wenjian))continue;
             string wenben=File.ReadAllText(wenjian.FullPath);var merger=new UserCodeMerger(wenben);
             if(merger.HasContent)
             {
@@ -98,29 +98,29 @@ public static class FirmwareSourceMigration
             if(!wenjian.Managed&&!File.Exists(mubiao))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(mubiao)!);
-                if(IsText(wenjian))ProjectStore.WriteAtomically(mubiao,Remap(File.ReadAllText(wenjian.FullPath),plan));else File.Copy(wenjian.FullPath,mubiao);
+                if(sfwb(wenjian))ProjectStore.WriteAtomically(mubiao,Remap(File.ReadAllText(wenjian.FullPath),plan));else File.Copy(wenjian.FullPath,mubiao);
                 changes.Add(new(wenjian.Relative,"已复制","保留用户自定义源码或资源；已更新已知 SDK 标识。"));continue;
             }
-            if(wenjian.Managed&&IsText(wenjian))
+            if(wenjian.Managed&&sfwb(wenjian))
             {
-                string wenben=File.ReadAllText(wenjian.FullPath);var old=new UserCodeMerger(wenben);
-                if(wenjian.Relative=="main/CMakeLists.txt"&&!Matches(wenjian,wenben,old))
+                string wenben=File.ReadAllText(wenjian.FullPath);var jiuXiang=new UserCodeMerger(wenben);
+                if(wenjian.Relative=="main/CMakeLists.txt"&&!Matches(wenjian,wenben,jiuXiang))
                 {
                     ProjectStore.WriteAtomically(mubiao,wenben);
                     changes.Add(new(wenjian.Relative,"保留用户构建配置","保留自定义应用源文件和组件依赖。"));
                     continue;
                 }
-                if(Matches(wenjian,wenben,old))
+                if(Matches(wenjian,wenben,jiuXiang))
                 {
-                    if(!old.HasContent)continue;
+                    if(!jiuXiang.HasContent)continue;
                     if(File.Exists(mubiao))
                     {
                         try
                         {
-                            var template=new UserCodeMerger(File.ReadAllText(mubiao));
-                            var translated=new UserCodeMerger(old.TransformUserCode(body=>Remap(body,plan)));
-                            if(!template.HasBlocks)throw new IOException("目标模板无对应区块。");
-                            ProjectStore.WriteAtomically(mubiao,template.Merge(translated));
+                            var muban=new UserCodeMerger(File.ReadAllText(mubiao));
+                            var translated=new UserCodeMerger(jiuXiang.TransformUserCode(body=>Remap(body,plan)));
+                            if(!muban.HasBlocks)throw new IOException("目标模板无对应区块。");
+                            ProjectStore.WriteAtomically(mubiao,muban.Merge(translated));
                             changes.Add(new(wenjian.Relative,"用户代码已迁移","保留标记区块及已知 GPIO/外设标识。"));continue;
                         }
                         catch(IOException){}
@@ -142,7 +142,7 @@ public static class FirmwareSourceMigration
         {
             if(wenjian.Managed)
             {
-                if(!IsText(wenjian))continue;
+                if(!sfwb(wenjian))continue;
                 string wenben=File.ReadAllText(wenjian.FullPath);var merger=new UserCodeMerger(wenben);
                 if(Matches(wenjian,wenben,merger)&&!merger.HasContent)continue;
             }

@@ -17,7 +17,7 @@ public static class ClockCatalog
         if(!Patterns.TryGetValue(kind,out var pipeiMoshi))return [];
         // The PARLIO transmitter generator drives its own clock, and has no input-clock GPIO route.
         bool Routed(string symbol)=>!(kind=="PARLIO" && symbol.EndsWith("_EXTERNAL",StringComparison.Ordinal));
-        if(kind is ("SPI" or "TWAI" or "LP_I2C" or "LP_UART" or "MIPI_CSI")&&IdfVersionSupport.TryResolve(project,out var profile,out _)&&profile.Numeric<new Version(5,5))return [];
+        if(kind is ("SPI" or "TWAI" or "LP_I2C" or "LP_UART" or "MIPI_CSI")&&IdfVersionSupport.TryResolve(project,out var peizhiZiliao,out _)&&peizhiZiliao.Numeric<new Version(5,5))return [];
         if(project.Framework==ProjectFrameworks.EspIdf&&!string.IsNullOrWhiteSpace(project.SdkPath))
         {
             string toubu=Path.Combine(project.SdkPath,"components","soc",project.Target,"include","soc","clk_tree_defs.h");

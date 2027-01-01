@@ -23,11 +23,11 @@ public static partial class SchematicRecognizer
         while(queue.Count>0)
         {
             var point=queue.Dequeue();
-            if(!visited.Add(point.Net)||IsGroundNet(point.Net)||IsPowerNet(point.Net)||!nets.TryGetValue(point.Net,out var endpoints))continue;
-            foreach(var (component,yinjiao) in endpoints)
+            if(!visited.Add(point.Net)||IsGroundNet(point.Net)||IsPowerNet(point.Net)||!nets.TryGetValue(point.Net,out var duandianJi))continue;
+            foreach(var (component,yinjiao) in duandianJi)
             {
                 yield return new(component,yinjiao,$"{point.Path} → {component.Reference}.{yinjiao.Name}");
-                if(point.Hops>=maximumHops||(!IsResistor(component)&&!(switches&&IsSwitch(component))))continue;
+                if(point.Hops>=maximumHops||(!IsResistor(component)&&!(switches&&sfwkg(component))))continue;
                 var distinct=component.Pins.Where(p=>!string.IsNullOrWhiteSpace(p.Net)).Select(p=>p.Net!).Distinct(StringComparer.Ordinal).ToArray();
                 if(distinct.Length!=2)continue;
                 foreach(string other in distinct.Where(n=>n!=point.Net))
@@ -41,7 +41,7 @@ public static partial class SchematicRecognizer
     private static bool IsCrystal32K(SchematicComponent component)=>
         Regex.IsMatch(ComponentText(component),@"32[.,]?768\s*(?:K\s*HZ)?|32768\s*HZ",RegexOptions.IgnoreCase)&&
         (Regex.IsMatch(component.Reference,@"^(X|Y|XTAL)\d+",RegexOptions.IgnoreCase)||Regex.IsMatch(ComponentText(component),@"CRYSTAL|晶振|晶体",RegexOptions.IgnoreCase));
-    private static bool IsUsbConnector(SchematicComponent component)=>
+    private static bool sfusbljq(SchematicComponent component)=>
         Regex.IsMatch(ComponentText(component),@"USB|TYPE[\s-]*C|TYPE[\s-]*A|TYPE[\s-]*B",RegexOptions.IgnoreCase)&&
         (component.Reference.StartsWith("USB",StringComparison.OrdinalIgnoreCase)||Regex.IsMatch(ComponentText(component),@"CONNECTOR|连接器|TYPE[\s-]*[CAB]|插座",RegexOptions.IgnoreCase));
     internal static bool UsbRole(string name,bool plus)
@@ -49,10 +49,10 @@ public static partial class SchematicRecognizer
         // Preserve polarity signs, including the common UD+/UD- and USB_D_P/USB_D_N spellings.
         string wenben=name.Trim().ToUpperInvariant().Replace('−','-').Replace('–','-').Replace('＋','+');
         wenben=Regex.Replace(wenben,@"(?:[_\s-](?:MCU|CPU|CONN|CONNECTOR|IN|OUT|PHY|ESD|HOST|DEVICE))+$","");
-        string role=plus?@"(?:DP|D\+|DPLUS|D_P|D_POS|DPOS|P)":@"(?:DN|DM|D-|DMINUS|D_N|D_M|D_NEG|DNEG|N)";
+        string juese=plus?@"(?:DP|D\+|DPLUS|D_P|D_POS|DPOS|P)":@"(?:DN|DM|D-|DMINUS|D_N|D_M|D_NEG|DNEG|N)";
         // P/N alone is accepted only with an explicit USB prefix.
         string plain=plus?@"(?:DP|D\+|DPLUS|D_P|D_POS|DPOS)":@"(?:DN|DM|D-|DMINUS|D_N|D_M|D_NEG|DNEG)";
-        return Regex.IsMatch(wenben,$@"^(?:(?:USB(?:2(?:\.0)?|FS|OTG)?|USBD|UD|U)[_\s-]*{role}|{plain})\d*$")||
+        return Regex.IsMatch(wenben,$@"^(?:(?:USB(?:2(?:\.0)?|FS|OTG)?|USBD|UD|U)[_\s-]*{juese}|{plain})\d*$")||
                Regex.IsMatch(wenben,$@"^(?:USB[_\s-]*)?UD{(plus?@"\+":"-")}\d*$");
     }
 
@@ -66,10 +66,10 @@ public static partial class SchematicRecognizer
             .GroupBy(x=>x.Pin.Net!,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToList(),StringComparer.Ordinal);
         var plus=Trace(positive,nets).Where(e=>UsbRole(e.Pin.Name,true)).ToArray();
         var minus=Trace(negative,nets).Where(e=>UsbRole(e.Pin.Name,false)).ToArray();
-        var pair=plus.SelectMany(p=>minus.Where(m=>m.Component.Reference==p.Component.Reference&&IsUsbConnector(p.Component)).Select(m=>(Plus:p,Minus:m))).FirstOrDefault();
-        if(pair.Plus is not null)
+        var peidui=plus.SelectMany(p=>minus.Where(m=>m.Component.Reference==p.Component.Reference&&sfusbljq(p.Component)).Select(m=>(Plus:p,Minus:m))).FirstOrDefault();
+        if(peidui.Plus is not null)
         {
-            connector=pair.Plus.Component;evidence=$"{pair.Plus.Path}；{pair.Minus.Path}，对应 USB 专用差分引脚";return true;
+            connector=peidui.Plus.Component;evidence=$"{peidui.Plus.Path}；{peidui.Minus.Path}，对应 USB 专用差分引脚";return true;
         }
         if(!UsbRole(positive,true)||!UsbRole(negative,false))return false;
         evidence=$"芯片固定 USB 焊盘连接明确的差分网络 {positive} / {negative}";
@@ -84,18 +84,18 @@ public static partial class SchematicRecognizer
         Dictionary<string,List<(SchematicComponent Component,SchematicPin Pin)>> nets,Dictionary<int,SchematicProposal> pins,List<SchematicProposal> proposals,
         Action<string,string,string,string,string,SchematicConfidence> addPeripheral,Func<ConnectedPin,string,SchematicConfidence,string,string,bool,bool,bool> addPin)
     {
-        if(DedicatedPinFunctions.CrystalPair(target) is { } crystal&&connected.TryGetValue(crystal.Positive,out var xp)&&connected.TryGetValue(crystal.Negative,out var xn))
+        if(DedicatedPinFunctions.CrystalPair(target) is { } jingzhen&&connected.TryGetValue(jingzhen.Positive,out var xp)&&connected.TryGetValue(jingzhen.Negative,out var xn))
         {
-            var part=snapshot.Components.FirstOrDefault(c=>IsCrystal32K(c)&&c.Pins.Any(p=>p.Net==xp.Net)&&c.Pins.Any(p=>p.Net==xn.Net));
-            if(part is not null)
+            var bujian=snapshot.Components.FirstOrDefault(c=>IsCrystal32K(c)&&c.Pins.Any(p=>p.Net==xp.Net)&&c.Pins.Any(p=>p.Net==xn.Net));
+            if(bujian is not null)
             {
-                string evidence=$"{part.Reference}（32.768 kHz 晶振）跨接 {xp.Net} / {xn.Net}，对应芯片 RTC 晶振专用焊盘";
-                addPin(xp,DedicatedPinFunctions.CrystalPlus,SchematicConfidence.Confirmed,evidence,"RTC 外部 32.768 kHz 晶振正端；生成时配置外部 RTC 时钟。",false,false);
-                addPin(xn,DedicatedPinFunctions.CrystalMinus,SchematicConfidence.Confirmed,evidence,"RTC 外部晶振负端，保留对应 GPIO。",false,false);
+                string zhengju=$"{bujian.Reference}（32.768 kHz 晶振）跨接 {xp.Net} / {xn.Net}，对应芯片 RTC 晶振专用焊盘";
+                addPin(xp,DedicatedPinFunctions.CrystalPlus,SchematicConfidence.Confirmed,zhengju,"RTC 外部 32.768 kHz 晶振正端；生成时配置外部 RTC 时钟。",false,false);
+                addPin(xn,DedicatedPinFunctions.CrystalMinus,SchematicConfidence.Confirmed,zhengju,"RTC 外部晶振负端，保留对应 GPIO。",false,false);
             }
         }
-        if(DedicatedPinFunctions.UsbPair(target) is not { } usb||!connected.TryGetValue(usb.Positive,out var dp)||!connected.TryGetValue(usb.Negative,out var dm))return;
-        if(!UsbPairEvidence(snapshot,dp.Net,dm.Net,out string usbEvidence,out var connector))return;
+        if(DedicatedPinFunctions.UsbPair(target) is not { } tongyongChuanxingZongxian||!connected.TryGetValue(tongyongChuanxingZongxian.Positive,out var dp)||!connected.TryGetValue(tongyongChuanxingZongxian.Negative,out var dm))return;
+        if(!UsbPairEvidence(snapshot,dp.Net,dm.Net,out string usbZhengju,out var connector))return;
         if(!dp.Definition.Functions.Contains(DedicatedPinFunctions.UsbPlus)||!dm.Definition.Functions.Contains(DedicatedPinFunctions.UsbMinus))return;
         string shangxiawen=dp.Net+" "+dm.Net+" "+(connector is not null?ComponentText(connector):"");
         bool host=Regex.IsMatch(shangxiawen,@"USB[_\s-]?HOST|OTG[_\s-]?HOST",RegexOptions.IgnoreCase);
@@ -105,10 +105,10 @@ public static partial class SchematicRecognizer
             PeripheralCatalog.Names(target,"USBSerialJTAG").Length>0?"USBSerialJTAG":"USBDevice";
         string? shili=PeripheralCatalog.Names(target,leibie).FirstOrDefault();
         if(shili is null)return;
-        addPin(dp,DedicatedPinFunctions.UsbPlus,SchematicConfidence.Confirmed,usbEvidence,"USB D+ 固定差分数据线。",false,false);
-        addPin(dm,DedicatedPinFunctions.UsbMinus,SchematicConfidence.Confirmed,usbEvidence,"USB D− 固定差分数据线。",false,false);
-        bool explicitMode=host||cdc||PeripheralCatalog.Names(target,"USB").Length==0;
-        addPeripheral(leibie,shili,$"{shili} USB 接口",explicitMode?"根据原理图标识匹配 USB 模式。":"原理图确认 USB 接口，默认采用芯片的 USB Serial/JTAG（或 USB Device）；可按实际用途切换模式。",usbEvidence,explicitMode?SchematicConfidence.Confirmed:SchematicConfidence.Probable);
+        addPin(dp,DedicatedPinFunctions.UsbPlus,SchematicConfidence.Confirmed,usbZhengju,"USB D+ 固定差分数据线。",false,false);
+        addPin(dm,DedicatedPinFunctions.UsbMinus,SchematicConfidence.Confirmed,usbZhengju,"USB D− 固定差分数据线。",false,false);
+        bool mingquezhidingMoshi=host||cdc||PeripheralCatalog.Names(target,"USB").Length==0;
+        addPeripheral(leibie,shili,$"{shili} USB 接口",mingquezhidingMoshi?"根据原理图标识匹配 USB 模式。":"原理图确认 USB 接口，默认采用芯片的 USB Serial/JTAG（或 USB Device）；可按实际用途切换模式。",usbZhengju,mingquezhidingMoshi?SchematicConfidence.Confirmed:SchematicConfidence.Probable);
         var proposal=proposals.FirstOrDefault(p=>p.Instance==shili&&p.IsPeripheral);
         if(proposal is not null)proposal.SuggestedDefault=true;
     }
@@ -121,27 +121,27 @@ public static partial class SchematicRecognizer
         {
             var duandian=Trace(cp.Net,nets,true).FirstOrDefault(e=>IsMux(e.Component)&&(MuxControl(e.Pin.Name)||MuxCommon(e.Pin.Name)));
             if(duandian is null)continue;
-            string evidence=$"{duandian.Path}，{duandian.Component.Name} 的引脚 {duandian.Pin.Name}";
+            string zhengju=$"{duandian.Path}，{duandian.Component.Name} 的引脚 {duandian.Pin.Name}";
             if(MuxControl(duandian.Pin.Name))
             {
                 bool enable=MuxEnable(duandian.Pin.Name);
-                if(addPin(cp,"GPIO_Output",SchematicConfidence.Confirmed,evidence,enable?"模拟多路开关使能/禁止控制；上电默认禁止通道。":"模拟多路开关地址选择控制；默认低电平。",false,false))
+                if(addPin(cp,"GPIO_Output",SchematicConfidence.Confirmed,zhengju,enable?"模拟多路开关使能/禁止控制；上电默认禁止通道。":"模拟多路开关地址选择控制；默认低电平。",false,false))
                     pins[cp.Gpio].InitialHigh=enable;
                 continue;
             }
             if(Regex.IsMatch(cp.Net,@"ADC|ANALOG|AIN\d*|模拟",RegexOptions.IgnoreCase))
             {
-                string? adc=cp.Definition.Functions.FirstOrDefault(f=>f.StartsWith("ADC",StringComparison.Ordinal));
-                if(adc is not null)
+                string? moshuZhuanhuan=cp.Definition.Functions.FirstOrDefault(f=>f.StartsWith("ADC",StringComparison.Ordinal));
+                if(moshuZhuanhuan is not null)
                 {
-                    string shili=adc.Split('_')[0];
-                    addPeripheral("ADC",shili,$"{shili} 模拟采样","模拟多路开关公共端，采样范围与衰减采用默认配置。",evidence,SchematicConfidence.Confirmed);
-                    addPin(cp,adc,SchematicConfidence.Confirmed,evidence,"公共端明确标记模拟输入，使用硬件 ADC 通道。",false,false);
+                    string shili=moshuZhuanhuan.Split('_')[0];
+                    addPeripheral("ADC",shili,$"{shili} 模拟采样","模拟多路开关公共端，采样范围与衰减采用默认配置。",zhengju,SchematicConfidence.Confirmed);
+                    addPin(cp,moshuZhuanhuan,SchematicConfidence.Confirmed,zhengju,"公共端明确标记模拟输入，使用硬件 ADC 通道。",false,false);
                 }
             }
             else if(Regex.IsMatch(cp.Net,@"^(?:D(?:ATA)?IN|DIGITAL[_-]?IN)(?:\d+)?$",RegexOptions.IgnoreCase))
             {
-                if(addPin(cp,"GPIO_Input",SchematicConfidence.Probable,evidence,"DIN 标识建议数字输入；若外部通道用于模拟采样，可切换到对应 ADC。",false,false))
+                if(addPin(cp,"GPIO_Input",SchematicConfidence.Probable,zhengju,"DIN 标识建议数字输入；若外部通道用于模拟采样，可切换到对应 ADC。",false,false))
                     pins[cp.Gpio].SuggestedDefault=true;
             }
         }
@@ -170,8 +170,8 @@ public static partial class SchematicRecognizer
 
     private static (bool Up,bool Down) ExternalPull(ConnectedPin cp,Dictionary<string,List<(SchematicComponent Component,SchematicPin Pin)>> nets)
     {
-        if(!nets.TryGetValue(cp.Net,out var endpoints))return (false,false);
-        var rails=endpoints.Where(e=>IsResistor(e.Component)).SelectMany(e=>e.Component.Pins).Select(p=>p.Net).Where(n=>n is not null).ToArray();
+        if(!nets.TryGetValue(cp.Net,out var duandianJi))return (false,false);
+        var rails=duandianJi.Where(e=>IsResistor(e.Component)).SelectMany(e=>e.Component.Pins).Select(p=>p.Net).Where(n=>n is not null).ToArray();
         return (rails.Any(n=>IsPowerNet(n!)),rails.Any(n=>IsGroundNet(n!)));
     }
 
@@ -183,9 +183,9 @@ public static partial class SchematicRecognizer
         return "UART"+(pipeiJieguo.Groups[1].Success?pipeiJieguo.Groups[1].Value:pipeiJieguo.Groups[2].Value);
     }
 
-    private static bool ParseUartSignal(ConnectedPin pin,out string role,out int? instance,out string group)
+    private static bool jxuartxh(ConnectedPin pin,out string role,out int? instance,out string group)
     {
-        if(TryParseUartLabel(pin.Net,out role,out instance))
+        if(csjxuartbq(pin.Net,out role,out instance))
         {
             group=instance is int n?$"UART{n}":"UART";
             return true;
@@ -193,8 +193,8 @@ public static partial class SchematicRecognizer
         var pipeiJieguo=Regex.Match(pin.Net.Trim().ToUpperInvariant(),@"^(?:(?<prefix>[A-Z0-9]+(?:[_-][A-Z0-9]+)*)[_-])?(?<role>TXD?|RXD?)(?<number>\d*)$");
         if(!pipeiJieguo.Success){group="";return false;}
         role=pipeiJieguo.Groups["role"].Value.StartsWith("TX",StringComparison.Ordinal)?"TX":"RX";
-        if(int.TryParse(pipeiJieguo.Groups["number"].Value,out int explicitNumber))instance=explicitNumber;
-        else if(NativeUartInstance(pin,role) is string native&&int.TryParse(native[4..],out int nativeNumber))instance=nativeNumber;
+        if(int.TryParse(pipeiJieguo.Groups["number"].Value,out int mingquezhidingShuzi))instance=mingquezhidingShuzi;
+        else if(NativeUartInstance(pin,role) is string native&&int.TryParse(native[4..],out int yuanshengShuzi))instance=yuanshengShuzi;
         else instance=null;
         group=instance is int yiXuanxiang?$"UART{yiXuanxiang}":pipeiJieguo.Groups["prefix"].Value;
         return true;
@@ -205,7 +205,7 @@ public static partial class SchematicRecognizer
         HashSet<string> usedInstances,List<string> warnings,Action<string,string,string,string,string,SchematicConfidence> addPeripheral,
         Func<ConnectedPin,string,SchematicConfidence,string,string,bool,bool,bool> addPin)
     {
-        foreach(var bridge in snapshot.Components.Where(IsUartBridge))
+        foreach(var bridge in snapshot.Components.Where(sfuartqj))
         {
             var roles=connected.Values.Where(c=>!pins.ContainsKey(c.Gpio)).SelectMany(cp=>Trace(cp.Net,nets).Where(e=>e.Component.Reference==bridge.Reference)
                 .Select(e=>(Pin:cp,Endpoint:e,Role:Regex.Match(Normalize(e.Pin.Name),@"^(TXD?|RXD?)(\d*)$")))).Where(x=>x.Role.Success);
@@ -215,12 +215,12 @@ public static partial class SchematicRecognizer
                 var rxs=tongdao.Where(x=>x.Role.Groups[1].Value.StartsWith("TX")).DistinctBy(x=>x.Pin.Gpio).ToArray();
                 if(txs.Length!=1||rxs.Length!=1||txs[0].Pin.Gpio==rxs[0].Pin.Gpio)continue;
                 var tx=txs[0];var rx=rxs[0];
-                TryAddUart(tx.Pin,rx.Pin,null,SchematicConfidence.Confirmed,$"{bridge.Reference} USB 转串口：{tx.Endpoint.Path}；{rx.Endpoint.Path}",warnings,pins,chip,target,usedInstances,addPeripheral,addPin);
+                cstjuart(tx.Pin,rx.Pin,null,SchematicConfidence.Confirmed,$"{bridge.Reference} USB 转串口：{tx.Endpoint.Path}；{rx.Endpoint.Path}",warnings,pins,chip,target,usedInstances,addPeripheral,addPin);
             }
         }
         var xinhaoJi=new List<(ConnectedPin Pin,string Role,int? Instance,string Group)>();
         foreach(var cp in connected.Values.Where(p=>!pins.ContainsKey(p.Gpio)))
-            if(ParseUartSignal(cp,out string role,out int? instance,out string group))xinhaoJi.Add((cp,role,instance,group));
+            if(jxuartxh(cp,out string role,out int? instance,out string group))xinhaoJi.Add((cp,role,instance,group));
         foreach(var group in xinhaoJi.GroupBy(s=>s.Group).OrderByDescending(g=>g.Any(s=>s.Instance.HasValue)))
         {
             var tx=group.Where(p=>p.Role=="TX").ToArray();var rx=group.Where(p=>p.Role=="RX").ToArray();
@@ -228,17 +228,17 @@ public static partial class SchematicRecognizer
             {
                 int? instance=tx[0].Instance??rx[0].Instance;
                 string evidence=$"原理图 {controller.Reference}.{tx[0].Pin.Pin.Name} → {tx[0].Pin.Net}；{controller.Reference}.{rx[0].Pin.Pin.Name} → {rx[0].Pin.Net}";
-                TryAddUart(tx[0].Pin,rx[0].Pin,instance,instance.HasValue?SchematicConfidence.Confirmed:SchematicConfidence.Probable,evidence,warnings,pins,chip,target,usedInstances,addPeripheral,addPin);
+                cstjuart(tx[0].Pin,rx[0].Pin,instance,instance.HasValue?SchematicConfidence.Confirmed:SchematicConfidence.Probable,evidence,warnings,pins,chip,target,usedInstances,addPeripheral,addPin);
             }
             else if(group.Count()==1&&group.Single().Instance is int uart)
             {
                 var xinhao=group.Single();
-                string instance=$"UART{uart}",function=instance+"_"+xinhao.Role;
-                if(!usedInstances.Contains(instance)&&xinhao.Pin.Definition.Functions.Contains(function))
+                string instance=$"UART{uart}",gongneng=instance+"_"+xinhao.Role;
+                if(!usedInstances.Contains(instance)&&xinhao.Pin.Definition.Functions.Contains(gongneng))
                 {
                     string evidence=$"网络 {xinhao.Pin.Net} / 主控符号引脚 {xinhao.Pin.Pin.Name}";
                     addPeripheral("UART",instance,$"{instance} {xinhao.Role}","原理图仅明确连接一个方向，使用对应单向串口信号。",evidence,SchematicConfidence.Confirmed);
-                    addPin(xinhao.Pin,function,SchematicConfidence.Confirmed,evidence,"按原理图实际连接方向配置。",false,false);
+                    addPin(xinhao.Pin,gongneng,SchematicConfidence.Confirmed,evidence,"按原理图实际连接方向配置。",false,false);
                 }
             }
         }
@@ -250,15 +250,15 @@ public static partial class SchematicRecognizer
         Func<ConnectedPin,string,SchematicConfidence,string,string,bool,bool,bool> addPin)
     {
         // Group signals by the actual peripheral device rather than combining different ICs with similar pin names.
-        var endpoints=connected.Values.SelectMany(cp=>Trace(cp.Net,nets).Where(e=>e.Component.Reference!=controller.Reference&&!IsResistor(e.Component)&&!IsSwitch(e.Component))
+        var duandianJi=connected.Values.SelectMany(cp=>Trace(cp.Net,nets).Where(e=>e.Component.Reference!=controller.Reference&&!IsResistor(e.Component)&&!sfwkg(e.Component))
             .Select(e=>(Pin:cp,Endpoint:e))).GroupBy(e=>e.Endpoint.Component.Reference);
-        foreach(var qijian in endpoints)
+        foreach(var qijian in duandianJi)
         {
-            var available=qijian.Where(e=>!pins.ContainsKey(e.Pin.Gpio)).ToArray();
-            if(available.Length<2)continue;
+            var keyongXiang=qijian.Where(e=>!pins.ContainsKey(e.Pin.Gpio)).ToArray();
+            if(keyongXiang.Length<2)continue;
             ConnectedPin? Get(params string[] names)
             {
-                var pipeiJieguoJi=available.Where(e=>names.Contains(Normalize(e.Endpoint.Pin.Name))).Select(e=>e.Pin).DistinctBy(p=>p.Gpio).ToArray();
+                var pipeiJieguoJi=keyongXiang.Where(e=>names.Contains(Normalize(e.Endpoint.Pin.Name))).Select(e=>e.Pin).DistinctBy(p=>p.Gpio).ToArray();
                 return pipeiJieguoJi.Length==1?pipeiJieguoJi[0]:null;
             }
             var sda=Get("SDA");var scl=Get("SCL");
@@ -268,17 +268,17 @@ public static partial class SchematicRecognizer
             }
             var sclk=Get("SCLK","SCK","CLK");var mosi=Get("MOSI","SDI","DIN");var miso=Get("MISO","SDO","DOUT");var cs=Get("CS","CSN","NCS","SS","NSS");
             if(sclk is not null&&mosi is not null&&sclk.Gpio!=mosi.Gpio&&(miso is not null||cs is not null))
-                if(TryAddSpi(sclk,mosi,miso,cs,null,SchematicConfidence.Confirmed,$"{qijian.Key} 的 SPI 器件引脚与主控网络相连",warnings,pins,chip,target,usedInstances,addPeripheral,addPin))continue;
-            var component=qijian.First().Endpoint.Component;
-            if(!Regex.IsMatch(ComponentText(component),@"TJA10\d\d|SN65HVD2\d\d|MCP25[56]\d|TCAN\d+|CAN\s*收发",RegexOptions.IgnoreCase))continue;
-            var tx=Get("TXD","TX");var rx=Get("RXD","RX");
-            if(tx is null||rx is null||tx.Gpio==rx.Gpio)continue;
-            string? shili=PeripheralCatalog.Names(target,"TWAI").FirstOrDefault(i=>!usedInstances.Contains(i)&&tx.Definition.Functions.Contains(i+"_TX")&&rx.Definition.Functions.Contains(i+"_RX"));
+                if(cstjspi(sclk,mosi,miso,cs,null,SchematicConfidence.Confirmed,$"{qijian.Key} 的 SPI 器件引脚与主控网络相连",warnings,pins,chip,target,usedInstances,addPeripheral,addPin))continue;
+            var zujian=qijian.First().Endpoint.Component;
+            if(!Regex.IsMatch(ComponentText(zujian),@"TJA10\d\d|SN65HVD2\d\d|MCP25[56]\d|TCAN\d+|CAN\s*收发",RegexOptions.IgnoreCase))continue;
+            var fasongXinhao=Get("TXD","TX");var jieshouXinhao=Get("RXD","RX");
+            if(fasongXinhao is null||jieshouXinhao is null||fasongXinhao.Gpio==jieshouXinhao.Gpio)continue;
+            string? shili=PeripheralCatalog.Names(target,"TWAI").FirstOrDefault(i=>!usedInstances.Contains(i)&&fasongXinhao.Definition.Functions.Contains(i+"_TX")&&jieshouXinhao.Definition.Functions.Contains(i+"_RX"));
             if(shili is null)continue;
-            string evidence=$"{component.Reference} CAN 收发器的 TXD/RXD 连接 {tx.Net}/{rx.Net}";
-            addPeripheral("TWAI",shili,$"{shili} CAN 总线","识别到 CAN 收发器，采用默认仲裁波特率。",evidence,SchematicConfidence.Confirmed);
-            addPin(tx,shili+"_TX",SchematicConfidence.Confirmed,evidence,"主控 TX 连接收发器 TXD。",false,false);
-            addPin(rx,shili+"_RX",SchematicConfidence.Confirmed,evidence,"主控 RX 连接收发器 RXD。",false,false);
+            string zhengju=$"{zujian.Reference} CAN 收发器的 TXD/RXD 连接 {fasongXinhao.Net}/{jieshouXinhao.Net}";
+            addPeripheral("TWAI",shili,$"{shili} CAN 总线","识别到 CAN 收发器，采用默认仲裁波特率。",zhengju,SchematicConfidence.Confirmed);
+            addPin(fasongXinhao,shili+"_TX",SchematicConfidence.Confirmed,zhengju,"主控 TX 连接收发器 TXD。",false,false);
+            addPin(jieshouXinhao,shili+"_RX",SchematicConfidence.Confirmed,zhengju,"主控 RX 连接收发器 RXD。",false,false);
         }
     }
 
@@ -286,47 +286,47 @@ public static partial class SchematicRecognizer
     {
         foreach(var waishe in proposals.Where(p=>p.IsPeripheral))
         {
-            var assigned=proposals.Where(p=>p.IsPin&&p.Function.StartsWith(waishe.Instance+"_",StringComparison.Ordinal)).ToArray();
-            string labels=string.Join(" ",assigned.Select(p=>p.Net));
+            var yifenpeiXiang=proposals.Where(p=>p.IsPin&&p.Function.StartsWith(waishe.Instance+"_",StringComparison.Ordinal)).ToArray();
+            string biaoqianJi=string.Join(" ",yifenpeiXiang.Select(p=>p.Net));
             var jiegouMoshi=PeripheralCatalog.Definitions[waishe.Kind];
             void Set(string key,int value)
             {
-                var field=jiegouMoshi.Parameters.FirstOrDefault(p=>p.Key==key);
-                if(field is null||value<field.Minimum||value>field.Maximum)return;
+                var ziduan=jiegouMoshi.Parameters.FirstOrDefault(p=>p.Key==key);
+                if(ziduan is null||value<ziduan.Minimum||value>ziduan.Maximum)return;
                 waishe.Parameters[key]=value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                waishe.Detail+=$" 网络标识指定 {field.Label}={value}。";
+                waishe.Detail+=$" 网络标识指定 {ziduan.Label}={value}。";
             }
             int? Number(string pattern)
             {
-                var pipeiJieguo=Regex.Match(labels,pattern,RegexOptions.IgnoreCase);
+                var pipeiJieguo=Regex.Match(biaoqianJi,pattern,RegexOptions.IgnoreCase);
                 return pipeiJieguo.Success&&int.TryParse(pipeiJieguo.Groups[1].Value,out int n)?n:null;
             }
             if(waishe.Kind=="UART"&&Number(@"(?:BAUD|BPS)[=_-]?(\d+)") is int baud)Set("BaudRate",baud);
             if(waishe.Kind is "I2C" or "SPI")
             {
-                var pinlv=Regex.Match(labels,@"(?:^|[_-])(\d+)(KHZ|MHZ)(?=$|[_\s-])",RegexOptions.IgnoreCase);
+                var pinlv=Regex.Match(biaoqianJi,@"(?:^|[_-])(\d+)(KHZ|MHZ)(?=$|[_\s-])",RegexOptions.IgnoreCase);
                 if(pinlv.Success&&int.TryParse(pinlv.Groups[1].Value,out int n))
                 {
-                    long hz=(long)n*(pinlv.Groups[2].Value.Equals("MHZ",StringComparison.OrdinalIgnoreCase)?1000000:1000);
-                    if(hz<=int.MaxValue)Set(waishe.Kind=="I2C"?"SpeedHz":"ClockHz",(int)hz);
+                    long hezi=(long)n*(pinlv.Groups[2].Value.Equals("MHZ",StringComparison.OrdinalIgnoreCase)?1000000:1000);
+                    if(hezi<=int.MaxValue)Set(waishe.Kind=="I2C"?"SpeedHz":"ClockHz",(int)hezi);
                 }
                 if(waishe.Kind=="I2C")
                 {
-                    var dizhi=Regex.Match(labels,@"ADDR[=_-]?0X([0-9A-F]{1,2})",RegexOptions.IgnoreCase);
+                    var dizhi=Regex.Match(biaoqianJi,@"ADDR[=_-]?0X([0-9A-F]{1,2})",RegexOptions.IgnoreCase);
                     if(dizhi.Success&&int.TryParse(dizhi.Groups[1].Value,System.Globalization.NumberStyles.HexNumber,null,out int addr))Set("DeviceAddress",addr);
-                    foreach(var yinjiao in assigned)
+                    foreach(var yinjiao in yifenpeiXiang)
                     {
-                        bool external=snapshot.Components.Where(IsResistor).Any(c=>c.Pins.Any(p=>p.Net==yinjiao.Net)&&c.Pins.Any(p=>p.Net is not null&&IsPowerNet(p.Net)));
-                        if(external)yinjiao.PullUp=false;
+                        bool waibuXiang=snapshot.Components.Where(IsResistor).Any(c=>c.Pins.Any(p=>p.Net==yinjiao.Net)&&c.Pins.Any(p=>p.Net is not null&&IsPowerNet(p.Net)));
+                        if(waibuXiang)yinjiao.PullUp=false;
                     }
                 }
                 else if(Number(@"(?:^|[_-])MODE([0-3])(?:$|[_\s-])") is int moshi)Set("Mode",moshi);
             }
-            if(waishe.Kind=="ADC"&&Number(@"(?:SAMPLE[_-]?RATE|SPS)[=_-]?(\d+)") is int rate)Set("SampleRate",rate);
+            if(waishe.Kind=="ADC"&&Number(@"(?:SAMPLE[_-]?RATE|SPS)[=_-]?(\d+)") is int sulv)Set("SampleRate",sulv);
         }
     }
 
-    private static void RecognizeExactFunctions(string target,Dictionary<int,ConnectedPin> connected,Dictionary<int,SchematicProposal> pins,
+    private static void sbjqgnjh(string target,Dictionary<int,ConnectedPin> connected,Dictionary<int,SchematicProposal> pins,
         HashSet<string> usedInstances,Action<string,string,string,string,string,SchematicConfidence> addPeripheral,
         Func<ConnectedPin,string,SchematicConfidence,string,string,bool,bool,bool> addPin)
     {
@@ -341,9 +341,9 @@ public static partial class SchematicRecognizer
             var peizhi=new PeripheralConfig{Kind=leibie,Instance=shili};
             var bixu=PeripheralCatalog.RequiredSignals(peizhi);
             if(leibie!="UART"&&bixu.Any(s=>!xinhaoJi.Contains(s)))continue;
-            string evidence=string.Join("、",fenzu.Select(p=>$"{p.Pin.Net} → GPIO{p.Pin.Gpio}"));
-            addPeripheral(leibie,shili,$"{shili} {PeripheralCatalog.Definitions[leibie].Mode}","网络标签与芯片外设信号完全匹配，采用 SDK 默认参数。",evidence,SchematicConfidence.Confirmed);
-            foreach(var tiaomu in fenzu)addPin(tiaomu.Pin,tiaomu.Function!,SchematicConfidence.Confirmed,evidence,"按原理图明确标识配置实际芯片信号。",false,false);
+            string zhengju=string.Join("、",fenzu.Select(p=>$"{p.Pin.Net} → GPIO{p.Pin.Gpio}"));
+            addPeripheral(leibie,shili,$"{shili} {PeripheralCatalog.Definitions[leibie].Mode}","网络标签与芯片外设信号完全匹配，采用 SDK 默认参数。",zhengju,SchematicConfidence.Confirmed);
+            foreach(var tiaomu in fenzu)addPin(tiaomu.Pin,tiaomu.Function!,SchematicConfidence.Confirmed,zhengju,"按原理图明确标识配置实际芯片信号。",false,false);
         }
     }
 }

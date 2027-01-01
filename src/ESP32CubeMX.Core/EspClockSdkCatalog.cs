@@ -19,9 +19,9 @@ public static class EspClockSdkCatalog
             $" {Unit}；留空使用 SDK 默认 {Default} {Unit}。{Note}";
         public bool Accepts(int n)=>Choices?.Contains(n)??(n>=Min&&n<=Max);
     }
-    private static bool IsChoice(string id)=>id==Flash||id==Ram;
+    private static bool sfxzx(string id)=>id==Flash||id==Ram;
     private static bool Bool(ProjectConfig p,string key)=>p.Kconfig.GetValueOrDefault("CONFIG_"+key)=="y";
-    private static bool Matches(string id,string key)=>IsChoice(id)?Regex.IsMatch(key,"^"+id+@"_\d+M$"):key==id;
+    private static bool Matches(string id,string key)=>sfxzx(id)?Regex.IsMatch(key,"^"+id+@"_\d+M$"):key==id;
     private static int? Selected(ProjectConfig p,string id)
     {
         foreach(var kv in p.Kconfig)
@@ -75,46 +75,46 @@ public static class EspClockSdkCatalog
         string? banben=pio?ProjectFrameworks.PlatformIoIdfVersion:gen.Length!=0?SdkRunner.ReadVersion(gen):t=="esp32s31"?"v6.1.1":"v5.5.4";
         if(!IdfVersionSupport.IsSupported(banben)||!IdfVersionSupport.SupportsTarget(banben,t))return specs;
         bool live=gen.Length!=0;
-        string rtc=Read(gen,"components","esp_hw_support","port",t,"Kconfig.rtc");
+        string shishiShizhong=Read(gen,"components","esp_hw_support","port",t,"Kconfig.rtc");
         string yiXuanxiang=ClockTreeCatalog.SelectedRtc(p);
-        string src=yiXuanxiang==ClockTreeCatalog.Automatic?"RTC_CLK_SRC_INT_RC":yiXuanxiang.Replace("CONFIG_","",StringComparison.Ordinal);
-        bool internalRc=src=="RTC_CLK_SRC_INT_RC";
-        string cal=Block(rtc,"config","RTC_CLK_CAL_CYCLES");
-        bool MatchCondition(string condition)=>condition.Split("||",StringSplitOptions.TrimEntries).Contains(src);
-        var rng=Regex.Matches(cal,@"(?m)^\s*range (\d+) (\d+) if ([^\r\n#]+)").FirstOrDefault(m=>MatchCondition(m.Groups[3].Value));
-        var def=Regex.Matches(cal,@"(?m)^\s*default (\d+) if ([^\r\n#]+)").FirstOrDefault(m=>MatchCondition(m.Groups[2].Value));
+        string laiyuan=yiXuanxiang==ClockTreeCatalog.Automatic?"RTC_CLK_SRC_INT_RC":yiXuanxiang.Replace("CONFIG_","",StringComparison.Ordinal);
+        bool internalRc=laiyuan=="RTC_CLK_SRC_INT_RC";
+        string cal=Block(shishiShizhong,"config","RTC_CLK_CAL_CYCLES");
+        bool pptj(string condition)=>condition.Split("||",StringSplitOptions.TrimEntries).Contains(laiyuan);
+        var rng=Regex.Matches(cal,@"(?m)^\s*range (\d+) (\d+) if ([^\r\n#]+)").FirstOrDefault(m=>pptj(m.Groups[3].Value));
+        var def=Regex.Matches(cal,@"(?m)^\s*default (\d+) if ([^\r\n#]+)").FirstOrDefault(m=>pptj(m.Groups[2].Value));
         if(!live||rng!=null&&def!=null)
             specs.Add(new(Calibration,"RTC","慢时钟校准周期","周期",
                 rng!=null?int.Parse(rng.Groups[1].Value):0,rng!=null?int.Parse(rng.Groups[2].Value):internalRc?32766:t=="esp32"?27000:8190,
                 def!=null?int.Parse(def.Groups[1].Value):internalRc?t=="esp32s2"?576:1024:3000,null,
                 "0 表示不做启动校准；增加周期可提高精度，也会增加启动时间。"));
-        if(src=="RTC_CLK_SRC_EXT_CRYS"&&(t=="esp32"||t=="esp32s2")&&(!live||Block(rtc,"config","RTC_XTAL_CAL_RETRY").Length>0))
+        if(laiyuan=="RTC_CLK_SRC_EXT_CRYS"&&(t=="esp32"||t=="esp32s2")&&(!live||Block(shishiShizhong,"config","RTC_XTAL_CAL_RETRY").Length>0))
             specs.Add(new(Retry,"RTC","32 kHz 晶振校准重试","次",0,int.MaxValue,t=="esp32"?1:3,null,"按外晶振实测选择；重试过多会延长启动。"));
 
         string ff=Read(gen,"components","spi_flash",t,"Kconfig.flash_freq");
-        bool oldLayout=live&&ff.Length==0;
-        if(oldLayout)ff=Read(gen,"components","esptool_py","Kconfig.projbuild");
-        string flashBlock=Block(ff,"choice","ESPTOOLPY_FLASHFREQ");
+        bool jiuBuju=live&&ff.Length==0;
+        if(jiuBuju)ff=Read(gen,"components","esptool_py","Kconfig.projbuild");
+        string shancunQukuai=Block(ff,"choice","ESPTOOLPY_FLASHFREQ");
         int[] flash=FlashSnapshot(t);
-        if(live)flash=flash.Intersect(Members(flashBlock,"ESPTOOLPY_FLASHFREQ")).ToArray();
+        if(live)flash=flash.Intersect(Members(shancunQukuai,"ESPTOOLPY_FLASHFREQ")).ToArray();
         if(t=="esp32s3"&&(!OctFlash(p)&&Bool(p,"SPI_FLASH_HPM_DIS")||!StrFlash(p)&&!Bool(p,"IDF_EXPERIMENTAL_FEATURES")))
             flash=flash.Where(n=>n!=120).ToArray();
         if(t=="esp32p4"){
-            bool exp=live?Block(flashBlock,"config","ESPTOOLPY_FLASHFREQ_120M").Contains("depends on IDF_EXPERIMENTAL_FEATURES"):
+            bool exp=live?Block(shancunQukuai,"config","ESPTOOLPY_FLASHFREQ_120M").Contains("depends on IDF_EXPERIMENTAL_FEATURES"):
                 !IdfVersionSupport.TryParse(banben,out var v)||v.Major<6;
             flash=flash.Where(n=>n<80||!RevisionZero(p)&&(n!=120||!exp||Bool(p,"IDF_EXPERIMENTAL_FEATURES"))).ToArray();
         }
         if(t=="esp32"&&p.EnablePsram)flash=flash.Where(n=>n>=40).ToArray();
-        int flashDefault=t switch{"esp32"=>40,"esp32c2"=>60,"esp32h2"=>64,"esp32p4" when RevisionZero(p)=>40,_=>80};
+        int shancunMoren=t switch{"esp32"=>40,"esp32c2"=>60,"esp32h2"=>64,"esp32p4" when RevisionZero(p)=>40,_=>80};
         if(flash.Length>0)
-            specs.Add(new(Flash,"MSPI","Flash 总线频率","MHz",0,0,flash.Contains(flashDefault)?flashDefault:flash[0],flash,
+            specs.Add(new(Flash,"MSPI","Flash 总线频率","MHz",0,0,flash.Contains(shancunMoren)?shancunMoren:flash[0],flash,
                 "选择芯片与板上 Flash 共同支持的频率；这是运行时钟，不等同于镜像头的启动频率。"));
 
         if(!p.EnablePsram)return specs;
         string ramBlock=Block(Read(gen,"components","esp_psram",t,"Kconfig.spiram"),"choice","SPIRAM_SPEED");
         int[] ram=RamSnapshot(t);
         if(live)ram=ram.Intersect(Members(ramBlock,"SPIRAM_SPEED")).ToArray();
-        if(t=="esp32"&&(Selected(p,Flash)??flashDefault)!=80)ram=ram.Where(n=>n!=80).ToArray();
+        if(t=="esp32"&&(Selected(p,Flash)??shancunMoren)!=80)ram=ram.Where(n=>n!=80).ToArray();
         if(t=="esp32s3"&&OctRam(p)&&!Bool(p,"IDF_EXPERIMENTAL_FEATURES"))ram=ram.Where(n=>n!=120).ToArray();
         if(t=="esp32p4"&&Bool(p,"ESP32P4_SELECTS_REV_LESS_V3"))ram=ram.Where(n=>n!=250).ToArray();
         // S2's Kconfig lists 26M but esp_psram_impl_quad.c routes it to PSRAM_CACHE_S20M.
@@ -126,29 +126,29 @@ public static class EspClockSdkCatalog
     }
 
     public static IReadOnlyList<EspClockSdkField> Fields(ProjectConfig p)=>Specs(p).Select(s=>new EspClockSdkField(s.Id,s.Group,s.Label,
-        IsChoice(s.Id)?Selected(p,s.Id)?.ToString(CultureInfo.InvariantCulture)??"":p.Kconfig.GetValueOrDefault(s.Id)??"",s.Hint,s.Unit)).ToArray();
+        sfxzx(s.Id)?Selected(p,s.Id)?.ToString(CultureInfo.InvariantCulture)??"":p.Kconfig.GetValueOrDefault(s.Id)??"",s.Hint,s.Unit)).ToArray();
 
     /// <summary>Expose only our explicit overrides that have become unavailable. This
     /// lets the user reset a stale value without discarding any unrelated Kconfig.</summary>
     public static IReadOnlyList<EspClockSdkField> InactiveOverrides(ProjectConfig p)
     {
         var live=Specs(p).Select(s=>s.Id).ToHashSet(StringComparer.Ordinal);
-        var rows=new List<EspClockSdkField>();
+        var hangJi=new List<EspClockSdkField>();
         foreach(string biaoshi in Ids.Where(id=>!live.Contains(id))){
-            var tiaomuJi=p.Kconfig.Where(k=>Matches(biaoshi,k.Key)&&(!IsChoice(biaoshi)||k.Value!="n")).ToArray();
+            var tiaomuJi=p.Kconfig.Where(k=>Matches(biaoshi,k.Key)&&(!sfxzx(biaoshi)||k.Value!="n")).ToArray();
             if(tiaomuJi.Length==0)continue;
             string biaoqian=biaoshi switch{Flash=>"Flash 总线频率",Ram=>"PSRAM 总线频率",Retry=>"32 kHz 晶振校准重试",_=>"慢时钟校准周期"};
-            string val=IsChoice(biaoshi)&&tiaomuJi.Length==1&&tiaomuJi[0].Value=="y"?tiaomuJi[0].Key[(biaoshi.Length+1)..^1]:
-                string.Join("；",tiaomuJi.Select(k=>IsChoice(biaoshi)?k.Key+"="+k.Value:k.Value));
-            rows.Add(new(biaoshi,"待恢复",biaoqian,val,"当前芯片或启用条件下无效；清空恢复 SDK 默认，不影响其他配置。",IsChoice(biaoshi)?"MHz":biaoshi==Retry?"次":"周期"));
+            string val=sfxzx(biaoshi)&&tiaomuJi.Length==1&&tiaomuJi[0].Value=="y"?tiaomuJi[0].Key[(biaoshi.Length+1)..^1]:
+                string.Join("；",tiaomuJi.Select(k=>sfxzx(biaoshi)?k.Key+"="+k.Value:k.Value));
+            hangJi.Add(new(biaoshi,"待恢复",biaoqian,val,"当前芯片或启用条件下无效；清空恢复 SDK 默认，不影响其他配置。",sfxzx(biaoshi)?"MHz":biaoshi==Retry?"次":"周期"));
         }
-        return rows;
+        return hangJi;
     }
 
     private static bool Parse(string? text,Spec s,out int n)
     {
         n=0;if(string.IsNullOrWhiteSpace(text)||text.Length>80)return false;
-        if(IsChoice(s.Id))return ClockValueEditor.TryNumber(text,s.Unit,out n);
+        if(sfxzx(s.Id))return ClockValueEditor.TryNumber(text,s.Unit,out n);
         try {text=text.Trim().Normalize(NormalizationForm.FormKC);}
         catch(ArgumentException){return false;}
         if(text.EndsWith(s.Unit,StringComparison.Ordinal))text=text[..^s.Unit.Length].Trim();
@@ -166,7 +166,7 @@ public static class EspClockSdkCatalog
             if(!Parse(text,s,out n)||!s.Accepts(n)){error=s.Label+"："+s.Hint;return false;}
         }
         foreach(var k in p.Kconfig.Keys.Where(k=>Matches(id,k)).ToArray())p.Kconfig.Remove(k);
-        if(!reset){if(IsChoice(id))p.Kconfig[id+"_"+n.ToString(CultureInfo.InvariantCulture)+"M"]="y";
+        if(!reset){if(sfxzx(id))p.Kconfig[id+"_"+n.ToString(CultureInfo.InvariantCulture)+"M"]="y";
             else p.Kconfig[id]=n.ToString(CultureInfo.InvariantCulture);}
         return true;
     }
@@ -179,7 +179,7 @@ public static class EspClockSdkCatalog
             var all=p.Kconfig.Where(k=>Matches(biaoshi,k.Key)).ToArray();
             if(all.Length==0)continue;
             var s=specs.FirstOrDefault(x=>x.Id==biaoshi);
-            if(IsChoice(biaoshi)){
+            if(sfxzx(biaoshi)){
                 if(all.Any(k=>k.Value is not ("y" or "n")))yield return $"{biaoshi} 选项只能为 y 或 n。";
                 var huodongXiang=all.Where(k=>k.Value=="y").ToArray();
                 if(huodongXiang.Length>1){yield return $"{biaoshi} 不能同时指定多个时钟频率。";continue;}

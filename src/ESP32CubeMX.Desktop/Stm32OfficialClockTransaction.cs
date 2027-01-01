@@ -9,19 +9,19 @@ internal sealed partial class Stm32OfficialWindow
     // Tests exercise the real controls and inject a deterministic official-snapshot transaction.
     // Production uses only the C# RCC evaluator; never starts the vendor executable.
     private Func<Stm32OfficialProject,Stm32OfficialAction,Action<string>?,CancellationToken,Task<Stm32ClockChange>>? _clockChangeOverride = null;
-    private Stm32OfficialProject? _clockNoticeProject;
-    private string _clockNotice="";
+    private Stm32OfficialProject? _shizhongTishiGongcheng;
+    private string _shizhongTishi="";
     private string? _clockRestoreFocusId;
-    private TextBlock? _clockNote;
-    private Stm32OfficialClockView? _clockView;
-    private Button? _clockValidateButton,_clockResolveButton;
+    private TextBlock? _shizhongShuoming;
+    private Stm32OfficialClockView? _shizhongShitu;
+    private Button? _shizhongJiaoyanAnniu,_shizhongJiexiAnniu;
 
     private void PauseClockEditors()
     {
         if(activePage!="clock")return;
-        _clockView?.SetEditingEnabled(false);
-        if(_clockValidateButton is not null)_clockValidateButton.IsEnabled=false;
-        if(_clockResolveButton is not null)_clockResolveButton.IsEnabled=false;
+        _shizhongShitu?.SetEditingEnabled(false);
+        if(_shizhongJiaoyanAnniu is not null)_shizhongJiaoyanAnniu.IsEnabled=false;
+        if(_shizhongJiexiAnniu is not null)_shizhongJiexiAnniu.IsEnabled=false;
     }
 
     private string ClockNoteText()
@@ -29,14 +29,14 @@ internal sealed partial class Stm32OfficialWindow
         string zhuangtai=IsVerified
             ?"本地 C# 时钟树。修改输入或在可调输出中输入目标频率，按回车后自动计算；— 表示当前未算出，只读。"
             :"有待校验修改；现在显示上次保存的快照，未求得的频率不推测。";
-        return ReferenceEquals(_clockNoticeProject,project)&&_clockNotice.Length>0?_clockNotice+"\n"+zhuangtai:zhuangtai;
+        return ReferenceEquals(_shizhongTishiGongcheng,project)&&_shizhongTishi.Length>0?_shizhongTishi+"\n"+zhuangtai:zhuangtai;
     }
 
     private void ClockStatus(string message)
     {
-        _clockNoticeProject=project;_clockNotice=message;
-        if(activePage=="clock"&&_clockNote is not null)_clockNote.Text=ClockNoteText();
-        SetStatus(message);
+        _shizhongTishiGongcheng=project;_shizhongTishi=message;
+        if(activePage=="clock"&&_shizhongShuoming is not null)_shizhongShuoming.Text=ClockNoteText();
+        szzt(message);
     }
 
     private static Stm32ClockChange NativeClockResult(Stm32OfficialProject snapshot,string ioc)
@@ -44,7 +44,7 @@ internal sealed partial class Stm32OfficialWindow
         snapshot.ValidationSource="Native";snapshot.InitialIoc=snapshot.VerifiedIoc=ioc;snapshot.VerifiedFingerprint=Stm32OfficialProjectStore.Fingerprint(snapshot);
         return new(true,snapshot,"SECubemx 本地 C# RCC 计算。",[]);
     }
-    private Task<Stm32ClockChange> RunClockChangeAsync(Stm32OfficialProject snapshot,Stm32OfficialAction action,Action<string>? progress,CancellationToken token)
+    private Task<Stm32ClockChange> ybyxszbg(Stm32OfficialProject snapshot,Stm32OfficialAction action,Action<string>? progress,CancellationToken token)
     {
         if(_clockChangeOverride is {} run)return run(snapshot,action,progress,token);
         // One transaction engine validates pin/system routing, pending actions, RCC edits
@@ -55,7 +55,7 @@ internal sealed partial class Stm32OfficialWindow
         ReferenceEquals(project,source)&&Stm32OfficialProjectStore.Fingerprint(source)==fingerprint&&
         (source.PinEditLocks??[]).SequenceEqual(locks,StringComparer.OrdinalIgnoreCase);
 
-    private bool AdoptClockResult(Stm32OfficialProject source,Stm32ClockChange result, out string error)
+    private bool cnszjg(Stm32OfficialProject source,Stm32ClockChange result, out string error)
     {
         lastLog=result.Log;lastErrors=result.Errors;
         if(!result.Succeeded||result.Project is not {} verified)
@@ -77,19 +77,19 @@ internal sealed partial class Stm32OfficialWindow
     }
 
     // Shared by diagram inputs, mux/enum/checkbox controls, clock resolve, and RCC system configuration.
-    private async Task ApplyClockChangeAsync(Stm32OfficialAction action,string? focusId=null)
+    private async Task ybyyszbg(Stm32OfficialAction action,string? focusId=null)
     {
         if(project is null||device is null||busy||HoldForTrustZoneChoice())return;
         if(action.Kind==Stm32OfficialActionKind.Mode && action.Target=="RCC"){
             var ip=device.Peripherals.FirstOrDefault(p=>p.Instance=="RCC");
-            if(ip!=null)await ApplyPeripheralModeAsync(ip,action.Name);
+            if(ip!=null)await ybyywsms(ip,action.Name);
             return;
         }
         var laiyuan=project;
         var kuaizhao=Stm32OfficialProjectStore.Clone(laiyuan);
-        var before=Stm32OfficialProjectStore.Fingerprint(laiyuan);
+        var zhiqianZhi=Stm32OfficialProjectStore.Fingerprint(laiyuan);
         var locks=(laiyuan.PinEditLocks??[]).ToArray();
-        using var cts=new CancellationTokenSource();operation=cts;
+        using var quxiaoLingpaiYuan=new CancellationTokenSource();operation=quxiaoLingpaiYuan;
         string biaoqian=action.Kind==Stm32OfficialActionKind.ClockResolve?"解析时钟":
             action.Name.Length>0?action.Name:action.Target;
         string xiaoxi="";
@@ -99,22 +99,22 @@ internal sealed partial class Stm32OfficialWindow
         ClockStatus($"正在本地计算 {biaoqian} 及关联时钟，请等待；当前仍显示上一次计算结果。");
         try
         {
-            Action<string> jindu=line=>SetStatus(Trim(line));
-            var jieguo=await RunClockChangeAsync(kuaizhao,action,jindu,cts.Token);
-            cts.Token.ThrowIfCancellationRequested();
-            if(!ClockSourceUnchanged(laiyuan,before,locks))
+            Action<string> jindu=line=>szzt(Trim(line));
+            var jieguo=await ybyxszbg(kuaizhao,action,jindu,quxiaoLingpaiYuan.Token);
+            quxiaoLingpaiYuan.Token.ThrowIfCancellationRequested();
+            if(!ClockSourceUnchanged(laiyuan,zhiqianZhi,locks))
                 xiaoxi="工程已变化，未应用先前的时钟结果。";
-            else if(!AdoptClockResult(laiyuan,jieguo,out var cuowu))
+            else if(!cnszjg(laiyuan,jieguo,out var cuowu))
                 xiaoxi="时钟配置未更改："+cuowu;
             else
                 xiaoxi=$"{biaoqian} 已通过本地校验，关联时钟全部重新绑定。";
         }
         catch(OperationCanceledException){xiaoxi="已取消时钟计算，工程未更改。";}
-        catch(Exception ex){lastErrors=[ex.Message];lastLog=ex.ToString();xiaoxi="时钟计算失败，工程未更改："+ex.Message;}
+        catch(Exception yichang){lastErrors=[yichang.Message];lastLog=yichang.ToString();xiaoxi="时钟计算失败，工程未更改："+yichang.Message;}
         finally
         {
             operation=null;SetBusy(false);
-            _clockNoticeProject=project;_clockNotice=xiaoxi;_clockRestoreFocusId=focusId;
+            _shizhongTishiGongcheng=project;_shizhongTishi=xiaoxi;_clockRestoreFocusId=focusId;
             RefreshWorkspace();
             ClockStatus(xiaoxi);
         }

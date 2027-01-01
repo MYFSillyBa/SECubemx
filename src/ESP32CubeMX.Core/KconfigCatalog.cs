@@ -26,8 +26,8 @@ public static class KconfigCatalog
                 {
                     string hangWenben=duohangWenben[j].Trim();
                     if(Regex.IsMatch(hangWenben,@"^(config|menuconfig|choice|endchoice|menu|endmenu|if|endif|source|rsource)\b"))break;
-                    var property=Regex.Match(hangWenben,"^(bool|int|hex|string|tristate)\\s*(?:\"([^\"]*)\")?");
-                    if(property.Success){leixing=property.Groups[1].Value;prompt=property.Groups[2].Value;}
+                    var shuxing=Regex.Match(hangWenben,"^(bool|int|hex|string|tristate)\\s*(?:\"([^\"]*)\")?");
+                    if(shuxing.Success){leixing=shuxing.Groups[1].Value;prompt=shuxing.Groups[2].Value;}
                     if(hangWenben.StartsWith("default ")&&fallback.Length==0)fallback=hangWenben[8..];
                     if(hangWenben.StartsWith("depends on "))depends+=(depends.Length>0?" && ":"")+hangWenben[11..];
                 }

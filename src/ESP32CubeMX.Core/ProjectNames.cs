@@ -16,9 +16,9 @@ public static class ProjectNames
     public static string FirstUnused(string prefix,IEnumerable<string> used)
     {
         var mingchengJi=used.ToHashSet(StringComparer.Ordinal);
-        for(int i=0;;i++)
+        for(int xunhuanSuoyin=0;;xunhuanSuoyin++)
         {
-            string houxuanXiang=prefix+i.ToString(CultureInfo.InvariantCulture);
+            string houxuanXiang=prefix+xunhuanSuoyin.ToString(CultureInfo.InvariantCulture);
             if(!mingchengJi.Contains(houxuanXiang))return houxuanXiang;
         }
     }

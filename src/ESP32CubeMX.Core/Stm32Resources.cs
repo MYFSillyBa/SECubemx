@@ -54,10 +54,10 @@ public static class Stm32Resources
             return false;
         }
         foreach(int i in Enumerable.Range(0,requests.Count).OrderBy(i=>requests[i].Choices.Length))Match(i,[]);
-        for(int i=0;i<requests.Count;i++)
+        for(int xunhuanSuoyin=0;xunhuanSuoyin<requests.Count;xunhuanSuoyin++)
         {
-            var qingqiu=requests[i];
-            if(routes.TryGetValue(i,out var route))mappings.Add(new("DMA "+qingqiu.Peripheral+" "+qingqiu.Direction,"ESP-IDF 驱动分配",$"{route.Instance} / CH{route.Channel}","已迁移",$"NVIC 优先级 {route.Priority}；按 RM0090 请求表分配。"));
+            var qingqiu=requests[xunhuanSuoyin];
+            if(routes.TryGetValue(xunhuanSuoyin,out var route))mappings.Add(new("DMA "+qingqiu.Peripheral+" "+qingqiu.Direction,"ESP-IDF 驱动分配",$"{route.Instance} / CH{route.Channel}","已迁移",$"NVIC 优先级 {route.Priority}；按 RM0090 请求表分配。"));
             else mappings.Add(new("DMA "+qingqiu.Peripheral+" "+qingqiu.Direction,"已启用","无空闲流","待处理","该请求无法分配独立 DMA Stream。"));
         }
         return routes.Values.OrderBy(r=>r.Controller).ThenBy(r=>r.Stream).ToArray();
@@ -70,31 +70,31 @@ public static class Stm32Resources
         foreach(var t in renwuJi)
         {
             int execution=t.WorstExecutionUs<=0?0:(int)Math.Min(int.MaxValue,Math.Ceiling((double)t.WorstExecutionUs*source.CpuFrequencyMHz/84));
-            int zhouqi=t.PeriodMs>0?t.PeriodMs:1000,deadline=t.DeadlineMs>0?t.DeadlineMs:zhouqi;
+            int zhouqi=t.PeriodMs>0?t.PeriodMs:1000,jiezhiShike=t.DeadlineMs>0?t.DeadlineMs:zhouqi;
             long? xiangying=null;
             string zhuangtai="待测";
             var others=renwuJi.Where(x=>x.Name!=t.Name&&x.Priority>=t.Priority).ToArray();
-            if(execution>0&&t.PeriodMs>0&&deadline<=zhouqi&&others.All(o=>o.PeriodMs>0&&o.WorstExecutionUs>0))
+            if(execution>0&&t.PeriodMs>0&&jiezhiShike<=zhouqi&&others.All(o=>o.PeriodMs>0&&o.WorstExecutionUs>0))
             {
-                long baseline=(long)execution+t.BlockingUs+source.Verification.InterruptBudgetUs;
-                long r=baseline;bool stable=false;
-                for(int step=0;step<100;step++)
+                long jixian=(long)execution+t.BlockingUs+source.Verification.InterruptBudgetUs;
+                long r=jixian;bool stable=false;
+                for(int buzhou=0;buzhou<100;buzhou++)
                 {
-                    long next=baseline;
-                    foreach(var other in others)
+                    long xiayiXiang=jixian;
+                    foreach(var qitaXiang in others)
                     {
-                        long c=(long)Math.Ceiling((double)other.WorstExecutionUs*source.CpuFrequencyMHz/84);
-                        long p=other.PeriodMs*1000L;
-                        next+=((r+other.ReleaseJitterUs+p-1)/p)*c;
-                        if(next>deadline*1000L+1)break;
+                        long c=(long)Math.Ceiling((double)qitaXiang.WorstExecutionUs*source.CpuFrequencyMHz/84);
+                        long p=qitaXiang.PeriodMs*1000L;
+                        xiayiXiang+=((r+qitaXiang.ReleaseJitterUs+p-1)/p)*c;
+                        if(xiayiXiang>jiezhiShike*1000L+1)break;
                     }
-                    if(next==r){stable=true;break;}
-                    if(next>deadline*1000L){r=next;break;}
-                    r=next;
+                    if(xiayiXiang==r){stable=true;break;}
+                    if(xiayiXiang>jiezhiShike*1000L){r=xiayiXiang;break;}
+                    r=xiayiXiang;
                 }
-                xiangying=r;zhuangtai=stable&&r<=deadline*1000L?"估算可调度":"可能超期";
+                xiangying=r;zhuangtai=stable&&r<=jiezhiShike*1000L?"估算可调度":"可能超期";
             }
-            jieguoJi.Add(new(t.Name,Math.Clamp(t.Priority,1,24),(t.StackSize+3)/4,zhouqi,deadline,execution,t.BlockingUs,t.ReleaseJitterUs,xiangying,zhuangtai));
+            jieguoJi.Add(new(t.Name,Math.Clamp(t.Priority,1,24),(t.StackSize+3)/4,zhouqi,jiezhiShike,execution,t.BlockingUs,t.ReleaseJitterUs,xiangying,zhuangtai));
             mappings.Add(new("RTOS "+t.Name,$"Core {t.Core} / {t.StackSize} B / {t.WorstExecutionUs} μs",$"单核 / {(t.StackSize+3)/4} words / {execution} μs","重新配置",$"{zhuangtai}，R={xiangying?.ToString()??"待测"} μs；生成标准 FreeRTOS ARM_CM4F 任务。"));
         }
         if(jieguoJi.Sum(t=>(long)t.StackWords*4+512)>80000)mappings.Add(new("FreeRTOS heap","源任务栈","超过目标预留 RAM","待处理","需要减少目标任务栈或任务数量。"));
@@ -103,16 +103,16 @@ public static class Stm32Resources
 
     public static void RenderDma(Stm32MigrationResult plan,StringBuilder declarations,StringBuilder init)
     {
-        foreach(int controller in plan.DmaRoutes.Select(r=>r.Controller).Distinct())init.AppendLine($"    __HAL_RCC_DMA{controller}_CLK_ENABLE();");
-        foreach(var route in plan.DmaRoutes)
+        foreach(int kongzhiqi in plan.DmaRoutes.Select(r=>r.Controller).Distinct())init.AppendLine($"    __HAL_RCC_DMA{kongzhiqi}_CLK_ENABLE();");
+        foreach(var luyou in plan.DmaRoutes)
         {
-            string bus="mx_"+route.Peripheral.ToLowerInvariant(),handle=route.Handle;
-            string direction=route.Direction=="RX"?"DMA_PERIPH_TO_MEMORY":"DMA_MEMORY_TO_PERIPH";
-            declarations.AppendLine($"DMA_HandleTypeDef {handle};\nvoid {route.Instance}_IRQHandler(void) {{ HAL_DMA_IRQHandler(&{handle}); }}");
-            init.AppendLine($"    {handle}.Instance = {route.Instance};");
-            init.AppendLine($"    {handle}.Init = (DMA_InitTypeDef){{.Channel=DMA_CHANNEL_{route.Channel},.Direction={direction},.PeriphInc=DMA_PINC_DISABLE,.MemInc=DMA_MINC_ENABLE,.PeriphDataAlignment=DMA_PDATAALIGN_BYTE,.MemDataAlignment=DMA_MDATAALIGN_BYTE,.Mode=DMA_NORMAL,.Priority=DMA_PRIORITY_MEDIUM,.FIFOMode=DMA_FIFOMODE_DISABLE}};");
-            init.AppendLine($"    if (HAL_DMA_Init(&{handle}) != HAL_OK) Error_Handler(); __HAL_LINKDMA(&{bus}, hdma{route.Direction.ToLowerInvariant()}, {handle});");
-            init.AppendLine($"    HAL_NVIC_SetPriority({route.Instance}_IRQn, {route.Priority}, 0); HAL_NVIC_EnableIRQ({route.Instance}_IRQn);");
+            string bus="mx_"+luyou.Peripheral.ToLowerInvariant(),handle=luyou.Handle;
+            string direction=luyou.Direction=="RX"?"DMA_PERIPH_TO_MEMORY":"DMA_MEMORY_TO_PERIPH";
+            declarations.AppendLine($"DMA_HandleTypeDef {handle};\nvoid {luyou.Instance}_IRQHandler(void) {{ HAL_DMA_IRQHandler(&{handle}); }}");
+            init.AppendLine($"    {handle}.Instance = {luyou.Instance};");
+            init.AppendLine($"    {handle}.Init = (DMA_InitTypeDef){{.Channel=DMA_CHANNEL_{luyou.Channel},.Direction={direction},.PeriphInc=DMA_PINC_DISABLE,.MemInc=DMA_MINC_ENABLE,.PeriphDataAlignment=DMA_PDATAALIGN_BYTE,.MemDataAlignment=DMA_MDATAALIGN_BYTE,.Mode=DMA_NORMAL,.Priority=DMA_PRIORITY_MEDIUM,.FIFOMode=DMA_FIFOMODE_DISABLE}};");
+            init.AppendLine($"    if (HAL_DMA_Init(&{handle}) != HAL_OK) Error_Handler(); __HAL_LINKDMA(&{bus}, hdma{luyou.Direction.ToLowerInvariant()}, {handle});");
+            init.AppendLine($"    HAL_NVIC_SetPriority({luyou.Instance}_IRQn, {luyou.Priority}, 0); HAL_NVIC_EnableIRQ({luyou.Instance}_IRQn);");
         }
         foreach(var bus in plan.Buses.Where(b=>b.Kind is "UART" or "SPI" or "I2C"))
         {

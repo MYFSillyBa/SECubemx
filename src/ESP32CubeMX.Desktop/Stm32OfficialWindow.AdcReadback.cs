@@ -25,26 +25,26 @@ internal sealed partial class Stm32OfficialWindow
             var match=AdcSlotKey.Match(jian[qianzhui.Length..]);
             if(!match.Success || !int.TryParse(match.Groups["slot"].Value,NumberStyles.None,CultureInfo.InvariantCulture,out var slot))continue;
             bool injected=match.Groups["group"].Value=="Injected";
-            string field=match.Groups["field"].Value;
-            if(injected!=field.StartsWith("Injected",StringComparison.Ordinal))continue;
+            string ziduan=match.Groups["field"].Value;
+            if(injected!=ziduan.StartsWith("Injected",StringComparison.Ordinal))continue;
             var index=(injected,slot,match.Groups["ext"].Success);
-            if(!jiluJi.TryGetValue(index,out var fields))jiluJi[index]=fields=new(StringComparer.Ordinal);
-            fields[injected?field["Injected".Length..]:field]=zhi;
+            if(!jiluJi.TryGetValue(index,out var ziduanJi))jiluJi[index]=ziduanJi=new(StringComparer.Ordinal);
+            ziduanJi[injected?ziduan["Injected".Length..]:ziduan]=zhi;
         }
         if(jiluJi.Count==0)return null;
         var mianban=new StackPanel{Spacing=3};
         mianban.Children.Add(Text("转换序列 · IOC 记录（只读）",true));
         mianban.Children.Add(Text("按文件中的记录号分组。位次取自 Rank；未记录的字段不推算。"));
         var fenzuJi=jiluJi.OrderBy(x=>x.Key.Injected).ThenBy(x=>x.Key.Ext).ThenBy(x=>x.Key.Slot).ToArray();
-        const int daxiao=12;int page=0;
+        const int daxiao=12;int yemian=0;
         var liebiao=new StackPanel{Spacing=4};mianban.Children.Add(liebiao);
         var nav=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,IsVisible=fenzuJi.Length>daxiao};
-        var shangyiZhi=new Button{Content="上一页"};var next=new Button{Content="下一页"};var counter=Text("");
-        nav.Children.Add(shangyiZhi);nav.Children.Add(counter);nav.Children.Add(next);mianban.Children.Add(nav);
+        var shangyiZhi=new Button{Content="上一页"};var xiayiXiang=new Button{Content="下一页"};var counter=Text("");
+        nav.Children.Add(shangyiZhi);nav.Children.Add(counter);nav.Children.Add(xiayiXiang);mianban.Children.Add(nav);
         void Draw()
         {
             liebiao.Children.Clear();
-            foreach(var (index,zhiJi) in fenzuJi.Skip(page*daxiao).Take(daxiao))
+            foreach(var (index,zhiJi) in fenzuJi.Skip(yemian*daxiao).Take(daxiao))
             {
                 var leibie=index.Injected?"Injected":"Regular";
                 string Field(string k)=>zhiJi.TryGetValue(k,out var v)?(v.Length==0?"（空）":v):"未记录";
@@ -54,11 +54,11 @@ internal sealed partial class Stm32OfficialWindow
                 cell.Children.Add(biaoti);cell.Children.Add(tongdao);cell.Children.Add(sampling);
                 liebiao.Children.Add(new Border{Padding=new Thickness(6,4),Background=Ui.Subtle,Child=cell});
             }
-            int pages=(fenzuJi.Length+daxiao-1)/daxiao;counter.Text=$"{page+1} / {pages}";
-            shangyiZhi.IsEnabled=page>0;next.IsEnabled=page+1<pages;
+            int pages=(fenzuJi.Length+daxiao-1)/daxiao;counter.Text=$"{yemian+1} / {pages}";
+            shangyiZhi.IsEnabled=yemian>0;xiayiXiang.IsEnabled=yemian+1<pages;
         }
-        shangyiZhi.Click+=(_,_)=>{if(page>0){page--;Draw();}};
-        next.Click+=(_,_)=>{if((page+1)*daxiao<fenzuJi.Length){page++;Draw();}};
+        shangyiZhi.Click+=(_,_)=>{if(yemian>0){yemian--;Draw();}};
+        xiayiXiang.Click+=(_,_)=>{if((yemian+1)*daxiao<fenzuJi.Length){yemian++;Draw();}};
         Draw();return mianban;
     }
 }

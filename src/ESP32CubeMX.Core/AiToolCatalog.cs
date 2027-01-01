@@ -38,10 +38,10 @@ public static class AiToolCatalog
     private static JsonObject Properties(Type type,IEnumerable<string>? included=null)
     {
         var jieguo=new JsonObject();
-        foreach(var property in type.GetProperties(BindingFlags.Instance|BindingFlags.Public).Where(p=>p.CanWrite))
+        foreach(var shuxing in type.GetProperties(BindingFlags.Instance|BindingFlags.Public).Where(p=>p.CanWrite))
         {
-            string mingcheng=JsonNamingPolicy.CamelCase.ConvertName(property.Name);
-            if(included is null||included.Contains(mingcheng))jieguo[mingcheng]=Schema(property.PropertyType);
+            string mingcheng=JsonNamingPolicy.CamelCase.ConvertName(shuxing.Name);
+            if(included is null||included.Contains(mingcheng))jieguo[mingcheng]=Schema(shuxing.PropertyType);
         }
         return jieguo;
     }

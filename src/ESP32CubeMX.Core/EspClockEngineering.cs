@@ -11,8 +11,8 @@ public static class EspClockEngineering
     public static IReadOnlyList<int> MclkMultiples(ProjectConfig p)
     {
         if(p.Framework!=ProjectFrameworks.EspIdf||string.IsNullOrWhiteSpace(p.SdkPath))return CommonMclk;
-        foreach(var parts in new[]{new[]{"components","esp_driver_i2s","include","driver","i2s_types.h"},new[]{"components","driver","i2s","include","driver","i2s_types.h"}}){
-            var f=Path.Combine([p.SdkPath,..parts]);if(!File.Exists(f))continue;
+        foreach(var zuchengBufen in new[]{new[]{"components","esp_driver_i2s","include","driver","i2s_types.h"},new[]{"components","driver","i2s","include","driver","i2s_types.h"}}){
+            var f=Path.Combine([p.SdkPath,..zuchengBufen]);if(!File.Exists(f))continue;
             try{
                 long stamp=File.GetLastWriteTimeUtc(f).Ticks;
                 if(MclkCache.TryGetValue(f,out var hit)&&hit.Stamp==stamp)return hit.Values;
@@ -41,18 +41,18 @@ public static class EspClockEngineering
     {
         var caps=HardwareDatabase.Get(p.Target);
         var jieguo=ClockHardwareRules.CpuFrequencies(p).ToHashSet();
-        var crystal=ClockTreeCatalog.SelectedXtal(p);
-        int[] xtals=crystal.StartsWith("CONFIG_XTAL_FREQ_")&&int.TryParse(crystal["CONFIG_XTAL_FREQ_".Length..],out var n)?[n]:
-            crystal=="CONFIG_XTAL_FREQ_AUTO"||p.Target=="esp32c5"?
+        var jingzhen=ClockTreeCatalog.SelectedXtal(p);
+        int[] xtals=jingzhen.StartsWith("CONFIG_XTAL_FREQ_")&&int.TryParse(jingzhen["CONFIG_XTAL_FREQ_".Length..],out var n)?[n]:
+            jingzhen=="CONFIG_XTAL_FREQ_AUTO"||p.Target=="esp32c5"?
                 new[]{24,26,32,40,48}.Where(x=>caps.Count($"XTAL_SUPPORT_{x}M")>0).ToArray():
             caps.Count("XTAL_SUPPORT_40M")>0?[40]:caps.Count("XTAL_SUPPORT_32M")>0?[32]:[];
         // S31 and other future targets require their own clock/PM driver evidence.
         if(p.Target is "esp32" or "esp32s2" or "esp32s3" or "esp32c2" or "esp32c3" or "esp32c5" or "esp32c6" or "esp32c61" or "esp32h2" or "esp32h21" or "esp32p4" or "esp32h4")
         {
-            int min=p.Target=="esp32"?10:2;
+            int zuixiaoZhi=p.Target=="esp32"?10:2;
             if(xtals.Length>0)
-                for(int mhz=min;mhz<=xtals.Max();mhz++)
-                    if(xtals.All(x=>p.Target=="esp32c5"&&mhz==40&&x==48 || mhz<=x && (x+(x/mhz)/2)/(x/mhz)==mhz))jieguo.Add(mhz);
+                for(int zhaohezi=zuixiaoZhi;zhaohezi<=xtals.Max();zhaohezi++)
+                    if(xtals.All(x=>p.Target=="esp32c5"&&zhaohezi==40&&x==48 || zhaohezi<=x && (x+(x/zhaohezi)/2)/(x/zhaohezi)==zhaohezi))jieguo.Add(zhaohezi);
             if(p.Target=="esp32c6")jieguo.Add(120);
             if(p.Target=="esp32p4"){
                 jieguo.UnionWith(p.Kconfig.GetValueOrDefault("CONFIG_ESP32P4_SELECTS_REV_LESS_V3")=="y"?[90,180]:[100,200]);
@@ -83,13 +83,13 @@ public static class EspClockEngineering
 
     public static IReadOnlyList<EspClockSdkField> Fields(ProjectConfig p)
     {
-        var rows=new List<EspClockSdkField>();
+        var hangJi=new List<EspClockSdkField>();
         if(DfsSupported(p)||p.Power.DynamicFrequency){
-            rows.Add(new("DfsEnabled","动态调频","启用动态调频",p.Power.DynamicFrequency?"1":"0","0 关闭 / 1 启用；最高频率取 CPU 目标值。",""));
+            hangJi.Add(new("DfsEnabled","动态调频","启用动态调频",p.Power.DynamicFrequency?"1":"0","0 关闭 / 1 启用；最高频率取 CPU 目标值。",""));
             if(p.Power.DynamicFrequency){
-                rows.Add(new("DfsMinMHz","动态调频","最低 CPU 频率",Invariant(p.Power.MinimumMHz),"运行时下限（不同于启动频档）："+string.Join(" / ",DfsFrequencies(p))+" MHz。","MHz"));
+                hangJi.Add(new("DfsMinMHz","动态调频","最低 CPU 频率",Invariant(p.Power.MinimumMHz),"运行时下限（不同于启动频档）："+string.Join(" / ",DfsFrequencies(p))+" MHz。","MHz"));
                 if(HardwareDatabase.Get(p.Target).Supports("LIGHT_SLEEP")||p.Power.AutomaticLightSleep)
-                    rows.Add(new("DfsLightSleep","动态调频","空闲自动浅睡",p.Power.AutomaticLightSleep?"1":"0","0 关闭 / 1 开启；通过 SDK 电源管理器和 FreeRTOS tickless idle 生效。",""));
+                    hangJi.Add(new("DfsLightSleep","动态调频","空闲自动浅睡",p.Power.AutomaticLightSleep?"1":"0","0 关闭 / 1 开启；通过 SDK 电源管理器和 FreeRTOS tickless idle 生效。",""));
             }
         }
         var moxing=ClockTreeCatalog.Describe(p);
@@ -97,22 +97,22 @@ public static class EspClockEngineering
         {
             var c=b.Peripheral;
             if(!PeripheralCatalog.Definitions.TryGetValue(c.Kind,out var def))continue;
-            foreach(var (k,biaoqian,unit,hint) in Secondary(p,c))
+            foreach(var (k,biaoqian,danwei,tishi) in Secondary(p,c))
             {
-                var spec=def.Parameters.First(x=>x.Key==k);
-                int v=ConfigValidator.Number(c,k,spec.Default);
+                var guige=def.Parameters.First(x=>x.Key==k);
+                int v=ConfigValidator.Number(c,k,guige.Default);
                 string zhi=k=="MclkMultiple"&&v==0?"自动":Invariant(v);
-                int max=k=="ResolutionBits"?Math.Min(spec.Maximum,Math.Max(1,HardwareDatabase.Get(p.Target).Count("LEDC_TIMER_BIT_WIDTH"))):spec.Maximum;
-                rows.Add(new(c.Instance+"."+k,c.Instance,biaoqian,zhi,$"{hint} 范围 {spec.Minimum}–{max} {unit}。",unit));
+                int zuidaZhi=k=="ResolutionBits"?Math.Min(guige.Maximum,Math.Max(1,HardwareDatabase.Get(p.Target).Count("LEDC_TIMER_BIT_WIDTH"))):guige.Maximum;
+                hangJi.Add(new(c.Instance+"."+k,c.Instance,biaoqian,zhi,$"{tishi} 范围 {guige.Minimum}–{zuidaZhi} {danwei}。",danwei));
             }
-            if(c.Kind=="GPTimer" && moxing.Sources.TryGetValue(b.Source,out var src) && !src.Approximate && src.Hertz is double f && f>0)
+            if(c.Kind=="GPTimer" && moxing.Sources.TryGetValue(b.Source,out var laiyuan) && !laiyuan.Approximate && laiyuan.Hertz is double f && f>0)
             {
-                var calculable=ClockHardwareRules.TimerDivider(f,ConfigValidator.Number(c,"ResolutionHz",1000000),out long div,out _);
-                rows.Add(new(c.Instance+".Prescaler",c.Instance,"整数预分频",calculable?div.ToString(CultureInfo.InvariantCulture):"",
-                    $"时钟源 {src.Name}（{src.Rate}）；2–65536。与计数频率是同一个硬件设置的两种填法。","÷"));
+                var calculable=ClockHardwareRules.TimerDivider(f,ConfigValidator.Number(c,"ResolutionHz",1000000),out long chushu,out _);
+                hangJi.Add(new(c.Instance+".Prescaler",c.Instance,"整数预分频",calculable?chushu.ToString(CultureInfo.InvariantCulture):"",
+                    $"时钟源 {laiyuan.Name}（{laiyuan.Rate}）；2–65536。与计数频率是同一个硬件设置的两种填法。","÷"));
             }
         }
-        return rows;
+        return hangJi;
     }
 
     private static bool Scalar(string? text,string unit,out int value)
@@ -160,14 +160,14 @@ public static class EspClockEngineering
             {error="此预分频不能用驱动的整数 Hz 目标无损表达。";return false;}
             return ClockValueEditor.TryRate(p,c.Instance,Invariant(mubiao),out error);
         }
-        var spec=PeripheralCatalog.Definitions[c.Kind].Parameters.First(x=>x.Key==jian);
-        if(num<spec.Minimum||num>spec.Maximum||jian=="MclkMultiple"&&num!=0&&!MclkMultiples(p).Contains(num)||
+        var guige=PeripheralCatalog.Definitions[c.Kind].Parameters.First(x=>x.Key==jian);
+        if(num<guige.Minimum||num>guige.Maximum||jian=="MclkMultiple"&&num!=0&&!MclkMultiples(p).Contains(num)||
            jian=="Bits" && num is not (16 or 24 or 32)||jian=="ResolutionBits" && num>HardwareDatabase.Get(p.Target).Count("LEDC_TIMER_BIT_WIDTH")){
             error=hang.Hint;return false;
         }
-        var targetConfig=p.Peripherals.FirstOrDefault(x=>x.Instance==c.Instance);
-        if(targetConfig==null){targetConfig=new(){Instance=c.Instance,Kind=c.Kind};p.Peripherals.Add(targetConfig);}
-        targetConfig.Parameters[jian]=Invariant(num);return true;
+        var mubiaoPeizhi=p.Peripherals.FirstOrDefault(x=>x.Instance==c.Instance);
+        if(mubiaoPeizhi==null){mubiaoPeizhi=new(){Instance=c.Instance,Kind=c.Kind};p.Peripherals.Add(mubiaoPeizhi);}
+        mubiaoPeizhi.Parameters[jian]=Invariant(num);return true;
     }
 
     internal static void Validate(ProjectConfig p,Action<string> error)
@@ -178,38 +178,38 @@ public static class EspClockEngineering
         var moxing=ClockTreeCatalog.Describe(p);
         foreach(var b in moxing.Branches.Where(x=>x.Enabled)){
             var c=b.Peripheral;
-            double? src=moxing.Sources.TryGetValue(b.Source,out var jiedian)&&!jiedian.Approximate?jiedian.Hertz:null;
+            double? laiyuan=moxing.Sources.TryGetValue(b.Source,out var jiedian)&&!jiedian.Approximate?jiedian.Hertz:null;
             if(c.Kind=="I2S"){
-                int bits=ConfigValidator.Number(c,"Bits",16),yangben=ConfigValidator.Number(c,"SampleRate",44100),wanted=ConfigValidator.Number(c,"MclkTargetHz",0);int mult=EffectiveMclkMultiple(c);
-                if(wanted>0 && (wanted!=(long)mult*yangben||!MclkMultiples(p).Contains(mult)||bits<1||mult%(2L*bits)!=0)){
-                    var legal=MclkMultiples(p).Where(x=>bits>0 && x%(2L*bits)==0 && (src is not >0 || b.Source=="APLL" || ((double)yangben*x*1.99<src && src<256d*yangben*x))).Select(x=>(long)x*yangben).OrderBy(x=>Math.Abs(x-wanted)).Take(2);
+                int weiJi=ConfigValidator.Number(c,"Bits",16),yangben=ConfigValidator.Number(c,"SampleRate",44100),wanted=ConfigValidator.Number(c,"MclkTargetHz",0);int mult=EffectiveMclkMultiple(c);
+                if(wanted>0 && (wanted!=(long)mult*yangben||!MclkMultiples(p).Contains(mult)||weiJi<1||mult%(2L*weiJi)!=0)){
+                    var legal=MclkMultiples(p).Where(x=>weiJi>0 && x%(2L*weiJi)==0 && (laiyuan is not >0 || b.Source=="APLL" || ((double)yangben*x*1.99<laiyuan && laiyuan<256d*yangben*x))).Select(x=>(long)x*yangben).OrderBy(x=>Math.Abs(x-wanted)).Take(2);
                     error($"{c.Instance} 的 MCLK 目标 {wanted} Hz 与采样率、已填写倍率或位宽不兼容；未改动已锁定输入。邻近候选：{string.Join(" / ",legal)} Hz。");
                 }
-                if(!MclkMultiples(p).Contains(mult)||bits<=0||mult%(2L*bits)!=0)error($"{c.Instance} 的 MCLK 倍率必须属于 SDK 枚举并能整除每帧的 {2L*bits} 个 BCLK；24 位建议 384。");
+                if(!MclkMultiples(p).Contains(mult)||weiJi<=0||mult%(2L*weiJi)!=0)error($"{c.Instance} 的 MCLK 倍率必须属于 SDK 枚举并能整除每帧的 {2L*weiJi} 个 BCLK；24 位建议 384。");
                 else {
-                    bool external=c.ClockSource=="I2S_CLK_SRC_EXTERNAL";
-                    if(external){
-                        src=ConfigValidator.Number(c,"ExternalClockHz",0);
-                        if(src<=0||!p.Pins.Any(x=>x.Function==c.Instance+"_MCLK"))
+                    bool waibuXiang=c.ClockSource=="I2S_CLK_SRC_EXTERNAL";
+                    if(waibuXiang){
+                        laiyuan=ConfigValidator.Number(c,"ExternalClockHz",0);
+                        if(laiyuan<=0||!p.Pins.Any(x=>x.Function==c.Instance+"_MCLK"))
                             error($"{c.Instance} 选择外部时钟时必须分配 MCLK 输入，并填写板上真实的外部时钟频率。");
                     }
                     double mclk=(double)mult*ConfigValidator.Number(c,"SampleRate",44100);
-                    if(src is >0 && mclk>0 && b.Source!="APLL" && (src.Value<=mclk*(external?0.99:1.99) || src.Value/mclk>=256))
+                    if(laiyuan is >0 && mclk>0 && b.Source!="APLL" && (laiyuan.Value<=mclk*(waibuXiang?0.99:1.99) || laiyuan.Value/mclk>=256))
                         error($"{c.Instance} 的 MCLK 无法由所选源产生：检查输入、采样率和倍频。");
                 }
-            }else if(c.Kind=="LEDC" && src is >0 && c.ClockSource.Length>0 && !TryLedc((long)src.Value,ConfigValidator.Number(c,"FrequencyHz",1000),ConfigValidator.Number(c,"ResolutionBits",10),out _,out _)){
+            }else if(c.Kind=="LEDC" && laiyuan is >0 && c.ClockSource.Length>0 && !TryLedc((long)laiyuan.Value,ConfigValidator.Number(c,"FrequencyHz",1000),ConfigValidator.Number(c,"ResolutionBits",10),out _,out _)){
                 error($"{c.Instance} 当前时钟源不能同时满足 PWM 频率和位数（LEDC 的 8 位小数分频越界）。");
             }else if(c.Kind=="MCPWM"){
-                int hz=ConfigValidator.Number(c,"FrequencyHz",1000),r=ConfigValidator.Number(c,"ResolutionHz",1000000);
-                if(hz<=0||r<=0)continue;
-                long ticks=r/hz;
+                int hezi=ConfigValidator.Number(c,"FrequencyHz",1000),r=ConfigValidator.Number(c,"ResolutionHz",1000000);
+                if(hezi<=0||r<=0)continue;
+                long ticks=r/hezi;
                 if(ConfigValidator.Number(c,"Complementary",0)==1 && ticks is >=2 and <=65535){
                     long dead=((long)ConfigValidator.Number(c,"DeadTimeTicks",1)*r+999999)/1000000;
                     long compare=Math.Clamp(ticks*ConfigValidator.Number(c,"DutyPercent",50)/100,1,ticks-1);
                     if(dead>=65536||dead>=Math.Min(compare,ticks-compare))error($"{c.Instance} 的死区量化为 {dead} tick，达到计数上限或已覆盖有效脉宽。");
                 }
                 if(ticks is <2 or >65535)error($"{c.Instance} 的周期需要 2–65535 个计数值；请修改计数时基或 PWM 频率。");
-                if(c.Parameters.ContainsKey("ResolutionHz") && src is >0 && !McpwmExact((long)src,r))
+                if(c.Parameters.ContainsKey("ResolutionHz") && laiyuan is >0 && !McpwmExact((long)laiyuan,r))
                     error($"{c.Instance} 的 {r} Hz 不能由所选源和驱动的两级预分频准确生成。");
             }
         }

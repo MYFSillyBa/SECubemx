@@ -16,13 +16,13 @@ internal sealed class Stm32SaveFormatDialog : Window
     {
         Title="另存 STM32 工程";Icon=Ui.AppIcon;Width=595;MinWidth=435;SizeToContent=SizeToContent.Height;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         var stmx=Id(new RadioButton{Content="SECubemx 工程（.stmx）",GroupName="Stm32Format"},"Stm32SaveStmx");
-        var ioc=Id(new RadioButton{Content="STM32CubeMX 配置（.ioc）",GroupName="Stm32Format",IsEnabled=iocUnavailable is null},"Stm32SaveIoc");
+        var iocGongcheng=Id(new RadioButton{Content="STM32CubeMX 配置（.ioc）",GroupName="Stm32Format",IsEnabled=iocUnavailable is null},"Stm32SaveIoc");
         var shuoming=Id(new TextBlock{TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted},"Stm32SaveNote");
         var shuru=Id(new TextBox{Watermark="完整文件路径，或点击“浏览…”选择位置"},"Stm32SavePath");
         var browse=new Button{Content="浏览…"};var cancel=new Button{Content="取消",IsCancel=true};
         var submit=Id(new Button{Content="保存",Background=Ui.Accent,Foreground=Brushes.White},"Stm32SaveSubmit");
         var zhuangtaiXinxi=Id(new TextBlock{TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted},"Stm32SaveWarning");
-        string? overwrite=null;string Ext()=>ioc.IsChecked==true&&ioc.IsEnabled?ProjectFileTypes.Ioc:ProjectFileTypes.Stm32;
+        string? overwrite=null;string Ext()=>iocGongcheng.IsChecked==true&&iocGongcheng.IsEnabled?ProjectFileTypes.Ioc:ProjectFileTypes.Stm32;
         void Reset(){overwrite=null;submit.Content="保存";zhuangtaiXinxi.Text="";}
         void Change()
         {
@@ -33,9 +33,9 @@ internal sealed class Stm32SaveFormatDialog : Window
                 try{if(ProjectFileTypes.IsStm32(shuru.Text))shuru.Text=Path.ChangeExtension(shuru.Text,Ext());}catch(ArgumentException){}
             }
         }
-        stmx.IsCheckedChanged+=(_,_)=>{if(stmx.IsChecked==true)Change();};ioc.IsCheckedChanged+=(_,_)=>{if(ioc.IsChecked==true)Change();};
-        bool startIoc=ioc.IsEnabled&&(selectIoc||ProjectFileTypes.HasExtension(currentPath,ProjectFileTypes.Ioc));
-        ioc.IsChecked=startIoc;stmx.IsChecked=!startIoc;
+        stmx.IsCheckedChanged+=(_,_)=>{if(stmx.IsChecked==true)Change();};iocGongcheng.IsCheckedChanged+=(_,_)=>{if(iocGongcheng.IsChecked==true)Change();};
+        bool qidongIoc=iocGongcheng.IsEnabled&&(selectIoc||ProjectFileTypes.HasExtension(currentPath,ProjectFileTypes.Ioc));
+        iocGongcheng.IsChecked=qidongIoc;stmx.IsChecked=!qidongIoc;
         shuru.Text=currentPath is null?"":Path.ChangeExtension(currentPath,Ext());shuru.TextChanged+=(_,_)=>Reset();Change();
         browse.Click+=async(_,_)=>{
             try{
@@ -57,8 +57,8 @@ internal sealed class Stm32SaveFormatDialog : Window
                 Close(path);
             }catch(Exception ex){zhuangtaiXinxi.Text=ex.Message;}
         };
-        var pathRow=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=8};pathRow.Children.Add(shuru);Grid.SetColumn(browse,1);pathRow.Children.Add(browse);
-        Content=new StackPanel{Margin=new Thickness(20),Spacing=10,Children={new TextBlock{Text="保存格式",FontSize=17,FontWeight=FontWeight.SemiBold},stmx,ioc,shuoming,pathRow,zhuangtaiXinxi,
+        var lujingHang=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=8};lujingHang.Children.Add(shuru);Grid.SetColumn(browse,1);lujingHang.Children.Add(browse);
+        Content=new StackPanel{Margin=new Thickness(20),Spacing=10,Children={new TextBlock{Text="保存格式",FontSize=17,FontWeight=FontWeight.SemiBold},stmx,iocGongcheng,shuoming,lujingHang,zhuangtaiXinxi,
             new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Spacing=8,Children={cancel,submit}}}};
     }
 }

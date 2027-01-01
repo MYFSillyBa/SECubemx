@@ -32,15 +32,15 @@ public static class DedicatedPinFunctions
 
     public static IEnumerable<string> ForPin(string target,int gpio)
     {
-        if(CrystalPair(target) is { } crystal)
+        if(CrystalPair(target) is { } jingzhen)
         {
-            if(gpio==crystal.Positive)yield return CrystalPlus;
-            if(gpio==crystal.Negative)yield return CrystalMinus;
+            if(gpio==jingzhen.Positive)yield return CrystalPlus;
+            if(gpio==jingzhen.Negative)yield return CrystalMinus;
         }
-        if(UsbPair(target) is { } usb&&(HardwareDatabase.Get(target).Supports("USB_SERIAL_JTAG")||HardwareDatabase.Get(target).Supports("USB_OTG")))
+        if(UsbPair(target) is { } tongyongChuanxingZongxian&&(HardwareDatabase.Get(target).Supports("USB_SERIAL_JTAG")||HardwareDatabase.Get(target).Supports("USB_OTG")))
         {
-            if(gpio==usb.Positive)yield return UsbPlus;
-            if(gpio==usb.Negative)yield return UsbMinus;
+            if(gpio==tongyongChuanxingZongxian.Positive)yield return UsbPlus;
+            if(gpio==tongyongChuanxingZongxian.Negative)yield return UsbMinus;
         }
     }
 }

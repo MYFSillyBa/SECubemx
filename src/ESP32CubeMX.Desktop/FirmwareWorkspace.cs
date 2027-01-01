@@ -16,36 +16,36 @@ public sealed partial class MainWindow
 
     private static FirmwareProgram TemplateProgram(ProjectConfig project)
     {
-        var program=new FirmwareProgram{Description="周期计数与输出示例",Variables=new(){["count"]=0}};
-        var job=new FirmwareJob{Name="control",PeriodMs=100,DeadlineMs=100,Steps=[new(){Op="Calc",Variable="count",A="count",B="1",Operator="Add"}]};
+        var chengxu=new FirmwareProgram{Description="周期计数与输出示例",Variables=new(){["count"]=0}};
+        var zuoye=new FirmwareJob{Name="control",PeriodMs=100,DeadlineMs=100,Steps=[new(){Op="Calc",Variable="count",A="count",B="1",Operator="Add"}]};
         var led=project.BoardDevices.FirstOrDefault(d=>d.Kind=="LED");
         if(led is not null)
         {
-            program.Variables["level"]=0;
-            job.Steps.Add(new(){Op="Calc",Variable="level",A="count",B="2",Operator="Mod"});
-            job.Steps.Add(new(){Op="Write",Device=led.Name,A="level"});
+            chengxu.Variables["level"]=0;
+            zuoye.Steps.Add(new(){Op="Calc",Variable="level",A="count",B="2",Operator="Mod"});
+            zuoye.Steps.Add(new(){Op="Write",Device=led.Name,A="level"});
         }
-        program.Jobs.Add(job);
-        program.Scenarios.Add(new(){Name="normal",DurationMs=200,Assertions=[new(){AtMs=200,Name="count",Expected=3}]});
-        return program;
+        chengxu.Jobs.Add(zuoye);
+        chengxu.Scenarios.Add(new(){Name="normal",DurationMs=200,Assertions=[new(){AtMs=200,Name="count",Expected=3}]});
+        return chengxu;
     }
 
     private async Task<FirmwareDesignResult> RunFirmwareDesignAsync(string requirement,bool compile,bool analyze,CancellationToken external=default)
     {
         var shezhi=AiSettingsStore.Load();shezhi.Validate();
-        string before=SerializeProject();
-        var copy=JsonSerializer.Deserialize<ProjectConfig>(before)!;
+        string zhiqianZhi=xlhgc();
+        var fuben=JsonSerializer.Deserialize<ProjectConfig>(zhiqianZhi)!;
         string staging=Path.Combine(Path.GetTempPath(),"ESP32CubeMX","ai-builds");
         string executable=staticExecutable.Length>0?staticExecutable:FirmwareVerification.FindTool(staticTool)??"";
         if(analyze&&executable.Length==0)throw new InvalidOperationException("请在编译与静态检查页面选择已安装的 Cppcheck 或 clang-tidy。");
         var xuanxiang=new FirmwareDesignOptions(compile||analyze,analyze?staticTool:"",analyze?executable:"");
-        var jieguo=await EngineeringOperation(t=>FirmwareAssistant.DesignAsync(copy,requirement,shezhi,xuanxiang,staging,LogEngineering,t),external);
-        lastFirmwareDesign=jieguo;designProjectSnapshot=before;
+        var jieguo=await EngineeringOperation(t=>FirmwareAssistant.DesignAsync(fuben,requirement,shezhi,xuanxiang,staging,LogEngineering,t),external);
+        lastFirmwareDesign=jieguo;designProjectSnapshot=zhiqianZhi;
         if(jieguo.Succeeded&&jieguo.Project is not null)
         {
-            if(SerializeProject()!=before)throw new InvalidOperationException("AI 分析期间工程发生修改，请重新生成。候选结果已保留于本次报告。");
+            if(xlhgc()!=zhiqianZhi)throw new InvalidOperationException("AI 分析期间工程发生修改，请重新生成。候选结果已保留于本次报告。");
             project=jieguo.Project;lastSimulation=jieguo.Simulation;lastNativeSimulation=null;
-            simulationProjectSnapshot=designProjectSnapshot=SerializeProject();EngineeringChanged();SetStatus("AI 业务固件设计已应用。");
+            simulationProjectSnapshot=designProjectSnapshot=xlhgc();EngineeringChanged();SetStatus("AI 业务固件设计已应用。");
         }
         else SetStatus("业务候选未通过验证，原工程已保留。");
         return jieguo;
@@ -57,15 +57,15 @@ public sealed partial class MainWindow
         var requirement=new TextBox{Text=firmwareRequirement,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,MinHeight=105,MaxHeight=240,Watermark="例如：每 20ms 读取传感器，超过阈值点亮指示灯；连续三次读取失败进入安全状态，通信恢复后自动退出故障状态。"};
         requirement.TextChanged+=(_,_)=>firmwareRequirement=requirement.Text??"";
         var compile=new CheckBox{IsChecked=true,Content="实际 ESP-IDF 编译并修复"};
-        bool available=staticExecutable.Length>0&&File.Exists(staticExecutable)||FirmwareVerification.FindTool(staticTool) is not null;
-        var analyze=new CheckBox{Content="运行静态检查并修复",IsChecked=available};
+        bool keyongXiang=staticExecutable.Length>0&&File.Exists(staticExecutable)||FirmwareVerification.FindTool(staticTool) is not null;
+        var analyze=new CheckBox{Content="运行静态检查并修复",IsChecked=keyongXiang};
         Add(requirement);Add(Fields(compile,analyze,Button("AI 生成并验证",async()=>
         {
             var jieguo=await RunFirmwareDesignAsync(requirement.Text??"",compile.IsChecked==true,analyze.IsChecked==true);
             if(!jieguo.Succeeded)DrawEngineeringPage();
         }),QuietButton("AI 配置",RequestAiSettingsAsync)));
-        if(!available)Add(Sub("静态检查工具可在“编译与静态检查”中指定。"));
-        if(lastFirmwareDesign is { } design&&designProjectSnapshot==SerializeProject())
+        if(!keyongXiang)Add(Sub("静态检查工具可在“编译与静态检查”中指定。"));
+        if(lastFirmwareDesign is { } design&&designProjectSnapshot==xlhgc())
         {
             Add(Card(new StackPanel{Spacing=5,Children={Heading(design.Succeeded?"候选程序已通过选定验证":"候选程序未通过验证"),Sub($"AI 请求 {design.Usage.Requests} 次 · 缓存命中率 {design.Usage.CacheRate?.ToString("0.0")??"未知"}%"),Sub(design.Directory)}}));
             foreach(var attempt in design.Attempts)
@@ -76,68 +76,68 @@ public sealed partial class MainWindow
         if(firmware is not null)
         {
             Add(Sub(firmware.Description));
-            foreach(var job in firmware.Jobs)
-                Add(Card(Sub($"{job.Name} · {job.PeriodMs} ms · 截止 {job.DeadlineMs} ms · 优先级 {job.Priority} · {FirmwareProgramRules.Walk(job.Steps).Count()} 个业务操作")));
-            foreach(var register in firmware.Registers)
-                Add(Card(Sub($"{register.Device}.{register.Name} · 0x{register.Address:X2} · {register.Width} B · {register.Access}\n{register.Evidence}")));
+            foreach(var zuoye in firmware.Jobs)
+                Add(Card(Sub($"{zuoye.Name} · {zuoye.PeriodMs} ms · 截止 {zuoye.DeadlineMs} ms · 优先级 {zuoye.Priority} · {FirmwareProgramRules.Walk(zuoye.Steps).Count()} 个业务操作")));
+            foreach(var jicunqi in firmware.Registers)
+                Add(Card(Sub($"{jicunqi.Device}.{jicunqi.Name} · 0x{jicunqi.Address:X2} · {jicunqi.Width} B · {jicunqi.Access}\n{jicunqi.Evidence}")));
         }
-        var editor=new TextBox{Text=JsonSerializer.Serialize(firmware??TemplateProgram(project),EngineeringJson),AcceptsReturn=true,TextWrapping=TextWrapping.NoWrap,FontFamily=new FontFamily("Consolas"),MinHeight=260,MaxHeight=500};
+        var bianjiqi=new TextBox{Text=JsonSerializer.Serialize(firmware??TemplateProgram(project),EngineeringJson),AcceptsReturn=true,TextWrapping=TextWrapping.NoWrap,FontFamily=new FontFamily("Consolas"),MinHeight=260,MaxHeight=500};
         var preview=new TextBox{IsReadOnly=true,AcceptsReturn=true,FontFamily=new FontFamily("Consolas"),TextWrapping=TextWrapping.NoWrap,MinHeight=220,MaxHeight=470};
         Add(Fields(Button("应用业务程序 JSON",()=>
         {
-            var proposed=FirmwareAssistant.ParseProgram(editor.Text??"");
-            var houxuanXiang=JsonSerializer.Deserialize<ProjectConfig>(SerializeProject())!;houxuanXiang.Firmware=proposed;
+            var proposed=FirmwareAssistant.ParseProgram(bianjiqi.Text??"");
+            var houxuanXiang=JsonSerializer.Deserialize<ProjectConfig>(xlhgc())!;houxuanXiang.Firmware=proposed;
             var cuowuJi=ConfigValidator.Validate(houxuanXiang).Where(d=>d.Severity=="错误").ToArray();
             if(cuowuJi.Length>0)throw new InvalidOperationException(string.Join("\n",cuowuJi.Select(d=>d.Message)));
             project=houxuanXiang;EngineeringChanged();return Task.CompletedTask;
-        }),QuietButton("载入示例",()=>{editor.Text=JsonSerializer.Serialize(TemplateProgram(project),EngineeringJson);return Task.CompletedTask;}),
+        }),QuietButton("载入示例",()=>{bianjiqi.Text=JsonSerializer.Serialize(TemplateProgram(project),EngineeringJson);return Task.CompletedTask;}),
             Button("查看可移植 C",()=>
             {
                 if(project.Firmware is null)throw new InvalidOperationException("请先应用业务程序。");
                 preview.Text=PortableFirmwareGenerator.RenderPortable(project)["mx_logic.c"];return Task.CompletedTask;
             }),QuietButton("清除业务程序",async()=>{if(await ConfirmAsync("清除 AI 业务程序","是否清除本工程的 AI 生成业务程序与仿真场景？")){project.Firmware=null;EngineeringChanged();}})));
-        Add(editor);Add(preview);AddLog();
+        Add(bianjiqi);Add(preview);tjrz();
     }
 
     private void hzrjfz()
     {
         Section("软件仿真与故障注入","使用虚拟寄存器、数字输入与总线响应运行可移植业务流程，注入 NACK、超时、忙状态、数据损坏及延迟，检查变量、设备输出、截止时间和恢复条件。");
         if(project.Verification.EnableTargetAgent)Add(Button("关闭旧版板卡测试代理",()=>{project.Verification.EnableTargetAgent=false;EngineeringChanged();return Task.CompletedTask;}));
-        if(project.Firmware is not { } program)
+        if(project.Firmware is not { } chengxu)
         {
             Add(Sub("尚无可执行的业务程序。可在 AI 业务固件页自动设计，或载入示例。"));
             Add(Button("打开 AI 业务固件",()=>{engineeringTabs.SelectedIndex=6;return Task.CompletedTask;}));return;
         }
-        if(simulationProjectSnapshot!=SerializeProject()){lastSimulation=null;lastNativeSimulation=null;}
-        var scenarios=new TextBox{Text=JsonSerializer.Serialize(program.Scenarios,EngineeringJson),AcceptsReturn=true,TextWrapping=TextWrapping.NoWrap,FontFamily=new FontFamily("Consolas"),MinHeight=220,MaxHeight=420};
+        if(simulationProjectSnapshot!=xlhgc()){lastSimulation=null;lastNativeSimulation=null;}
+        var scenarios=new TextBox{Text=JsonSerializer.Serialize(chengxu.Scenarios,EngineeringJson),AcceptsReturn=true,TextWrapping=TextWrapping.NoWrap,FontFamily=new FontFamily("Consolas"),MinHeight=220,MaxHeight=420};
         Add(Fields(Button("应用场景",()=>
         {
-            var copy=JsonSerializer.Deserialize<ProjectConfig>(SerializeProject())!;
+            var copy=JsonSerializer.Deserialize<ProjectConfig>(xlhgc())!;
             copy.Firmware!.Scenarios=JsonSerializer.Deserialize<List<FirmwareScenario>>(scenarios.Text??"[]",EngineeringJson)??[];
             var cuowuJi=FirmwareProgramRules.Validate(copy).Where(d=>d.Severity=="错误").ToArray();
             if(cuowuJi.Length>0)throw new InvalidOperationException(string.Join("\n",cuowuJi.Select(d=>d.Message)));
             project=copy;lastSimulation=null;EngineeringChanged();return Task.CompletedTask;
         }),Button("运行全部场景",async()=>
         {
-            var copy=JsonSerializer.Deserialize<ProjectConfig>(SerializeProject())!;
-            string before=SerializeProject();
+            var copy=JsonSerializer.Deserialize<ProjectConfig>(xlhgc())!;
+            string before=xlhgc();
             lastSimulation=await EngineeringOperation(t=>Task.Run(()=>FirmwareSimulation.Run(copy,t),t));
             simulationProjectSnapshot=before;
             DrawEngineeringPage();
-        }),Button("导出仿真报告",async()=>{if(lastSimulation is not null)await SaveEngineeringJson(lastSimulation,"firmware-simulation.json");}),
+        }),Button("导出仿真报告",async()=>{if(lastSimulation is not null)await bcgcjson(lastSimulation,"firmware-simulation.json");}),
             QuietButton("添加场景",()=>
             {
-                var mingcheng=program.Variables.Keys.FirstOrDefault();
+                var mingcheng=chengxu.Variables.Keys.FirstOrDefault();
                 if(mingcheng is null)throw new InvalidOperationException("请先声明可断言的变量。");
-                program.Scenarios.Add(new(){Name=ProjectNames.FirstUnused("case",program.Scenarios.Select(s=>s.Name)),DurationMs=200,Assertions=[new(){AtMs=200,Name=mingcheng,Expected=program.Variables[mingcheng]}]});EngineeringChanged();return Task.CompletedTask;
+                chengxu.Scenarios.Add(new(){Name=ProjectNames.FirstUnused("case",chengxu.Scenarios.Select(s=>s.Name)),DurationMs=200,Assertions=[new(){AtMs=200,Name=mingcheng,Expected=chengxu.Variables[mingcheng]}]});EngineeringChanged();return Task.CompletedTask;
             })));
-        foreach(var scenario in program.Scenarios)
+        foreach(var scenario in chengxu.Scenarios)
             Add(Card(Sub($"{scenario.Name} · {scenario.DurationMs} ms · {scenario.Stimuli.Count} 个输入 / 故障事件 · {scenario.Assertions.Count} 项断言")));
-        if(lastSimulation is { } report)
+        if(lastSimulation is { } baogao)
         {
-            Add(Heading($"测试报告 · {report.Scenarios.Count(s=>s.Passed)}/{report.Scenarios.Count} 通过"));
-            if(report.HasUnsimulatedExtension)Add(Sub("附加 C 扩展通过独立编译与静态检查验证，虚拟器件测试覆盖结构化程序。"));
-            foreach(var scenario in report.Scenarios)
+            Add(Heading($"测试报告 · {baogao.Scenarios.Count(s=>s.Passed)}/{baogao.Scenarios.Count} 通过"));
+            if(baogao.HasUnsimulatedExtension)Add(Sub("附加 C 扩展通过独立编译与静态检查验证，虚拟器件测试覆盖结构化程序。"));
+            foreach(var scenario in baogao.Scenarios)
             {
                 Add(Card(new StackPanel{Spacing=4,Children={Heading((scenario.Passed?"通过 · ":"失败 · ")+scenario.Name),Sub(scenario.Detail),
                     Sub(string.Join("\n",scenario.Assertions.Select(a=>$"{(a.Passed?"✓":"✗")} {a.AtMs} ms · {a.Kind} {a.Name} · 期望 {a.Operator} {a.Expected} · 得到 {a.Actual}"))),
@@ -148,38 +148,38 @@ public sealed partial class MainWindow
         Add(scenarios);
         Section("本机 C 逻辑验证","使用 gcc、clang 或 tcc 编译生成的可移植 C 与虚拟器件测试入口，验证业务变量和输出断言。");
         var compiler=EngineeringField(NativeFirmwareSimulation.FindCompiler()??"",300);
-        Add(Fields(Labeled("本机 C 编译器",compiler),Button("选择编译器",async()=>{if(await PickEngineeringFile("选择 C 编译器","*.exe") is string path)compiler.Text=path;}),
+        Add(Fields(Labeled("本机 C 编译器",compiler),Button("选择编译器",async()=>{if(await xzgcwj("选择 C 编译器","*.exe") is string path)compiler.Text=path;}),
             Button("编译并运行 C 测试",async()=>
             {
-                var copy=JsonSerializer.Deserialize<ProjectConfig>(SerializeProject())!;string before=SerializeProject();
+                var copy=JsonSerializer.Deserialize<ProjectConfig>(xlhgc())!;string before=xlhgc();
                 lastNativeSimulation=await EngineeringOperation(t=>NativeFirmwareSimulation.RunAsync(copy,compiler.Text??"",Path.Combine(Path.GetTempPath(),"ESP32CubeMX","simulation"),LogEngineering,t));
                 simulationProjectSnapshot=before;DrawEngineeringPage();
-            }),Button("导出 C 仿真工程",async()=>{if(await PickEngineeringFolder("选择空的 C 仿真工程目录") is string path)NativeFirmwareSimulation.Export(project,path);}),
-            Button("导出 C 测试结果",async()=>{if(lastNativeSimulation is not null)await SaveEngineeringJson(lastNativeSimulation,"native-simulation.json");})));
+            }),Button("导出 C 仿真工程",async()=>{if(await xzgcwjj("选择空的 C 仿真工程目录") is string path)NativeFirmwareSimulation.Export(project,path);}),
+            Button("导出 C 测试结果",async()=>{if(lastNativeSimulation is not null)await bcgcjson(lastNativeSimulation,"native-simulation.json");})));
         if(lastNativeSimulation is { } native)
         {
             Add(Card(Sub($"{(native.Passed?"通过":"失败")} · C 编译 {(native.Compiled?"成功":"失败")} · {native.Assertions} 项变量/设备断言 · {native.TimingAssertionsSkipped} 项时序断言由模型仿真负责\n{native.Directory}")));
             Add(new TextBox{IsReadOnly=true,AcceptsReturn=true,Text=native.Output,TextWrapping=TextWrapping.Wrap,MinHeight=100,MaxHeight=300});
         }
-        AddLog();
+        tjrz();
     }
 
     private void hzwsth()
     {
         Section("外设器件换型","保持业务引用的设备与寄存器语义名称，预览新型号、地址、时钟和寄存器的变化，并重新检查资源与业务程序。");
         var qijian=Choice(project.BoardDevices.Where(d=>d.Kind is "I2CRegister" or "SPI").Select(d=>d.Name));
-        var moxing=EngineeringField("",220);var dizhi=EngineeringField("",90);var rate=EngineeringField("",110);
+        var moxing=EngineeringField("",220);var dizhi=EngineeringField("",90);var sulv=EngineeringField("",110);
         var registers=new TextBox{AcceptsReturn=true,TextWrapping=TextWrapping.NoWrap,FontFamily=new FontFamily("Consolas"),MinHeight=120,MaxHeight=280};
         void Select()
         {
             var yiXuanxiang=project.BoardDevices.FirstOrDefault(d=>d.Name==Value(qijian));
-            moxing.Text=yiXuanxiang?.Model??"";dizhi.Text="";rate.Text="";
+            moxing.Text=yiXuanxiang?.Model??"";dizhi.Text="";sulv.Text="";
             registers.Text=JsonSerializer.Serialize(project.Firmware?.Registers.Where(r=>r.Device==Value(qijian)).ToArray()??[],EngineeringJson);
         }
         qijian.SelectionChanged+=(_,_)=>Select();Select();
         PeripheralReplacementResult? proposal=null;string? kuaizhao=null;
         var jieguo=new StackPanel{Spacing=6};
-        Add(Fields(Labeled("板级器件",qijian),Labeled("新型号",moxing),Labeled("I²C 地址（可留空）",dizhi),Labeled("总线速率 Hz（可留空）",rate),
+        Add(Fields(Labeled("板级器件",qijian),Labeled("新型号",moxing),Labeled("I²C 地址（可留空）",dizhi),Labeled("总线速率 Hz（可留空）",sulv),
             Button("从新手册匹配寄存器",()=>
             {
                 var matched=PeripheralReplacement.MatchManualRegisters(project,Value(qijian),moxing.Text??"");
@@ -190,13 +190,13 @@ public sealed partial class MainWindow
             {
                 var replacement=JsonSerializer.Deserialize<List<FirmwareRegister>>(registers.Text??"[]",EngineeringJson)??[];
                 int? a=string.IsNullOrWhiteSpace(dizhi.Text)?null:FirmwareProgramRules.Literal(dizhi.Text,out int n)?n:throw new ArgumentException("地址格式无效。");
-                int? hz=string.IsNullOrWhiteSpace(rate.Text)?null:Number(rate);
-                proposal=PeripheralReplacement.Plan(project,Value(qijian),moxing.Text??"",a,hz,replacement);kuaizhao=SerializeProject();jieguo.Children.Clear();
+                int? hezi=string.IsNullOrWhiteSpace(sulv.Text)?null:Number(sulv);
+                proposal=PeripheralReplacement.Plan(project,Value(qijian),moxing.Text??"",a,hezi,replacement);kuaizhao=xlhgc();jieguo.Children.Clear();
                 foreach(var m in proposal.Impacts)jieguo.Children.Add(Card(Sub($"{m.State} · {m.Item} · {m.Source} → {m.Destination}\n{m.Detail}")));
                 return Task.CompletedTask;
             }),Button("应用换型",async()=>
             {
-                if(proposal is null||kuaizhao!=SerializeProject())throw new InvalidOperationException("请先预览当前换型。");
+                if(proposal is null||kuaizhao!=xlhgc())throw new InvalidOperationException("请先预览当前换型。");
                 if(proposal.Diagnostics.Any(d=>d.Severity=="错误"))throw new InvalidOperationException("换型存在配置错误，请先补全等价寄存器或外设配置。");
                 if(proposal.Impacts.Any(d=>d.State=="待处理")&&!await ConfirmAsync("换型待确认","存在需核对的寄存器或数据宽度，是否应用当前配置？"))return;
                 project=proposal.Project;EngineeringChanged();

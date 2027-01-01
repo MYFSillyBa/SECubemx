@@ -13,8 +13,8 @@ public static class Stm32RccIntegerInput
         var expression=(display??"").Replace(" ","",StringComparison.Ordinal);
         decimal suofang=1;
         if(expression.StartsWith("value/",StringComparison.OrdinalIgnoreCase) &&
-           decimal.TryParse(expression.AsSpan(6),NumberStyles.Float,CultureInfo.InvariantCulture,out var divisor) && divisor>0)
-            suofang=divisor;
+           decimal.TryParse(expression.AsSpan(6),NumberStyles.Float,CultureInfo.InvariantCulture,out var chushu) && chushu>0)
+            suofang=chushu;
         try { raw=entered*suofang; }
         catch(OverflowException){ return false; }
         return raw==decimal.Truncate(raw);

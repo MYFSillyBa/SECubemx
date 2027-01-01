@@ -23,7 +23,7 @@ public static partial class Stm32NativeProjectGenerator
             or Stm32OfficialActionKind.NvicFreeRtos))
             throw Bad($"Modern {spec.Family} native generation cannot emit customized DMA or NVIC actions.");
         var permitted=new HashSet<string>(["RCC","PWR","SYS","DEBUG","GPIO","NVIC","USART1","SPI1"],Eq);
-        bool hasSpiPins=ioc.Any(k=>k.Key.EndsWith(".Signal",StringComparison.Ordinal)&&k.Value.StartsWith("SPI1_",StringComparison.Ordinal));
+        bool shifoujuyouSpiYinjiaojihe=ioc.Any(k=>k.Key.EndsWith(".Signal",StringComparison.Ordinal)&&k.Value.StartsWith("SPI1_",StringComparison.Ordinal));
         foreach(var moshi in project.ConfirmedPeripheralModes??new(Eq))
             if((moshi.Value?.Length??0)>0&&(!permitted.Contains(moshi.Key)||
                 moshi.Key=="USART1"&&moshi.Value!.Any(x=>x!="Asynchronous") ||
@@ -38,21 +38,21 @@ public static partial class Stm32NativeProjectGenerator
                 throw Bad($"Modern {spec.Family} native generation cannot emit DMA.");
             if(jian.StartsWith("NVIC.",StringComparison.OrdinalIgnoreCase)&&jian.EndsWith("_IRQn",StringComparison.OrdinalIgnoreCase))
             {
-                string irq=jian[5..^5];var parts=zhi.Split(':');
-                if(irq=="SysTick")continue;
-                if(irq is not ("NonMaskableInt" or "HardFault" or "MemoryManagement" or "BusFault" or "UsageFault" or "SVCall" or "DebugMonitor" or "PendSV"))
+                string zhongduanQingqiu=jian[5..^5];var zuchengBufen=zhi.Split(':');
+                if(zhongduanQingqiu=="SysTick")continue;
+                if(zhongduanQingqiu is not ("NonMaskableInt" or "HardFault" or "MemoryManagement" or "BusFault" or "UsageFault" or "SVCall" or "DebugMonitor" or "PendSV"))
                 {
-                    if(parts[0].Equals("true",StringComparison.OrdinalIgnoreCase))
-                        throw Bad($"Modern {spec.Family} native generation cannot emit IRQ {irq}.");
+                    if(zuchengBufen[0].Equals("true",StringComparison.OrdinalIgnoreCase))
+                        throw Bad($"Modern {spec.Family} native generation cannot emit IRQ {zhongduanQingqiu}.");
                     continue;
                 }
-                if(parts.Length<3||!parts[0].Equals("true",StringComparison.OrdinalIgnoreCase)||parts[1]!="0"||parts[2]!="0")
-                    throw Bad($"Modern {spec.Family} native generation cannot emit custom core IRQ {irq}.");
+                if(zuchengBufen.Length<3||!zuchengBufen[0].Equals("true",StringComparison.OrdinalIgnoreCase)||zuchengBufen[1]!="0"||zuchengBufen[2]!="0")
+                    throw Bad($"Modern {spec.Family} native generation cannot emit custom core IRQ {zhongduanQingqiu}.");
             }
             if(spec.Family=="G0" && (jian is "SYS.Pin_Remapping_9_11" or "SYS.Pin_Remapping_10_12") &&
                 zhi is not ("" or "__NULL"))
                 throw Bad($"G071 reset-map pin profile cannot emit {jian}={zhi}.");
-            if(jian.StartsWith("SPI1.",StringComparison.Ordinal)&&hasSpiPins)continue; // field/mode checks in ReadSpi
+            if(jian.StartsWith("SPI1.",StringComparison.Ordinal)&&shifoujuyouSpiYinjiaojihe)continue; // field/mode checks in ReadSpi
             if(Regex.IsMatch(jian,@"^(ADC[0-9]*|SPI[0-9]+|I2C[0-9]+|TIM[0-9]+|FDCAN[0-9]+)\.",RegexOptions.CultureInvariant)&&!string.IsNullOrWhiteSpace(zhi))
                 throw Bad($"Modern {spec.Family} native generation cannot emit '{jian}'.");
         }
@@ -63,9 +63,9 @@ public static partial class Stm32NativeProjectGenerator
     {
         if(inst is not ("USART1" or "USART2" or "USART3" or "UART4" or "UART5"))
             throw Bad($"Modern-family {inst} has no verified UART clock profile.");
-        var bus=spec.Family!="G0"&&inst=="USART1"?"PCLK2":"PCLK1";
+        var zongxian=spec.Family!="G0"&&inst=="USART1"?"PCLK2":"PCLK1";
         var shijiZhi=Read(v,"RCC."+inst+"CLockSelection");
-        if(shijiZhi is not null && shijiZhi!=$"RCC_{inst}CLKSOURCE_{bus}")
+        if(shijiZhi is not null && shijiZhi!=$"RCC_{inst}CLKSOURCE_{zongxian}")
             throw Bad($"Non-default {inst} kernel clock '{shijiZhi}' needs an additional renderer.");
     }
 
@@ -80,24 +80,24 @@ public static partial class Stm32NativeProjectGenerator
         string laiyuan=field("SYSCLKSource")??nominal;
         if(laiyuan!=nominal)
             throw Bad($"Native {spec.Family} clock rendering currently supports {nominal}, not '{laiyuan}'.");
-        void RequireDefault(string key,params string[] accepted)
+        void yqmr(string key,params string[] accepted)
         {
             var zhi=field(key);
             if(zhi is not null&&!accepted.Contains(zhi,StringComparer.Ordinal))
                 throw Bad($"Modern clock option RCC.{key}={zhi} is not implemented.");
         }
-        RequireDefault("PWR_Regulator_Voltage_Scale","PWR_REGULATOR_VOLTAGE_SCALE1");
-        RequireDefault("HSEState","RCC_HSE_OFF");
-        RequireDefault("LSEState","RCC_LSE_OFF");
-        RequireDefault("LSIState","RCC_LSI_OFF");
-        RequireDefault("HSI48State","RCC_HSI48_OFF");
-        RequireDefault("PLLState","RCC_PLL_OFF","RCC_PLL_NONE");
-        RequireDefault("HSIState",l4?"RCC_HSI_OFF":"RCC_HSI_ON");
-        if(l4)RequireDefault("MSIState","RCC_MSI_ON");
+        yqmr("PWR_Regulator_Voltage_Scale","PWR_REGULATOR_VOLTAGE_SCALE1");
+        yqmr("HSEState","RCC_HSE_OFF");
+        yqmr("LSEState","RCC_LSE_OFF");
+        yqmr("LSIState","RCC_LSI_OFF");
+        yqmr("HSI48State","RCC_HSI48_OFF");
+        yqmr("PLLState","RCC_PLL_OFF","RCC_PLL_NONE");
+        yqmr("HSIState",l4?"RCC_HSI_OFF":"RCC_HSI_ON");
+        if(l4)yqmr("MSIState","RCC_MSI_ON");
         foreach(var key in new[]{"PLLUsed","PLL2Used","PLL3Used","PLLSAI1Used","PLLSAI2Used","MCO1Enable","MCO2Enable",
             "EnableLSERTC","EnableHSERTCDevisor","EnableExtClockForI2S","I2SEnable"})
-            RequireDefault(key,"false","False","0","DISABLE","Disabled");
-        RequireDefault("Cortex_Div","SYSTICK_CLKSOURCE_HCLK");
+            yqmr(key,"false","False","0","DISABLE","Disabled");
+        yqmr("Cortex_Div","SYSTICK_CLKSOURCE_HCLK");
         foreach(var key in new[]{"PWR.VoltageScale","PWR.VOS","PWR.VoltageScaling","PWR.RegulatorVoltageScale"})
             if(Read(v,key) is string suofang && suofang is not ("PWR_REGULATOR_VOLTAGE_SCALE1" or "1" or "VOS1"))
                 throw Bad($"Unsupported modern-family voltage scaling '{suofang}'.");
@@ -125,12 +125,12 @@ public static partial class Stm32NativeProjectGenerator
             return n;
         }
         int hsiDiv=g0?Div("HSISYSCLKDivider",1,1,2,4,8,16,32,64,128):1;
-        if(!g0)RequireDefault("HSISYSCLKDivider","RCC_HSI_DIV1","1");
-        if(l4)RequireDefault("MSIClockRange","RCC_MSIRANGE_6","6");
+        if(!g0)yqmr("HSISYSCLKDivider","RCC_HSI_DIV1","1");
+        if(l4)yqmr("MSIClockRange","RCC_MSIRANGE_6","6");
         var ahb=Div("AHBCLKDivider",1,1,2,4,8,16,64,128,256,512);
         var apb1=Div("APB1CLKDivider",1,1,2,4,8,16);
         var apb2=g0?apb1:Div("APB2CLKDivider",1,1,2,4,8,16);
-        if(g0)RequireDefault("APB2CLKDivider","RCC_HCLK_DIV1","1");
+        if(g0)yqmr("APB2CLKDivider","RCC_HCLK_DIV1","1");
         long sys=l4?4_000_000:16_000_000/hsiDiv,hclk=sys/ahb,p1=hclk/apb1,p2=hclk/apb2;
         void Match(long actual,params string[] keys)
         {
@@ -142,28 +142,28 @@ public static partial class Stm32NativeProjectGenerator
         Match(hclk,"HCLKFreq_Value","AHBFreq_Value");
         Match(p1,g0?"APBFreq_Value":"APB1Freq_Value");
         if(!g0)Match(p2,"APB2Freq_Value");
-        RequireDefault("FLatency","FLASH_LATENCY_0","0");
+        yqmr("FLatency","FLASH_LATENCY_0","0");
         int tick=g0?3:15;
         if(g0&&Read(v,"NVIC.PriorityGroup") is not null)
             throw Bad("Cortex-M0+ has no NVIC priority grouping.");
-        if(Read(v,"NVIC.SysTick_IRQn") is string irq)
+        if(Read(v,"NVIC.SysTick_IRQn") is string zhongduanQingqiu)
         {
-            var parts=irq.Split(':');
-            if(parts.Length<3||!Eq.Equals(parts[0],"true")||!int.TryParse(parts[1],out int priority)||priority<0||priority>tick||parts[2]!="0")
+            var zuchengBufen=zhongduanQingqiu.Split(':');
+            if(zuchengBufen.Length<3||!Eq.Equals(zuchengBufen[0],"true")||!int.TryParse(zuchengBufen[1],out int youxianji)||youxianji<0||youxianji>tick||zuchengBufen[2]!="0")
                 throw Bad("Unsupported modern SysTick priority.");
-            tick=priority;
+            tick=youxianji;
         }
         var sb=new StringBuilder();
         sb.AppendLine("void SystemClock_Config(void)\n{\n  RCC_OscInitTypeDef osc = {0};\n  RCC_ClkInitTypeDef clk = {0};");
         sb.AppendLine("  __HAL_RCC_PWR_CLK_ENABLE();\n  if (HAL_PWREx_ControlVoltageScaling(PWR_REGULATOR_VOLTAGE_SCALE1) != HAL_OK) Error_Handler();");
         if(l4)
         {
-            RequireDefault("MSICalibrationValue","RCC_MSICALIBRATION_DEFAULT","0");
+            yqmr("MSICalibrationValue","RCC_MSICALIBRATION_DEFAULT","0");
             sb.AppendLine("  osc.OscillatorType = RCC_OSCILLATORTYPE_MSI;\n  osc.MSIState = RCC_MSI_ON;\n  osc.MSIClockRange = RCC_MSIRANGE_6;\n  osc.MSICalibrationValue = RCC_MSICALIBRATION_DEFAULT;");
         }
         else
         {
-            RequireDefault("HSICalibrationValue","RCC_HSICALIBRATION_DEFAULT","64");
+            yqmr("HSICalibrationValue","RCC_HSICALIBRATION_DEFAULT","64");
             sb.AppendLine("  osc.OscillatorType = RCC_OSCILLATORTYPE_HSI;\n  osc.HSIState = RCC_HSI_ON;\n  osc.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;");
             if(g0)sb.AppendLine($"  osc.HSIDiv = RCC_HSI_DIV{hsiDiv};");
         }

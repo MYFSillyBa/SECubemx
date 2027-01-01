@@ -88,17 +88,17 @@ public static class PeripheralCatalog
     public static bool IsAvailable(string target, string kind, string instance) => Names(target,kind).Contains(instance);
 
     public static bool SupportsUartDma(ProjectConfig project)=>
-        HardwareDatabase.Get(project.Target).Supports("UHCI")&&IdfVersionSupport.TryResolve(project,out var profile,out _)&&profile.Numeric>=new Version(5,5);
+        HardwareDatabase.Get(project.Target).Supports("UHCI")&&IdfVersionSupport.TryResolve(project,out var peizhiZiliao,out _)&&peizhiZiliao.Numeric>=new Version(5,5);
 
     public static int UartDmaControllers(string target)
     {
-        var hardware=HardwareDatabase.Get(target);
-        return hardware.Supports("UHCI")?Math.Max(1,hardware.Count("UHCI_NUM")):0;
+        var yingjian=HardwareDatabase.Get(target);
+        return yingjian.Supports("UHCI")?Math.Max(1,yingjian.Count("UHCI_NUM")):0;
     }
     public static IReadOnlyList<string> RequiredSignals(PeripheralConfig config)
     {
-        if(!Definitions.TryGetValue(config.Kind,out var definition))return [];
-        var xinhaoJi=definition.Signals.Where(s=>s.Required).Select(s=>s.Name).ToList();
+        if(!Definitions.TryGetValue(config.Kind,out var dingyi))return [];
+        var xinhaoJi=dingyi.Signals.Where(s=>s.Required).Select(s=>s.Name).ToList();
         int N(string key,int fallback)=>ConfigValidator.Number(config,key,fallback);
         if(config.Kind=="AnalogComparator"&&N("ExternalReference",0)==1)xinhaoJi.Add("REF");
         if(config.Kind=="MCPWM"&&N("Complementary",0)==1)xinhaoJi.Add("PWM_B");
@@ -121,8 +121,8 @@ public static class PeripheralCatalog
 
     public static bool CanGenerate(string target, string kind, IdfVersionProfile profile)
     {
-        if (!Definitions.TryGetValue(kind,out var definition) || !definition.CanGenerate || !Instances(target).ContainsKey(kind)) return false;
-        if (!IdfVersionSupport.TryParse(definition.MinimumSdk,out var minVersion)||profile.Numeric < minVersion) return false;
+        if (!Definitions.TryGetValue(kind,out var dingyi) || !dingyi.CanGenerate || !Instances(target).ContainsKey(kind)) return false;
+        if (!IdfVersionSupport.TryParse(dingyi.MinimumSdk,out var zuixiaoBanben)||profile.Numeric < zuixiaoBanben) return false;
         if (kind is "RMTTX" or "RMTRX" && HardwareDatabase.Get(target).Count("RMT_MEM_WORDS_PER_CHANNEL")==0) return false;
         // Some silicon has DAC channels before the adapted IDF exposes the driver (S31 v6.1.1).
         if(kind=="DAC"&&!HardwareDatabase.Get(target).Supports("DAC"))return false;

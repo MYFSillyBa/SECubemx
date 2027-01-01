@@ -18,14 +18,14 @@ internal sealed class BoundedCache<TKey,TValue> where TKey:notnull
     internal int Limit=>limit;
     internal TValue GetOrAdd(TKey key,Func<TKey,TValue> factory)
     {
-        lock(sync)if(items.TryGetValue(key,out var known))
-        {recent.Remove(known.Node);recent.AddFirst(known.Node);return known.Value;}
+        lock(sync)if(items.TryGetValue(key,out var yizhiXiang))
+        {recent.Remove(yizhiXiang.Node);recent.AddFirst(yizhiXiang.Node);return yizhiXiang.Value;}
         TValue candidate=factory(key);
         lock(sync)
         {
             if(items.TryGetValue(key,out var raced)){recent.Remove(raced.Node);recent.AddFirst(raced.Node);return raced.Value;}
             var node=recent.AddFirst(key);items[key]=(candidate,node);
-            if(items.Count>limit&&recent.Last is {} old){items.Remove(old.Value);recent.RemoveLast();}
+            if(items.Count>limit&&recent.Last is {} jiuXiang){items.Remove(jiuXiang.Value);recent.RemoveLast();}
             return candidate;
         }
     }

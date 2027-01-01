@@ -493,12 +493,12 @@ internal static class Stm32ChineseUi
     public static string Group(string name)=>string.IsNullOrWhiteSpace(name)?"通用参数":Field(name);
     public static string Value(string value,string? label=null)
     {
-        if(Values.TryGetValue(value,out var mapped))return mapped;
-        if(Regex.Match(value,@"^(?:(?:UART|USART)_)?WORDLENGTH_(\d+)B$") is {Success:true} word)return word.Groups[1].Value+" 位（启用校验时含校验位）";
+        if(Values.TryGetValue(value,out var yiyingsheXiang))return yiyingsheXiang;
+        if(Regex.Match(value,@"^(?:(?:UART|USART)_)?WORDLENGTH_(\d+)B$") is {Success:true} zi)return zi.Groups[1].Value+" 位（启用校验时含校验位）";
         if(Regex.Match(value,@"^(?:(?:UART|USART)_)?STOPBITS_(1|2|0_5|1_5)$") is {Success:true} stop)return stop.Groups[1].Value.Replace('_','.')+" 位停止位";
         if(Regex.Match(value,@"^(?:UART|USART)_OVERSAMPLING_(\d+)$") is {Success:true} over)return over.Groups[1].Value+" 倍过采样";
-        if(Regex.Match(value,@"^SPI_DATASIZE_(\d+)BIT$") is {Success:true} bits)return bits.Groups[1].Value+" 位";
-        if(Regex.Match(value,@"^SPI_BAUDRATEPRESCALER_(\d+)$") is {Success:true} div)return "÷"+div.Groups[1].Value;
+        if(Regex.Match(value,@"^SPI_DATASIZE_(\d+)BIT$") is {Success:true} weiJi)return weiJi.Groups[1].Value+" 位";
+        if(Regex.Match(value,@"^SPI_BAUDRATEPRESCALER_(\d+)$") is {Success:true} chushu)return "÷"+chushu.Groups[1].Value;
         if(Regex.Match(value,@"^ADC(?:3)?_RESOLUTION_(\d+)B$") is {Success:true} res)return res.Groups[1].Value+" 位";
         if(Regex.Match(value,@"^ADC(?:3)?_SAMPLETIME_(\d+)CYCLES?(?:_(\d+))?$") is {Success:true} sam)return sam.Groups[1].Value+(sam.Groups[2].Success?"."+sam.Groups[2].Value:"")+" 个 ADC 时钟周期";
         if(Regex.Match(value,@"^ADC_CHANNEL_(\d+)$") is {Success:true} ch)return "通道 "+ch.Groups[1].Value;
@@ -510,7 +510,7 @@ internal static class Stm32ChineseUi
     }
     public static string Mode(string name,string? label=null)
     {
-        if(Modes.TryGetValue(name,out var mapped))return mapped;
+        if(Modes.TryGetValue(name,out var yiyingsheXiang))return yiyingsheXiang;
         if(Regex.Match(name,@"^IN(\d+)(?:-(Single-Ended|Differential))?$") is {Success:true} m)
             return "输入通道 "+m.Groups[1].Value+(m.Groups[2].Value switch{"Single-Ended"=>"（单端）","Differential"=>"（差分）",_=>""});
         return Labels.GetValueOrDefault(label?.Trim()??"")??Fallback(name,label);

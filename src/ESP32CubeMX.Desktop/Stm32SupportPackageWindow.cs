@@ -17,12 +17,12 @@ internal sealed class Stm32SupportPackageWindow : Window
     private readonly TextBox search = Id(new TextBox { Watermark = "搜索系列、支持包、版本…" }, "SupportPackSearch");
     private readonly ComboBox filter = Id(new ComboBox { ItemsSource = new[] { "全部", "已安装 / 内置", "可安装", "其他" }, SelectedIndex = 0, MinWidth = 144 }, "SupportPackFilter");
     private readonly Button refresh = Action("刷新 / 检测链接", "SupportPackRefresh"), install = Action("安装选中版本", "SupportPackInstall", true),
-        remove = Action("卸载选中版本", "SupportPackUninstall"), importFile = Action("从本地文件导入…", "SupportPackImportFile"),
+        remove = Action("卸载选中版本", "SupportPackUninstall"), _daoruWenjian = Action("从本地文件导入…", "SupportPackImportFile"),
         importUrl = Action("通过 URL 导入", "SupportPackImportUrl"), cancel = Action("取消操作", "SupportPackCancel"),
         close = Action("关闭", "SupportPackClose"), expand = Action("全部展开", "SupportPackExpand"), collapse = Action("全部折叠", "SupportPackCollapse");
     private readonly TextBox url = Id(new TextBox { Watermark = "粘贴支持包 HTTPS 下载地址", MinWidth = 240 }, "SupportPackUrl");
     private readonly TextBlock status = Id(Text(""), "SupportPackStatus"), summary = Id(Text(""), "SupportPackSummary"),
-        heading = Id(Text("选择一个支持包版本", true), "SupportPackHeading");
+        _biaoti = Id(Text("选择一个支持包版本", true), "SupportPackHeading");
     private readonly TextBlock details = Id(Text("展开 STM32 系列，查看版本、来源和安装状态。"), "SupportPackDetails");
     private readonly ProgressBar progress = Id(new ProgressBar { Height = 6, Minimum = 0, Maximum = 100, IsVisible = false }, "SupportPackProgress");
     private IReadOnlyList<Stm32SupportPackageVersion> rows = [];
@@ -52,22 +52,22 @@ internal sealed class Stm32SupportPackageWindow : Window
         foreach (var (c, i) in new (Control, int)[] { (filter, 1), (refresh, 2), (expand, 3), (collapse, 4) })
         { Grid.SetColumn(c, i); bar.Children.Add(c); }
         Grid.SetRow(bar, 1); gen.Children.Add(bar);
-        var left = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 8 };
-        left.Children.Add(summary); Grid.SetRow(tree, 1); left.Children.Add(tree);
-        var right = new Grid { RowDefinitions = new("Auto,*,Auto"), RowSpacing = 10 };
-        right.Children.Add(heading);
+        var zuoce = new Grid { RowDefinitions = new("Auto,*"), RowSpacing = 8 };
+        zuoce.Children.Add(summary); Grid.SetRow(tree, 1); zuoce.Children.Add(tree);
+        var youce = new Grid { RowDefinitions = new("Auto,*,Auto"), RowSpacing = 10 };
+        youce.Children.Add(_biaoti);
         var detailScroll = new ScrollViewer { Content = details, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
-        Grid.SetRow(detailScroll, 1); right.Children.Add(detailScroll);
+        Grid.SetRow(detailScroll, 1); youce.Children.Add(detailScroll);
         var anniuJi = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
         anniuJi.Children.Add(install); anniuJi.Children.Add(remove);
-        Grid.SetRow(anniuJi, 2); right.Children.Add(anniuJi);
+        Grid.SetRow(anniuJi, 2); youce.Children.Add(anniuJi);
         var zhuti = new Grid { ColumnDefinitions = new("1.3*,*"), ColumnSpacing = 10 };
-        zhuti.Children.Add(Card(left)); var detailCard = Card(right); Grid.SetColumn(detailCard, 1); zhuti.Children.Add(detailCard);
+        zhuti.Children.Add(Card(zuoce)); var xijieKapian = Card(youce); Grid.SetColumn(xijieKapian, 1); zhuti.Children.Add(xijieKapian);
         Grid.SetRow(zhuti, 2); gen.Children.Add(zhuti);
         var import = new Grid { ColumnDefinitions = new("Auto,*,Auto"), ColumnSpacing = 8 };
-        import.Children.Add(importFile); Grid.SetColumn(url, 1); import.Children.Add(url);
+        import.Children.Add(_daoruWenjian); Grid.SetColumn(url, 1); import.Children.Add(url);
         Grid.SetColumn(importUrl, 2); import.Children.Add(importUrl);
-        var importCard = Card(import); Grid.SetRow(importCard, 3); gen.Children.Add(importCard);
+        var daoruKapian = Card(import); Grid.SetRow(daoruKapian, 3); gen.Children.Add(daoruKapian);
         var feedback = new Grid { ColumnDefinitions = new("*,Auto,Auto"), ColumnSpacing = 8 };
         var statusArea = new StackPanel { Spacing = 6, Children = { status, progress } }; feedback.Children.Add(statusArea);
         Grid.SetColumn(cancel, 1); feedback.Children.Add(cancel); Grid.SetColumn(close, 2); feedback.Children.Add(close);
@@ -76,7 +76,7 @@ internal sealed class Stm32SupportPackageWindow : Window
 
         search.TextChanged += (_, _) => Rebuild();
         filter.SelectionChanged += (_, _) => Rebuild();
-        refresh.Click += async (_, _) => await ExecuteAsync("正在重扫目录并检查官方链接…", async (_, ct) =>
+        refresh.Click += async (_, _) => await ybzx("正在重扫目录并检查官方链接…", async (_, ct) =>
         {
             rows = await this.manager.RefreshAsync(ct);
         }, "支持包目录已刷新。链接状态仅代表本次检测，目录不是实时最新版本保证。", true);
@@ -84,29 +84,29 @@ internal sealed class Stm32SupportPackageWindow : Window
         collapse.Click += (_, _) => SetExpanded(false);
         tree.SelectionChanged += (_, _) =>
         {
-            if (!rebuilding) { selected = (tree.SelectedItem as TreeViewItem)?.Tag as Stm32SupportPackageVersion; ShowSelection(); }
+            if (!rebuilding) { selected = (tree.SelectedItem as TreeViewItem)?.Tag as Stm32SupportPackageVersion; xsxz(); }
         };
         install.Click += async (_, _) =>
         {
             if (selected is not { Available: true, Installed: false, Bundled: false } row) return;
-            await ExecuteAsync("正在安装 " + row.Id + " " + row.Version + "…",
+            await ybzx("正在安装 " + row.Id + " " + row.Version + "…",
                 (p, ct) => this.manager.InstallAsync(row, p, ct), "安装已完成");
         };
         remove.Click += async (_, _) =>
         {
             if (operation is not null || confirming || selected is not { Installed: true, Bundled: false } row) return;
-            confirming = true; SetEnabled();
-            bool accepted;
-            try { accepted = await ConfirmRemoveAsync(row); }
-            finally { confirming = false; SetEnabled(); }
-            if (accepted && !closed)
-                await ExecuteAsync("正在卸载 " + row.Id + " " + row.Version + "…",
+            confirming = true; szyqy();
+            bool yijieshouXiang;
+            try { yijieshouXiang = await ybqryc(row); }
+            finally { confirming = false; szyqy(); }
+            if (yijieshouXiang && !closed)
+                await ybzx("正在卸载 " + row.Id + " " + row.Version + "…",
                     (_, ct) => this.manager.UninstallAsync(row.Id, row.Version, ct), "卸载已完成");
         };
-        importFile.Click += async (_, _) =>
+        _daoruWenjian.Click += async (_, _) =>
         {
             if (operation is not null || confirming) return;
-            confirming = true; SetEnabled();
+            confirming = true; szyqy();
             string? wenjian = null;
             try
             {
@@ -121,27 +121,27 @@ internal sealed class Stm32SupportPackageWindow : Window
                     wenjian = wenjianJi.FirstOrDefault()?.TryGetLocalPath();
                 }
             }
-            catch (Exception ex) { SetStatus("打开文件失败：" + ex.Message, true); }
-            finally { confirming = false; SetEnabled(); }
+            catch (Exception yichang) { szzt("打开文件失败：" + yichang.Message, true); }
+            finally { confirming = false; szyqy(); }
             if (!string.IsNullOrWhiteSpace(wenjian))
-                await ExecuteAsync("正在校验并导入文件…", (p, ct) => this.manager.ImportFileAsync(wenjian, p, ct), "本地支持包已导入");
+                await ybzx("正在校验并导入文件…", (p, ct) => this.manager.ImportFileAsync(wenjian, p, ct), "本地支持包已导入");
         };
         importUrl.Click += async (_, _) =>
         {
             if (!Uri.TryCreate(url.Text?.Trim(), UriKind.Absolute, out var dizhi) || dizhi.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(dizhi.UserInfo))
-            { SetStatus("请输入有效的 HTTPS 支持包下载地址。", true); return; }
-            await ExecuteAsync("正在校验并导入下载包…",
+            { szzt("请输入有效的 HTTPS 支持包下载地址。", true); return; }
+            await ybzx("正在校验并导入下载包…",
                 (p, ct) => this.manager.ImportUrlAsync(dizhi.AbsoluteUri, p, ct), "URL 支持包已导入");
         };
-        url.TextChanged += (_, _) => SetEnabled();
-        cancel.Click += (_, _) => { operation?.Cancel(); SetStatus("正在取消，等待包管理器结束操作…"); SetEnabled(); };
+        url.TextChanged += (_, _) => szyqy();
+        cancel.Click += (_, _) => { operation?.Cancel(); szzt("正在取消，等待包管理器结束操作…"); szyqy(); };
         close.Click += (_, _) => Close();
         Closing += (_, e) =>
         {
             if (operation is not null)
             {
                 e.Cancel = true; operation.Cancel();
-                SetStatus("正在取消操作。完成后可关闭窗口。"); SetEnabled();
+                szzt("正在取消操作。完成后可关闭窗口。"); szyqy();
             }
         };
         Closed += (_, _) => { closed = true; operation?.Cancel(); };
@@ -156,17 +156,17 @@ internal sealed class Stm32SupportPackageWindow : Window
     private static Border Card(Control content) => new()
     { Background = Ui.Panel, BorderBrush = Ui.Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(9), Padding = new Thickness(12), Child = content };
 
-    private void SetStatus(string text, bool error = false)
+    private void szzt(string text, bool error = false)
     { status.Text = text; status.Foreground = error ? Brush.Parse("#B42318") : Ui.Muted; }
     private void Reload(string message)
     {
-        try { rows = manager.Snapshot(); Rebuild(); SetStatus(message); }
-        catch (Exception ex) { Rebuild(); SetStatus("读取支持包失败：" + ex.Message, true); }
+        try { rows = manager.Snapshot(); Rebuild(); szzt(message); }
+        catch (Exception yichang) { Rebuild(); szzt("读取支持包失败：" + yichang.Message, true); }
     }
-    private void SetEnabled()
+    private void szyqy()
     {
         bool idle = operation is null && !confirming && !closed;
-        refresh.IsEnabled = importFile.IsEnabled = idle;
+        refresh.IsEnabled = _daoruWenjian.IsEnabled = idle;
         importUrl.IsEnabled = idle && !string.IsNullOrWhiteSpace(url.Text);
         install.IsEnabled = idle && selected is { Available: true, Installed: false, Bundled: false };
         remove.IsEnabled = idle && selected is { Installed: true, Bundled: false };
@@ -197,7 +197,7 @@ internal sealed class Stm32SupportPackageWindow : Window
             var shangyiZhi = selected;
             tree.Items.Clear();
             selected = null;
-            TreeViewItem? selectedNode = null;
+            TreeViewItem? xuanzhongJiedian = null;
             var visible = rows.Where(Matches).ToArray();
             foreach (var f in visible.GroupBy(x => x.Family, StringComparer.OrdinalIgnoreCase).OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
             {
@@ -212,39 +212,39 @@ internal sealed class Stm32SupportPackageWindow : Window
                         var banben = new TreeViewItem { Header = hang.Version + "   " + Label(hang), Tag = hang };
                         pack.Items.Add(banben);
                         if (shangyiZhi is not null && hang.Id == shangyiZhi.Id && hang.Version == shangyiZhi.Version)
-                        { selectedNode = banben; pack.IsExpanded = true; }
+                        { xuanzhongJiedian = banben; pack.IsExpanded = true; }
                     }
                 }
             }
             // Keep the exact selection when refreshing. Never silently select an
             // unrelated version that could then be installed/uninstalled.
-            if (selectedNode is not null)
+            if (xuanzhongJiedian is not null)
             {
-                tree.SelectedItem = selectedNode; selected = (Stm32SupportPackageVersion)selectedNode.Tag!;
+                tree.SelectedItem = xuanzhongJiedian; selected = (Stm32SupportPackageVersion)xuanzhongJiedian.Tag!;
             }
             else tree.SelectedItem = null;
             summary.Text = $"共 {rows.Count} 个版本 · 已安装 / 内置 {rows.Count(x => x.Installed || x.Bundled)} · 可安装 {rows.Count(x => x.Available && !x.Installed && !x.Bundled)}" +
                 (visible.Length != rows.Count ? $" · 当前显示 {visible.Length}" : "") +
                 (visible.Length == 0 ? " · 无匹配支持包" : "");
         }
-        finally { rebuilding = false; ShowSelection(); }
+        finally { rebuilding = false; xsxz(); }
     }
     private void SetExpanded(bool expanded)
     {
         foreach (var xilie in tree.Items.OfType<TreeViewItem>())
         { xilie.IsExpanded = expanded; foreach (var pack in xilie.Items.OfType<TreeViewItem>()) pack.IsExpanded = expanded; }
     }
-    private void ShowSelection()
+    private void xsxz()
     {
         if (selected is { } hang)
         {
-            heading.Text = hang.Family + " · " + hang.Id;
+            _biaoti.Text = hang.Family + " · " + hang.Id;
             var daxiao = hang.Size is {} n ? n.ToString("N0", CultureInfo.InvariantCulture) + " 字节" : "未报告";
             details.Text = $"版本：{hang.Version}\n状态：{Label(hang)}\n类别：{(hang.Kind == "Firmware" ? "固件支持包" : hang.Kind == "DFP" ? "器件描述包（DFP）" : hang.Kind)}\n大小：{daxiao}\n来源：{(hang.Source == "Local archive" ? "本地归档" : hang.Source)}\n\n{NoteText(hang.Notes)}\n\n管理器状态：{hang.State}" +
                 (hang.Bundled ? "\n该包由软件或外部官方安装提供，本窗口不修改该包。" : "");
         }
-        else { heading.Text = "选择一个支持包版本"; details.Text = "展开 STM32 系列，查看版本、来源和安装状态。"; }
-        SetEnabled();
+        else { _biaoti.Text = "选择一个支持包版本"; details.Text = "展开 STM32 系列，查看版本、来源和安装状态。"; }
+        szyqy();
     }
 
     private static string NoteText(string notes) => notes
@@ -255,32 +255,32 @@ internal sealed class Stm32SupportPackageWindow : Window
         .Replace("Verified official descriptor hashes and exact compatible pack version.", "已核对官方器件描述符哈希及兼容的准确包版本。")
         .Replace("User-selected local SDK; layout and manifest validated, vendor checksum not confirmed.", "用户选择的本地 SDK；布局及清单已验证，但未确认厂商校验和。")
         .Replace("Official archive MD5 matched; SHA256 recorded; generation coverage depends on MCU.", "官方归档 MD5 已匹配，已记录 SHA256；生成覆盖范围取决于芯片。");
-    private async Task ExecuteAsync(string starting, Func<IProgress<Stm32SupportPackageProgress>, CancellationToken, Task> action, string completed, bool refreshedRows = false)
+    private async Task ybzx(string starting, Func<IProgress<Stm32SupportPackageProgress>, CancellationToken, Task> action, string completed, bool refreshedRows = false)
     {
         if (operation is not null || confirming || closed) return;
         using var lifetime = new CancellationTokenSource();
-        operation = lifetime; SetEnabled(); progress.IsVisible = true; progress.IsIndeterminate = true; SetStatus(starting);
+        operation = lifetime; szyqy(); progress.IsVisible = true; progress.IsIndeterminate = true; szzt(starting);
         var reporter = new Progress<Stm32SupportPackageProgress>(p =>
         {
             if (closed || !ReferenceEquals(operation, lifetime) || lifetime.IsCancellationRequested) return;
             progress.IsIndeterminate = !p.TotalBytes.HasValue || p.TotalBytes <= 0;
             if (p.TotalBytes is > 0) progress.Value = Math.Clamp(100.0 * p.BytesReceived / p.TotalBytes.Value, 0, 100);
-            SetStatus(p.Message + (p.TotalBytes is > 0 ? $" · {p.BytesReceived:N0} / {p.TotalBytes:N0} 字节" : ""));
+            szzt(p.Message + (p.TotalBytes is > 0 ? $" · {p.BytesReceived:N0} / {p.TotalBytes:N0} 字节" : ""));
         });
-        try { await action(reporter, lifetime.Token); if (refreshedRows) { Rebuild(); SetStatus(completed); } else Reload(completed); }
+        try { await action(reporter, lifetime.Token); if (refreshedRows) { Rebuild(); szzt(completed); } else Reload(completed); }
         catch (OperationCanceledException) { Reload("操作已取消。已重新读取实际安装状态。"); }
-        catch (Exception ex)
+        catch (Exception yichang)
         {
             try { rows = manager.Snapshot(); Rebuild(); }
             catch { /* keep the previous verified display rather than fabricate a state */ }
-            SetStatus("操作失败：" + ex.Message, true);
+            szzt("操作失败：" + yichang.Message, true);
         }
         finally
         {
-            operation = null; progress.IsVisible = false; progress.IsIndeterminate = false; SetEnabled();
+            operation = null; progress.IsVisible = false; progress.IsIndeterminate = false; szyqy();
         }
     }
-    private async Task<bool> ConfirmRemoveAsync(Stm32SupportPackageVersion row)
+    private async Task<bool> ybqryc(Stm32SupportPackageVersion row)
     {
         var duihuakuang = new Window
         {

@@ -102,27 +102,27 @@ public static class FirmwareProgramRules
     }
     public static IEnumerable<FirmwareStep> Walk(IEnumerable<FirmwareStep> steps)
     {
-        foreach(var step in steps)
+        foreach(var buzhou in steps)
         {
-            yield return step;
-            foreach(var child in Walk(step.Then))yield return child;
-            foreach(var child in Walk(step.Else))yield return child;
+            yield return buzhou;
+            foreach(var child in Walk(buzhou.Then))yield return child;
+            foreach(var child in Walk(buzhou.Else))yield return child;
         }
     }
     public static IReadOnlyList<Diagnostic> Validate(ProjectConfig project)
     {
-        if(project.Firmware is not { } program)return [];
+        if(project.Firmware is not { } chengxu)return [];
         var jieguo=new List<Diagnostic>();
         void Error(string message)=>jieguo.Add(new("错误",message,"AI 业务固件"));
         void Warn(string message)=>jieguo.Add(new("警告",message,"AI 业务固件"));
-        bool Operand(string value)=>Literal(value,out _)||program.Variables.ContainsKey(value);
+        bool Operand(string value)=>Literal(value,out _)||chengxu.Variables.ContainsKey(value);
         var qijianJi=project.BoardDevices.GroupBy(d=>d.Name).ToDictionary(g=>g.Key,g=>g.First());
-        if(program.Description.Length>6000||program.Variables.Count>128||program.Registers.Count>128||program.Jobs.Count>24||program.Scenarios.Count>32)
+        if(chengxu.Description.Length>6000||chengxu.Variables.Count>128||chengxu.Registers.Count>128||chengxu.Jobs.Count>24||chengxu.Scenarios.Count>32)
         {Error("业务程序超过容量限制。");return jieguo;}
-        if(program.Variables.Keys.Any(n=>!Identifier(n)))Error("变量名须为 C 标识符。");
-        if(program.Jobs.Count==0&&string.IsNullOrWhiteSpace(program.ExtensionCode))Error("业务程序至少需要一个周期任务或 C 扩展。");
+        if(chengxu.Variables.Keys.Any(n=>!Identifier(n)))Error("变量名须为 C 标识符。");
+        if(chengxu.Jobs.Count==0&&string.IsNullOrWhiteSpace(chengxu.ExtensionCode))Error("业务程序至少需要一个周期任务或 C 扩展。");
         var registers=new Dictionary<string,FirmwareRegister>(StringComparer.Ordinal);
-        foreach(var register in program.Registers)
+        foreach(var register in chengxu.Registers)
         {
             if(!Identifier(register.Name)||!registers.TryAdd(register.Name,register)||register.Address is <0 or >255||
                register.Width is <1 or >4||register.Access is not ("RO" or "RW" or "WO")||
@@ -139,75 +139,75 @@ public static class FirmwareProgramRules
         void Steps(List<FirmwareStep> steps,int depth,int multiplier,string job)
         {
             if(depth>6||expanded>12000){Error($"周期任务 {job} 的分支或循环规模过大。");return;}
-            foreach(var step in steps)
+            foreach(var buzhou in steps)
             {
                 expanded+=multiplier;
                 if(expanded>12000){Error($"周期任务 {job} 的操作规模过大。");return;}
-                if(!Operations.Contains(step.Op)){Error($"周期任务 {job} 使用未知操作 {step.Op}。");continue;}
-                if(step.Op is "Set" or "Calc" or "Read"&&!program.Variables.ContainsKey(step.Variable))Error($"任务 {job} 引用未声明变量 {step.Variable}。");
-                if(step.Status.Length>0&&(!program.Variables.ContainsKey(step.Status)||step.Op is not ("Read" or "Write")||step.Status==step.Variable&&step.Op=="Read"))
-                    Error($"任务 {job} 状态变量 {step.Status} 无效。");
-                if(step.Op is "Set" or "Calc" or "Write" or "If"&&!Operand(step.A))Error($"任务 {job} 操作数 {step.A} 无效。");
-                if(step.Op is "Calc" or "If"&&!Operand(step.B))Error($"任务 {job} 操作数 {step.B} 无效。");
-                if(step.Op=="Calc"&&!Operators.Contains(step.Operator)||step.Op=="If"&&!Comparisons.Contains(step.Operator))Error($"任务 {job} 运算或比较类型无效。");
-                if(step.Op is "Read" or "Write")
+                if(!Operations.Contains(buzhou.Op)){Error($"周期任务 {job} 使用未知操作 {buzhou.Op}。");continue;}
+                if(buzhou.Op is "Set" or "Calc" or "Read"&&!chengxu.Variables.ContainsKey(buzhou.Variable))Error($"任务 {job} 引用未声明变量 {buzhou.Variable}。");
+                if(buzhou.Status.Length>0&&(!chengxu.Variables.ContainsKey(buzhou.Status)||buzhou.Op is not ("Read" or "Write")||buzhou.Status==buzhou.Variable&&buzhou.Op=="Read"))
+                    Error($"任务 {job} 状态变量 {buzhou.Status} 无效。");
+                if(buzhou.Op is "Set" or "Calc" or "Write" or "If"&&!Operand(buzhou.A))Error($"任务 {job} 操作数 {buzhou.A} 无效。");
+                if(buzhou.Op is "Calc" or "If"&&!Operand(buzhou.B))Error($"任务 {job} 操作数 {buzhou.B} 无效。");
+                if(buzhou.Op=="Calc"&&!Operators.Contains(buzhou.Operator)||buzhou.Op=="If"&&!Comparisons.Contains(buzhou.Operator))Error($"任务 {job} 运算或比较类型无效。");
+                if(buzhou.Op is "Read" or "Write")
                 {
-                    if(!qijianJi.TryGetValue(step.Device,out var device))Error($"任务 {job} 引用不存在的板级设备 {step.Device}。");
+                    if(!qijianJi.TryGetValue(buzhou.Device,out var device))Error($"任务 {job} 引用不存在的板级设备 {buzhou.Device}。");
                     else
                     {
-                        bool read=step.Op=="Read";
-                        bool allowed=device.Kind switch{"LED"=>!read,"Button" or "Analog"=>read,"Mux4051"=>!read||device.Pins.ContainsKey("Common"),"UART" or "SPI" or "I2CRegister"=>true,_=>false};
-                        if(!allowed)Error($"设备 {step.Device} 不支持 {step.Op}。");
-                        if(step.Register.Length>0)
+                        bool read=buzhou.Op=="Read";
+                        bool yunxuXiang=device.Kind switch{"LED"=>!read,"Button" or "Analog"=>read,"Mux4051"=>!read||device.Pins.ContainsKey("Common"),"UART" or "SPI" or "I2CRegister"=>true,_=>false};
+                        if(!yunxuXiang)Error($"设备 {buzhou.Device} 不支持 {buzhou.Op}。");
+                        if(buzhou.Register.Length>0)
                         {
-                            if(!registers.TryGetValue(step.Register,out var reg)||reg.Device!=step.Device||read&&reg.Access=="WO"||!read&&reg.Access=="RO")
-                                Error($"设备 {step.Device} 的寄存器 {step.Register} 与访问方式不匹配。");
+                            if(!registers.TryGetValue(buzhou.Register,out var reg)||reg.Device!=buzhou.Device||read&&reg.Access=="WO"||!read&&reg.Access=="RO")
+                                Error($"设备 {buzhou.Device} 的寄存器 {buzhou.Register} 与访问方式不匹配。");
                         }
-                        else if(device.Kind=="I2CRegister")Error($"设备 {step.Device} 必须使用已声明寄存器。");
+                        else if(device.Kind=="I2CRegister")Error($"设备 {buzhou.Device} 必须使用已声明寄存器。");
                     }
                 }
-                if(step.Op=="If"){Steps(step.Then,depth+1,multiplier,job);Steps(step.Else,depth+1,multiplier,job);}
-                else if(step.Op=="Repeat")
+                if(buzhou.Op=="If"){Steps(buzhou.Then,depth+1,multiplier,job);Steps(buzhou.Else,depth+1,multiplier,job);}
+                else if(buzhou.Op=="Repeat")
                 {
-                    if(step.Count is <1 or >32)Error($"任务 {job} 重复次数须为 1–32。");
-                    else Steps(step.Then,depth+1,Math.Min(12001,multiplier*step.Count),job);
+                    if(buzhou.Count is <1 or >32)Error($"任务 {job} 重复次数须为 1–32。");
+                    else Steps(buzhou.Then,depth+1,Math.Min(12001,multiplier*buzhou.Count),job);
                 }
-                else if(step.Then.Count>0||step.Else.Count>0)Error($"任务 {job} 只有 If/Repeat 能包含子步骤。");
+                else if(buzhou.Then.Count>0||buzhou.Else.Count>0)Error($"任务 {job} 只有 If/Repeat 能包含子步骤。");
             }
         }
-        foreach(var job in program.Jobs)
+        foreach(var zuoye in chengxu.Jobs)
         {
-            if(!Identifier(job.Name)||!jobs.Add(job.Name)||job.PeriodMs is <1 or >3600000||job.DeadlineMs is <1 or >3600000||
-               job.Priority is <1 or >24||job.ExecutionUs is <1 or >10000000){Error($"周期任务 {job.Name} 配置无效。");continue;}
-            Steps(job.Steps,1,1,job.Name);
+            if(!Identifier(zuoye.Name)||!jobs.Add(zuoye.Name)||zuoye.PeriodMs is <1 or >3600000||zuoye.DeadlineMs is <1 or >3600000||
+               zuoye.Priority is <1 or >24||zuoye.ExecutionUs is <1 or >10000000){Error($"周期任务 {zuoye.Name} 配置无效。");continue;}
+            Steps(zuoye.Steps,1,1,zuoye.Name);
         }
         var scenarios=new HashSet<string>(StringComparer.Ordinal);
-        foreach(var scenario in program.Scenarios)
+        foreach(var changjing in chengxu.Scenarios)
         {
-            if(!Identifier(scenario.Name)||!scenarios.Add(scenario.Name)||scenario.DurationMs is <1 or >60000||scenario.Stimuli.Count>4096||scenario.Assertions.Count is <1 or >4096)
-                Error($"仿真场景 {scenario.Name} 名称、时长或测试项数量无效。");
-            foreach(var stimulus in scenario.Stimuli)
-                if(stimulus.AtMs<0||stimulus.AtMs>scenario.DurationMs||!qijianJi.ContainsKey(stimulus.Device)||!Faults.Contains(stimulus.Fault)||
+            if(!Identifier(changjing.Name)||!scenarios.Add(changjing.Name)||changjing.DurationMs is <1 or >60000||changjing.Stimuli.Count>4096||changjing.Assertions.Count is <1 or >4096)
+                Error($"仿真场景 {changjing.Name} 名称、时长或测试项数量无效。");
+            foreach(var stimulus in changjing.Stimuli)
+                if(stimulus.AtMs<0||stimulus.AtMs>changjing.DurationMs||!qijianJi.ContainsKey(stimulus.Device)||!Faults.Contains(stimulus.Fault)||
                    stimulus.LatencyUs is <0 or >10000000||stimulus.Register.Length>0&&(!registers.TryGetValue(stimulus.Register,out var reg)||reg.Device!=stimulus.Device))
-                    Error($"场景 {scenario.Name} 的输入事件无效。");
-            foreach(var assertion in scenario.Assertions)
+                    Error($"场景 {changjing.Name} 的输入事件无效。");
+            foreach(var assertion in changjing.Assertions)
             {
                 bool exists=assertion.Kind switch
                 {
-                    "Variable"=>program.Variables.ContainsKey(assertion.Name),
+                    "Variable"=>chengxu.Variables.ContainsKey(assertion.Name),
                     "Device"=>qijianJi.ContainsKey(assertion.Name)&& (assertion.Register.Length==0||registers.TryGetValue(assertion.Register,out var reg)&&reg.Device==assertion.Name),
                     "DeadlineMisses" or "ResponseUs" or "Runs"=>jobs.Contains(assertion.Name),_=>false
                 };
-                if(!exists||assertion.AtMs<0||assertion.AtMs>scenario.DurationMs||!Comparisons.Contains(assertion.Operator))Error($"场景 {scenario.Name} 的断言 {assertion.Name} 无效。");
+                if(!exists||assertion.AtMs<0||assertion.AtMs>changjing.DurationMs||!Comparisons.Contains(assertion.Operator))Error($"场景 {changjing.Name} 的断言 {assertion.Name} 无效。");
             }
         }
-        if(program.ExtensionCode.Length>0)
+        if(chengxu.ExtensionCode.Length>0)
         {
-            try{CheckExtension(program.ExtensionCode);}catch(ArgumentException e){Error(e.Message);}
+            try{CheckExtension(chengxu.ExtensionCode);}catch(ArgumentException e){Error(e.Message);}
             Warn("C 扩展参与固件编译与静态检查，虚拟器件仿真仅覆盖结构化业务任务。");
         }
-        int hz=project.Kconfig.TryGetValue("CONFIG_FREERTOS_HZ",out string? zhi)&&int.TryParse(zhi,out int tick)&&tick>0?tick:100;
-        if(program.Jobs.Any(j=>(long)j.PeriodMs*hz%1000!=0))Warn($"业务任务周期与当前 {hz} Hz tick 不整除，实际调度可能产生抖动，请调整 tick 或周期。");
+        int hezi=project.Kconfig.TryGetValue("CONFIG_FREERTOS_HZ",out string? zhi)&&int.TryParse(zhi,out int tick)&&tick>0?tick:100;
+        if(chengxu.Jobs.Any(j=>(long)j.PeriodMs*hezi%1000!=0))Warn($"业务任务周期与当前 {hezi} Hz tick 不整除，实际调度可能产生抖动，请调整 tick 或周期。");
         if(project.ApplicationActions.Count>0)Warn("原有业务动作与 AI 业务程序同时运行，请核对是否操作相同设备。");
         return jieguo;
     }

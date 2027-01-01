@@ -11,9 +11,9 @@ public static class Stm32OfficialPeripheralEditing
 
     public static IReadOnlyList<string> Modes(Stm32OfficialDatabase db, Stm32OfficialIp ip)
     {
-        var profile = db.LoadProfile(ip);
+        var peizhiZiliao = db.LoadProfile(ip);
         // RefMode also contains inheritance/templates; the official Mode tree expresses UI choices.
-        return (profile.SelectableModes ?? profile.Modes.Where(m=>!m.Abstract).Select(m=>m.Name).ToArray())
+        return (peizhiZiliao.SelectableModes ?? peizhiZiliao.Modes.Where(m=>!m.Abstract).Select(m=>m.Name).ToArray())
             .Where(Stm32ActionRules.CanAddressModeName)
             .Distinct(Eq).ToArray();
     }
@@ -37,8 +37,8 @@ public static class Stm32OfficialPeripheralEditing
         {
             // The confirmed query handles compound/pinless modes. Otherwise use only the actual
             // last official IOC, not queued/potentially unapplied actions.
-            if(dangqianZhi && project.ConfirmedPeripheralModes?.TryGetValue(shili,out var known)==true)
-            { jieguo[shili]=known;continue; }
+            if(dangqianZhi && project.ConfirmedPeripheralModes?.TryGetValue(shili,out var yizhiXiang)==true)
+            { jieguo[shili]=yizhiXiang;continue; }
             jieguo[shili]=yinjiaoJi.Where(p=>OwnedSignal(shili,p.Key,p.Value)||Entries(p.Value).Any(e=>OwnedSignal(shili,p.Key,e.Signal)))
                 .SelectMany(p=>new[]{Stm32IocDocument.GetValue(zhiJi,p.Key+".Mode")}
                     .Concat(Entries(p.Value).Where(e=>OwnedSignal(shili,p.Key,e.Signal)).Select(e=>e.Mode)))
@@ -59,12 +59,12 @@ public static class Stm32OfficialPeripheralEditing
 
     private static bool KnownSignal(Stm32OfficialPin pad,string signal,IReadOnlyDictionary<string,string> values)
     {
-        var choices=Stm32OfficialPinEditing.Choices(pad);
-        if(choices.Any(c=>Eq.Equals(c.Value,signal)))return true;
+        var xuanzeXiangJi=Stm32OfficialPinEditing.Choices(pad);
+        if(xuanzeXiangJi.Any(c=>Eq.Equals(c.Value,signal)))return true;
         // Timer/other shared signals are saved under an official SH.* group; only the actual
         // concrete signals in that saved group establish that the official pin is supported.
         var concrete=SharedEntries(signal,values);
-        return concrete.Count>0 && concrete.All(s=>choices.Any(c=>Eq.Equals(c.Value,s.Signal)));
+        return concrete.Count>0 && concrete.All(s=>xuanzeXiangJi.Any(c=>Eq.Equals(c.Value,s.Signal)));
     }
 
     private static IReadOnlyList<(string Signal,string? Mode)> SharedEntries(string signal,IReadOnlyDictionary<string,string> values)
@@ -88,10 +88,10 @@ public static class Stm32OfficialPeripheralEditing
     internal static Dictionary<string,Stm32PeripheralAutoPin> ExistingAutoPins(Stm32OfficialProject project, string baseline)
     {
         var owned = new Dictionary<string,Stm32PeripheralAutoPin>(Eq);
-        var map=Stm32OfficialPinEditing.Assignments(new Stm32OfficialProject { InitialIoc=baseline });
+        var yingshe=Stm32OfficialPinEditing.Assignments(new Stm32OfficialProject { InitialIoc=baseline });
         foreach (var xiangmuXiang in project.AutomaticPeripheralPins ?? [])
         {
-            if (map.TryGetValue(xiangmuXiang.Pin,out var sig) && Eq.Equals(sig,xiangmuXiang.Signal))
+            if (yingshe.TryGetValue(xiangmuXiang.Pin,out var sig) && Eq.Equals(sig,xiangmuXiang.Signal))
                 owned[xiangmuXiang.Pin]=xiangmuXiang;
         }
         // Actions are all edits performed after the preceding successful transaction was rebased.
@@ -117,21 +117,21 @@ public static class Stm32OfficialPeripheralEditing
         IReadOnlySet<string> instances,string before,string after,IReadOnlyDictionary<string,Stm32PeripheralAutoPin> auto,bool batch)
     {
         var shangyiZhi=Stm32OfficialPinEditing.Assignments(new Stm32OfficialProject{InitialIoc=before});
-        var next=Stm32OfficialPinEditing.Assignments(new Stm32OfficialProject{InitialIoc=after});
+        var xiayiXiang=Stm32OfficialPinEditing.Assignments(new Stm32OfficialProject{InitialIoc=after});
         var priorValues=Stm32IocDocument.Parse(before);
         var nextValues=Stm32IocDocument.Parse(after);
         // Do not collapse ambiguous name/position aliases. The exact official pad name is the key.
-        var pads=device.Pins.Where(p=>p.IsIo&&!p.IsVirtual).ToLookup(p=>p.Name,Eq);
+        var hanpanJi=device.Pins.Where(p=>p.IsIo&&!p.IsVirtual).ToLookup(p=>p.Name,Eq);
         var cuowuJi=new List<string>();
         foreach(var pin in shangyiZhi)
         {
-            var changed=!next.TryGetValue(pin.Key,out var now)||!Eq.Equals(now,pin.Value);
+            var changed=!xiayiXiang.TryGetValue(pin.Key,out var dangqianShike)||!Eq.Equals(dangqianShike,pin.Value);
             if(!changed)
             {
                 var oldShared=SharedEntries(pin.Value,priorValues).Select(x=>x.Signal).ToHashSet(Eq);
                 changed=!oldShared.SetEquals(SharedEntries(pin.Value,nextValues).Select(x=>x.Signal));
             }
-            if(!pads.Contains(pin.Key))
+            if(!hanpanJi.Contains(pin.Key))
             {
                 // Existing virtual pins also carry real mode/clock/application state. The target
                 // instance can change its own virtual mode, but never remove another IP's.
@@ -140,7 +140,7 @@ public static class Stm32OfficialPeripheralEditing
                     cuowuJi.Add($"Existing virtual pin {pin.Key} ({pin.Value}) would change.");
                 continue;
             }
-            bool disposable=auto.TryGetValue(pin.Key,out var route)&&instances.Any(instance=>Eq.Equals(route.Instance,instance))&&
+            bool disposable=auto.TryGetValue(pin.Key,out var luyou)&&instances.Any(instance=>Eq.Equals(luyou.Instance,instance))&&
                 !Stm32OfficialPinEditing.Locked(project,pin.Key) && Stm32OfficialPinAliases.Addressable(device,pin.Key,pin.Value);
             // An explicitly saved lock/label on a formerly auto-routed pad makes it user-owned.
             if(batch&&disposable&&
@@ -149,7 +149,7 @@ public static class Stm32OfficialPeripheralEditing
                 disposable=false;
             if(changed&&!disposable)
             {
-                cuowuJi.Add($"Previously configured or protected pin {pin.Key} ({pin.Value}) would change to {now??"unassigned"}.");
+                cuowuJi.Add($"Previously configured or protected pin {pin.Key} ({pin.Value}) would change to {dangqianShike??"unassigned"}.");
                 continue;
             }
             // Preserve explicit user GPIO properties and labels even on pins with unchanged signals.
@@ -157,21 +157,21 @@ public static class Stm32OfficialPeripheralEditing
             string qianzhui=pin.Key+".";
             foreach(var kv in priorValues.Where(kv=>kv.Key.StartsWith(qianzhui,StringComparison.OrdinalIgnoreCase)))
             {
-                var property=kv.Key[qianzhui.Length..];
-                if(!property.StartsWith("GPIO_",StringComparison.OrdinalIgnoreCase) &&
-                    !property.Equals("PinState",StringComparison.OrdinalIgnoreCase) &&
-                    !property.Equals("Locked",StringComparison.OrdinalIgnoreCase))continue;
+                var shuxing=kv.Key[qianzhui.Length..];
+                if(!shuxing.StartsWith("GPIO_",StringComparison.OrdinalIgnoreCase) &&
+                    !shuxing.Equals("PinState",StringComparison.OrdinalIgnoreCase) &&
+                    !shuxing.Equals("Locked",StringComparison.OrdinalIgnoreCase))continue;
                 if(!string.Equals(Stm32IocDocument.GetValue(nextValues,kv.Key),kv.Value,StringComparison.Ordinal))
                     cuowuJi.Add($"Existing pin attribute {kv.Key} would change.");
             }
         }
 
-        foreach(var pin in next)
+        foreach(var pin in xiayiXiang)
         {
-            if(!pads.Contains(pin.Key) || shangyiZhi.TryGetValue(pin.Key,out var old)&&Eq.Equals(old,pin.Value))continue;
-            var exact=pads[pin.Key].ToArray();
-            if(exact.Length!=1 || !Stm32OfficialPinAliases.Addressable(device,pin.Key,pin.Value) ||
-               !KnownSignal(exact[0],pin.Value,nextValues))
+            if(!hanpanJi.Contains(pin.Key) || shangyiZhi.TryGetValue(pin.Key,out var old)&&Eq.Equals(old,pin.Value))continue;
+            var jingquePipei=hanpanJi[pin.Key].ToArray();
+            if(jingquePipei.Length!=1 || !Stm32OfficialPinAliases.Addressable(device,pin.Key,pin.Value) ||
+               !KnownSignal(jingquePipei[0],pin.Value,nextValues))
                 cuowuJi.Add($"Official mode would assign an unknown or read-only pad {pin.Key} ({pin.Value}).");
             if(batch&&instances.Count(instance=>OwnedSignal(instance,pin.Key,pin.Value)||SharedEntries(pin.Value,nextValues).Any(e=>OwnedSignal(instance,pin.Key,e.Signal)))!=1)
                 cuowuJi.Add($"The batch would assign {pin.Key} ({pin.Value}) outside an unambiguous selected peripheral.");
@@ -201,9 +201,9 @@ public static class Stm32OfficialPeripheralEditing
             // Preserve serialized non-target configuration after earlier transaction log rebases.
             foreach(var ip in ActiveInstances(priorValues).Where(ip=>!instances.Any(t=>Eq.Equals(t,ip))))
             {
-                var declared=Stm32IocDocument.GetValue(priorValues,ip+".IPParameters");
-                if(string.IsNullOrWhiteSpace(declared))continue;
-                foreach(var mingcheng in declared.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries))
+                var yishengmingXiang=Stm32IocDocument.GetValue(priorValues,ip+".IPParameters");
+                if(string.IsNullOrWhiteSpace(yishengmingXiang))continue;
+                foreach(var mingcheng in yishengmingXiang.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries))
                 {
                     if(Eq.Equals(ip,"RCC")&&(mingcheng.EndsWith("Freq_Value",StringComparison.OrdinalIgnoreCase) ||
                         mingcheng.EndsWith("Enable",StringComparison.OrdinalIgnoreCase) || mingcheng.StartsWith("Enable",StringComparison.OrdinalIgnoreCase)))continue;
@@ -238,14 +238,14 @@ public static class Stm32OfficialPeripheralEditing
         IReadOnlyDictionary<string,Stm32PeripheralAutoPin> auto)
     {
         var shangyiZhi=Stm32OfficialPinEditing.Assignments(new Stm32OfficialProject{InitialIoc=before});
-        var next=Stm32OfficialPinEditing.Assignments(new Stm32OfficialProject{InitialIoc=after});
+        var xiayiXiang=Stm32OfficialPinEditing.Assignments(new Stm32OfficialProject{InitialIoc=after});
         var jieguo=new Dictionary<string,Stm32PeripheralAutoPin>(Eq);
-        foreach(var old in auto.Values)
-            if(next.TryGetValue(old.Pin,out var shijiZhi)&&Eq.Equals(shijiZhi,old.Signal))
-                jieguo[old.Pin]=old;
+        foreach(var jiuXiang in auto.Values)
+            if(xiayiXiang.TryGetValue(jiuXiang.Pin,out var shijiZhi)&&Eq.Equals(shijiZhi,jiuXiang.Signal))
+                jieguo[jiuXiang.Pin]=jiuXiang;
         foreach(var yinjiao in device.Pins.Where(p=>p.IsIo&&!p.IsVirtual))
         {
-            if(!next.TryGetValue(yinjiao.Name,out var xinhao)||
+            if(!xiayiXiang.TryGetValue(yinjiao.Name,out var xinhao)||
               shangyiZhi.TryGetValue(yinjiao.Name,out var was)&&Eq.Equals(was,xinhao))continue;
             var owners=instances.Where(instance=>OwnedSignal(instance,yinjiao.Name,xinhao)).Take(2).ToArray();
             if(owners.Length==1)jieguo[yinjiao.Name]=new(owners[0],yinjiao.Name,xinhao);

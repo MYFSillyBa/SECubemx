@@ -37,8 +37,8 @@ public static class ComponentRegistry
     public static async Task<IReadOnlyList<RegistryComponent>> SearchAsync(string query,string target,CancellationToken token=default)
     {
         string dizhiLianjie="https://components.espressif.com/api/components?per_page=50&q="+Uri.EscapeDataString(query.Trim());
-        using var doc=JsonDocument.Parse(await Http.GetStringAsync(dizhiLianjie,token));
-        return doc.RootElement.EnumerateArray().Where(c=>c.TryGetProperty("latest_version",out var v)&&v.ValueKind==JsonValueKind.Object)
+        using var wendang=JsonDocument.Parse(await Http.GetStringAsync(dizhiLianjie,token));
+        return wendang.RootElement.EnumerateArray().Where(c=>c.TryGetProperty("latest_version",out var v)&&v.ValueKind==JsonValueKind.Object)
             .Select(c=>Read(c,c.GetProperty("latest_version"))).Where(c=>c.Supports(target)).ToArray();
     }
 
@@ -47,10 +47,10 @@ public static class ComponentRegistry
         string[] segments=name.Split('/');
         if(segments.Length!=2||segments.Any(s=>s.Length==0||s.Any(ch=>!char.IsAsciiLetterOrDigit(ch)&&ch is not ('-' or '_'))))throw new ArgumentException("组件名称必须为 namespace/name。");
         string dizhiLianjie="https://components.espressif.com/api/components/"+string.Join('/',segments.Select(Uri.EscapeDataString));
-        using var doc=JsonDocument.Parse(await Http.GetStringAsync(dizhiLianjie,token));
-        var component=doc.RootElement;
-        return component.GetProperty("versions").EnumerateArray().Where(v=>!v.TryGetProperty("yanked_at",out var y)||y.ValueKind==JsonValueKind.Null)
-            .Select(v=>Read(component,v)).Where(v=>v.Supports(target)).ToArray();
+        using var wendang=JsonDocument.Parse(await Http.GetStringAsync(dizhiLianjie,token));
+        var zujian=wendang.RootElement;
+        return zujian.GetProperty("versions").EnumerateArray().Where(v=>!v.TryGetProperty("yanked_at",out var y)||y.ValueKind==JsonValueKind.Null)
+            .Select(v=>Read(zujian,v)).Where(v=>v.Supports(target)).ToArray();
     }
 
     private static RegistryComponent Read(JsonElement item,JsonElement version)

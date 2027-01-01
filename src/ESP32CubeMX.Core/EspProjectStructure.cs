@@ -19,12 +19,12 @@ internal static class EspProjectStructure
             .Select(p=>new Field(p,shangxiawen.Create(p))).ToArray();
     });
 
-    public static void Check(ProjectConfig project)=>CheckObject(project,"$");
+    public static void Check(ProjectConfig project)=>jcdx(project,"$");
 
-    private static void CheckObject(object dto,string path)
+    private static void jcdx(object dto,string path)
     {
-        foreach(var field in SerializableFields(dto.GetType()))
-            jcsz(field.Property.GetValue(dto),field.Shape,path+"."+field.Property.Name);
+        foreach(var ziduan in SerializableFields(dto.GetType()))
+            jcsz(ziduan.Property.GetValue(dto),ziduan.Shape,path+"."+ziduan.Property.Name);
     }
     private static void jcsz(object? value,NullabilityInfo shape,string path)
     {
@@ -47,6 +47,6 @@ internal static class EspProjectStructure
             if(e is null||e.Type.IsValueType)return;
             int i=0;foreach(var xiangmuXiang in collection){jcsz(xiangmuXiang,e,$"{path}[{i}]");i++;}
         }
-        else if(value.GetType().Assembly==typeof(ProjectConfig).Assembly)CheckObject(value,path);
+        else if(value.GetType().Assembly==typeof(ProjectConfig).Assembly)jcdx(value,path);
     }
 }

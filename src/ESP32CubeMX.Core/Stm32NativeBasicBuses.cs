@@ -7,40 +7,40 @@ namespace ESP32CubeMX.Core;
 public static partial class Stm32NativeProjectGenerator
 {
     private sealed record BasicBusUse(string Instance,string Kind,string Handle,string Code);
-    private static bool IsBasicBusSignal(string signal)
+    private static bool sfjczxxh(string signal)
         => Regex.IsMatch(signal,@"^(SPI[1-6]_(SCK|MISO|MOSI)|I2C[1-5]_(SCL|SDA))$",RegexOptions.CultureInvariant);
 
     private static BasicBusUse[] ReadBasicBuses(Spec spec,Stm32OfficialDevice device,
         IReadOnlyDictionary<string,string> values,IReadOnlyList<PinUse> pins,ClockPlan clock)
     {
         var jieguo=new List<BasicBusUse>();
-        foreach(var fenzu in pins.Where(p=>IsBasicBusSignal(p.Signal)).GroupBy(p=>p.Signal.Split('_')[0],Eq))
+        foreach(var fenzu in pins.Where(p=>sfjczxxh(p.Signal)).GroupBy(p=>p.Signal.Split('_')[0],Eq))
         {
             string inst=fenzu.Key;bool spi=inst.StartsWith("SPI",StringComparison.Ordinal);
             var ip=device.Peripherals.FirstOrDefault(i=>Eq.Equals(i.Instance,inst));
             if(ip is null||!Eq.Equals(ip.Name,spi?"SPI":"I2C"))throw Bad($"Unknown serial bus instance {inst}.");
             // On the modern profiles only SPI1 has an end-to-end isolated source and clock profile.
             if(spec.Family is not ("F1" or "F4" or "H7") && !(IsModern(spec)&&inst=="SPI1"))throw Bad($"{spec.Family} serial-bus HAL profile is not implemented.");
-            var actualSignals=fenzu.Select(p=>p.Signal).ToHashSet(Eq);
+            var shijiXinhaojihe=fenzu.Select(p=>p.Signal).ToHashSet(Eq);
             string[] bixu=spi?[$"{inst}_SCK",$"{inst}_MISO",$"{inst}_MOSI"]:[$"{inst}_SCL",$"{inst}_SDA"];
-            if(!actualSignals.SetEquals(bixu))throw Bad($"{inst} needs the complete {string.Join(", ",bixu)} signal set.");
-            string requiredMode=spi?"Full_Duplex_Master":"I2C";
+            if(!shijiXinhaojihe.SetEquals(bixu))throw Bad($"{inst} needs the complete {string.Join(", ",bixu)} signal set.");
+            string bixuMoshi=spi?"Full_Duplex_Master":"I2C";
             foreach(var p in fenzu)
             {
-                string? pinMode=Read(values,p.Pad+".Mode");
-                if(pinMode is not null && pinMode!=requiredMode)
-                    throw Bad($"{inst} pin mode '{pinMode}' is unsupported; expected {requiredMode}.");
+                string? yinjiaoMoshi=Read(values,p.Pad+".Mode");
+                if(yinjiaoMoshi is not null && yinjiaoMoshi!=bixuMoshi)
+                    throw Bad($"{inst} pin mode '{yinjiaoMoshi}' is unsupported; expected {bixuMoshi}.");
             }
-            if(spi)jieguo.Add(ReadSpi(spec,inst,values,clock));
+            if(spi)jieguo.Add(dqspi(spec,inst,values,clock));
             else jieguo.Add(ReadI2c(spec,inst,values,clock));
         }
         return jieguo.ToArray();
     }
-    private static void CheckExplicitBusParameters(string instance,IReadOnlyDictionary<string,string> values,params string[] supported)
+    private static void jcmqzdzxcsjh(string instance,IReadOnlyDictionary<string,string> values,params string[] supported)
     {
-        var known=supported.ToHashSet(Eq);
+        var yizhiXiang=supported.ToHashSet(Eq);
         var jianJi=(Read(values,instance+".IPParameters")??"").Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
-        var unsupported=jianJi.Where(k=>!known.Contains(k)).ToArray();
+        var unsupported=jianJi.Where(k=>!yizhiXiang.Contains(k)).ToArray();
         if(unsupported.Length>0)throw Bad($"{instance} has unsupported explicit parameters: "+string.Join(",",unsupported));
     }
     private static int MacroSuffix(string? value,string prefix,int fallback,params int[] allowed)
@@ -56,10 +56,10 @@ public static partial class Stm32NativeProjectGenerator
         var m=Regex.Match(raw.Trim(),@"^([0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?)\s*([kKmM]?(?:Hz|Bits/s|bit/s|bps))?$",RegexOptions.CultureInvariant|RegexOptions.IgnoreCase);
         if(!m.Success||!double.TryParse(m.Groups[1].Value,NumberStyles.Float,CultureInfo.InvariantCulture,out double f)||f<=0||!double.IsFinite(f))
             throw Bad($"Unsupported clock frequency readback '{raw}'.");
-        string unit=m.Groups[2].Value;
-        return unit.StartsWith("M",StringComparison.OrdinalIgnoreCase)?f*1_000_000:unit.StartsWith("K",StringComparison.OrdinalIgnoreCase)?f*1000:f;
+        string danwei=m.Groups[2].Value;
+        return danwei.StartsWith("M",StringComparison.OrdinalIgnoreCase)?f*1_000_000:danwei.StartsWith("K",StringComparison.OrdinalIgnoreCase)?f*1000:f;
     }
-    private static void RequireFrequency(string? raw,double expected,string key)
+    private static void yqpl(string? raw,double expected,string key)
     {
         if(raw is null)return;
         double observed=FrequencyReadback(raw);
@@ -71,7 +71,7 @@ public static partial class Stm32NativeProjectGenerator
     private static string KernelCode(string selector,string field,string value)
         => $"  RCC_PeriphCLKInitTypeDef periphClock = {{0}};\n  periphClock.PeriphClockSelection = {selector};\n  periphClock.{field} = {value};\n  if (HAL_RCCEx_PeriphCLKConfig(&periphClock) != HAL_OK) Error_Handler();\n";
 
-    private static BasicBusUse ReadSpi(Spec spec,string inst,IReadOnlyDictionary<string,string> v,ClockPlan c)
+    private static BasicBusUse dqspi(Spec spec,string inst,IReadOnlyDictionary<string,string> v,ClockPlan c)
     {
         bool h7=spec.Family=="H7",f1=spec.Family=="F1";
         string? get(string key)=>Read(v,inst+"."+key);
@@ -85,7 +85,7 @@ public static partial class Stm32NativeProjectGenerator
         Pick(get("CRCCalculation"),"SPI_CRCCALCULATION_DISABLE","SPI_CRCCALCULATION_DISABLE");
         bool modern=IsModern(spec);
         int[] widths=h7||modern?Enumerable.Range(4,13).ToArray():[8,16];
-        int bits=MacroSuffix(get("DataSize")?.Replace("BIT","",StringComparison.Ordinal),"SPI_DATASIZE_",8,widths);
+        int weiJi=MacroSuffix(get("DataSize")?.Replace("BIT","",StringComparison.Ordinal),"SPI_DATASIZE_",8,widths);
         int prescaler=MacroSuffix(get("BaudRatePrescaler"),"SPI_BAUDRATEPRESCALER_",2,2,4,8,16,32,64,128,256);
         string polarity=Pick(get("CLKPolarity"),"SPI_POLARITY_LOW","SPI_POLARITY_LOW","SPI_POLARITY_HIGH");
         string phase=Pick(get("CLKPhase"),"SPI_PHASE_1EDGE","SPI_PHASE_1EDGE","SPI_PHASE_2EDGE");
@@ -122,12 +122,12 @@ public static partial class Stm32NativeProjectGenerator
             if(inst is not ("SPI1" or "SPI2" or "SPI3"))throw Bad($"{inst} bus clock path is not implemented.");
         }
         if(kernel<=0)throw Bad($"{inst} kernel clock is disabled.");
-        RequireFrequency(kernelReadback,kernel,inst+" kernel");
+        yqpl(kernelReadback,kernel,inst+" kernel");
         double scl=kernel/prescaler;
         // Conservative supported clock envelopes; higher-speed MCU/board limits
         // are not inferred solely from a divider.
         if(scl>(f1?18_000_000:h7?50_000_000:40_000_000))throw Bad($"{inst} SCK exceeds this validated generator's bus profile.");
-        RequireFrequency(get("CalculateBaudRate"),scl,inst+" baud readback");
+        yqpl(get("CalculateBaudRate"),scl,inst+" baud readback");
         var commonParams=new List<string>{
             "VirtualType","Mode","Direction","TIMode","DataSize","FirstBit","BaudRatePrescaler","CalculateBaudRate",
             "CLKPolarity","CLKPhase","CRCCalculation","CRCPolynomial","NSS","Instance"
@@ -137,7 +137,7 @@ public static partial class Stm32NativeProjectGenerator
         {
             // Default hardware NSS pulse is irrelevant for software NSS. Preserve explicit
             // supported values, rather than copying inactive CRC settings into active mode.
-            var fields=new (string Name,string Def,string[] Allowed)[]
+            var ziduanJi=new (string Name,string Def,string[] Allowed)[]
             {
                 ("CRCLength","SPI_CRC_LENGTH_DATASIZE",["SPI_CRC_LENGTH_DATASIZE"]),
                 ("NSSPMode","SPI_NSS_PULSE_DISABLE",["SPI_NSS_PULSE_ENABLE","SPI_NSS_PULSE_DISABLE"]),
@@ -153,19 +153,19 @@ public static partial class Stm32NativeProjectGenerator
             };
             var adv=new StringBuilder();
             string handle="h"+inst.ToLowerInvariant();
-            foreach(var field in fields)
+            foreach(var ziduan in ziduanJi)
             {
-                commonParams.Add(field.Name);
-                var val=Pick(get(field.Name),field.Def,field.Allowed);
-                adv.AppendLine($"  {handle}.Init.{field.Name} = {val};");
+                commonParams.Add(ziduan.Name);
+                var val=Pick(get(ziduan.Name),ziduan.Def,ziduan.Allowed);
+                adv.AppendLine($"  {handle}.Init.{ziduan.Name} = {val};");
             }
             advanced=adv.ToString();
         }
         if(modern)
         {
             // The three official HAL variants expose exactly these two extra Init fields.
-            if(get("Instance") is string explicitInstance && explicitInstance!=inst)
-                throw Bad($"SPI instance {explicitInstance} disagrees with {inst}.");
+            if(get("Instance") is string mingquezhidingShili && mingquezhidingShili!=inst)
+                throw Bad($"SPI instance {mingquezhidingShili} disagrees with {inst}.");
             string changdu=Pick(get("CRCLength"),"SPI_CRC_LENGTH_DATASIZE","SPI_CRC_LENGTH_DATASIZE");
             string pulse=Pick(get("NSSPMode"),"SPI_NSS_PULSE_DISABLE","SPI_NSS_PULSE_ENABLE","SPI_NSS_PULSE_DISABLE");
             commonParams.AddRange(["CRCLength","NSSPMode"]);
@@ -175,13 +175,13 @@ public static partial class Stm32NativeProjectGenerator
             string handle="h"+inst.ToLowerInvariant();
             advanced=$"  {handle}.Init.CRCLength = {changdu};\n  {handle}.Init.NSSPMode = {pulse};\n";
         }
-        CheckExplicitBusParameters(inst,v,commonParams.ToArray());
+        jcmqzdzxcsjh(inst,v,commonParams.ToArray());
         int crcPolynomial=modern?dqzs(v,1,65535,7,inst+".CRCPolynomial"):7;
         string h="h"+inst.ToLowerInvariant();
         var zhuti=new StringBuilder($"SPI_HandleTypeDef {h};\nvoid MX_{inst}_Init(void)\n{{\n");
         zhuti.Append(kernelCode);
         zhuti.AppendLine($"  /* Confirmed SPI kernel {kernel:0.###} Hz; SCK {scl:0.###} Hz */\n  __HAL_RCC_{inst}_CLK_ENABLE();");
-        zhuti.AppendLine($"  {h}.Instance = {inst};\n  {h}.Init.Mode = SPI_MODE_MASTER;\n  {h}.Init.Direction = SPI_DIRECTION_2LINES;\n  {h}.Init.DataSize = SPI_DATASIZE_{bits}BIT;\n  {h}.Init.CLKPolarity = {polarity};\n  {h}.Init.CLKPhase = {phase};\n  {h}.Init.NSS = SPI_NSS_SOFT;\n  {h}.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_{prescaler};\n  {h}.Init.FirstBit = {firstBit};\n  {h}.Init.TIMode = SPI_TIMODE_DISABLE;\n  {h}.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;\n  {h}.Init.CRCPolynomial = {crcPolynomial};");
+        zhuti.AppendLine($"  {h}.Instance = {inst};\n  {h}.Init.Mode = SPI_MODE_MASTER;\n  {h}.Init.Direction = SPI_DIRECTION_2LINES;\n  {h}.Init.DataSize = SPI_DATASIZE_{weiJi}BIT;\n  {h}.Init.CLKPolarity = {polarity};\n  {h}.Init.CLKPhase = {phase};\n  {h}.Init.NSS = SPI_NSS_SOFT;\n  {h}.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_{prescaler};\n  {h}.Init.FirstBit = {firstBit};\n  {h}.Init.TIMode = SPI_TIMODE_DISABLE;\n  {h}.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;\n  {h}.Init.CRCPolynomial = {crcPolynomial};");
         zhuti.Append(advanced);
         zhuti.AppendLine($"  if (HAL_SPI_Init(&{h}) != HAL_OK) Error_Handler();\n  /* USER CODE BEGIN {inst}_Init */\n  /* USER CODE END {inst}_Init */\n}}");
         return new(inst,"SPI",h,zhuti.ToString());
@@ -202,7 +202,7 @@ public static partial class Stm32NativeProjectGenerator
         string analog=Pick(get("Analog_Filter"),"I2C_ANALOGFILTER_ENABLE","I2C_ANALOGFILTER_ENABLE","I2C_ANALOGFILTER_DISABLE");
         int digital=dqzs(v,0,15,0,inst+".I2C_Coeff_DF");
         if(!h7&&(analog!="I2C_ANALOGFILTER_ENABLE"||digital!=0))throw Bad($"{spec.Reference} I2C filter controls are fixed; non-default filters are unsupported.");
-        var common=new List<string>{"I2C_Mode","I2C_Speed_Mode","ClockSpeed","DutyCycle","I2C_Coeff_DF","Analog_Filter",
+        var gongtongXiang=new List<string>{"I2C_Mode","I2C_Speed_Mode","ClockSpeed","DutyCycle","I2C_Coeff_DF","Analog_Filter",
             "NoStretchMode","AddressingMode","DualAddressMode","OwnAddress","OwnAddress1","OwnAddress2","GeneralCallMode","OwnAddress2Masks","Instance"};
         string moshi=Pick(get("I2C_Speed_Mode")??get("I2C_Mode"),"I2C_Standard","I2C_Standard","I2C_Fast");
         int qingqiuZhi=moshi=="I2C_Standard"?100_000:400_000;
@@ -211,30 +211,30 @@ public static partial class Stm32NativeProjectGenerator
         double kernel;
         if(h7)
         {
-            common.AddRange(["Timing","CustomTiming","Speed","I2C_Rise_Time","I2C_Fall_Time"]);
+            gongtongXiang.AddRange(["Timing","CustomTiming","Speed","I2C_Rise_Time","I2C_Fall_Time"]);
             if(inst is "I2C1" or "I2C2" or "I2C3" or "I2C5")
             {
                 string selection=Pick(Read(v,"RCC.I2C123CLockSelection","RCC.I2c123ClockSelection"),"RCC_I2C123CLKSOURCE_D2PCLK1",
                     "RCC_I2C123CLKSOURCE_D2PCLK1","RCC_I2C1235CLKSOURCE_D2PCLK1");
                 kernel=c.Apb1;
-                RequireFrequency(Read(v,"RCC.I2C123Freq_Value"),kernel,inst+" kernel");
+                yqpl(Read(v,"RCC.I2C123Freq_Value"),kernel,inst+" kernel");
                 zhuti.Append(KernelCode("RCC_PERIPHCLK_"+inst,"I2c123ClockSelection",selection));
             }
             else if(inst=="I2C4")
             {
                 string selection=Pick(Read(v,"RCC.I2C4CLockSelection","RCC.I2c4ClockSelection"),"RCC_I2C4CLKSOURCE_D3PCLK1","RCC_I2C4CLKSOURCE_D3PCLK1");
-                kernel=c.Apb4;RequireFrequency(Read(v,"RCC.I2C4Freq_Value"),kernel,inst+" kernel");
+                kernel=c.Apb4;yqpl(Read(v,"RCC.I2C4Freq_Value"),kernel,inst+" kernel");
                 zhuti.Append(KernelCode("RCC_PERIPHCLK_I2C4","I2c4ClockSelection",selection));
             }
             else throw Bad($"Unsupported {inst} kernel path.");
             // New TIMINGR peripheral: no guessed timing register. The confirmed
             // snapshot must supply an actual register value established for this kernel.
-            string timingText=get("Timing")??throw Bad($"{inst} needs a confirmed timing-register value for its actual clock; no timing was fabricated.");
+            string shixuWenben=get("Timing")??throw Bad($"{inst} needs a confirmed timing-register value for its actual clock; no timing was fabricated.");
             uint timing;
-            bool jiexiJieguo=timingText.StartsWith("0x",StringComparison.OrdinalIgnoreCase)?
-                uint.TryParse(timingText[2..],NumberStyles.AllowHexSpecifier,CultureInfo.InvariantCulture,out timing):
-                uint.TryParse(timingText,NumberStyles.None,CultureInfo.InvariantCulture,out timing);
-            if(!jiexiJieguo||timing==0||(timing&0x0F000000u)!=0)throw Bad($"Invalid {inst} TIMINGR value '{timingText}'.");
+            bool jiexiJieguo=shixuWenben.StartsWith("0x",StringComparison.OrdinalIgnoreCase)?
+                uint.TryParse(shixuWenben[2..],NumberStyles.AllowHexSpecifier,CultureInfo.InvariantCulture,out timing):
+                uint.TryParse(shixuWenben,NumberStyles.None,CultureInfo.InvariantCulture,out timing);
+            if(!jiexiJieguo||timing==0||(timing&0x0F000000u)!=0)throw Bad($"Invalid {inst} TIMINGR value '{shixuWenben}'.");
             int speedKHz=dqzs(v,10,400,qingqiuZhi/1000,inst+".Speed");
             if((moshi=="I2C_Standard"&&speedKHz>100)||(moshi=="I2C_Fast"&&speedKHz>400))throw Bad($"{inst} speed does not match its selected I2C mode.");
             qingqiuZhi=speedKHz*1000;
@@ -258,11 +258,11 @@ public static partial class Stm32NativeProjectGenerator
             if((moshi=="I2C_Standard"&&qingqiuZhi>100_000)||(moshi=="I2C_Fast"&&qingqiuZhi<=100_000))
                 throw Bad($"{inst} speed is inconsistent with selected standard/fast mode.");
             if(kernel<2_000_000||qingqiuZhi>100_000&&kernel<4_000_000)throw Bad($"{inst} PCLK1 is below HAL I2C clock limits.");
-            string duty=Pick(get("DutyCycle"),"I2C_DUTYCYCLE_2","I2C_DUTYCYCLE_2","I2C_DUTYCYCLE_16_9");
-            if(qingqiuZhi<=100_000&&duty!="I2C_DUTYCYCLE_2")throw Bad("I2C fast-mode duty-cycle parameter is not applicable at standard speed.");
-            zhuti.AppendLine($"  /* I2C PCLK1 {kernel:0.###} Hz. */\n  __HAL_RCC_{inst}_CLK_ENABLE();\n  {handle}.Instance = {inst};\n  {handle}.Init.ClockSpeed = {qingqiuZhi};\n  {handle}.Init.DutyCycle = {duty};");
+            string zhankongbi=Pick(get("DutyCycle"),"I2C_DUTYCYCLE_2","I2C_DUTYCYCLE_2","I2C_DUTYCYCLE_16_9");
+            if(qingqiuZhi<=100_000&&zhankongbi!="I2C_DUTYCYCLE_2")throw Bad("I2C fast-mode duty-cycle parameter is not applicable at standard speed.");
+            zhuti.AppendLine($"  /* I2C PCLK1 {kernel:0.###} Hz. */\n  __HAL_RCC_{inst}_CLK_ENABLE();\n  {handle}.Instance = {inst};\n  {handle}.Init.ClockSpeed = {qingqiuZhi};\n  {handle}.Init.DutyCycle = {zhankongbi};");
         }
-        CheckExplicitBusParameters(inst,v,common.ToArray());
+        jcmqzdzxcsjh(inst,v,gongtongXiang.ToArray());
         zhuti.AppendLine($"  {handle}.Init.OwnAddress1 = 0;\n  {handle}.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;\n  {handle}.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;\n  {handle}.Init.OwnAddress2 = 0;");
         if(h7)zhuti.AppendLine($"  {handle}.Init.OwnAddress2Masks = I2C_OA2_NOMASK;");
         zhuti.AppendLine($"  {handle}.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;\n  {handle}.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;\n  if (HAL_I2C_Init(&{handle}) != HAL_OK) Error_Handler();");

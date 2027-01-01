@@ -15,13 +15,13 @@ public static class Stm32OfficialPinEditing
     private static readonly Regex PadNumber = new(@"^P[A-Z]+(?<bit>\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     public static IReadOnlyList<Stm32PinChoice> Choices(Stm32OfficialPin pin, string? current = null)
     {
-        var choices = new List<Stm32PinChoice> { new("", "未分配", "") };
-        var seen = new HashSet<string>(Eq) { "" };
+        var xuanzeXiangJi = new List<Stm32PinChoice> { new("", "未分配", "") };
+        var yijianXiang = new HashSet<string>(Eq) { "" };
         void Add(string value, string caption, string group, int? af = null, string mode = "")
         {
-            if (seen.Add(value)) choices.Add(new(value, caption, group, af, mode));
+            if (yijianXiang.Add(value)) xuanzeXiangJi.Add(new(value, caption, group, af, mode));
         }
-        var bit = PadNumber.Match(pin.Name).Groups["bit"].Value;
+        var wei = PadNumber.Match(pin.Name).Groups["bit"].Value;
         foreach (var tongyongYinjiao in pin.Signals.Where(s => Eq.Equals(s.Name, "GPIO")))
         foreach (var moshi in tongyongYinjiao.IoModes.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
@@ -29,48 +29,48 @@ public static class Stm32OfficialPinEditing
             {
                 "INPUT" => "GPIO_Input", "OUTPUT" => "GPIO_Output", "ANALOG" => "GPIO_Analog",
                 "EVENTOUT" => "EVENTOUT",
-                "EXTI" when bit.Length != 0 => "GPIO_EXTI" + bit,
+                "EXTI" when wei.Length != 0 => "GPIO_EXTI" + wei,
                 "LPINPUT" => "LPGPIO_Input", "LPOUTPUT" => "LPGPIO_Output",
-                "EXTI1" when bit.Length != 0 => "GPIO_EXTI1_" + bit,
-                "EXTI2" when bit.Length != 0 => "GPIO_EXTI2_" + bit,
+                "EXTI1" when wei.Length != 0 => "GPIO_EXTI1_" + wei,
+                "EXTI2" when wei.Length != 0 => "GPIO_EXTI2_" + wei,
                 _ => ""
             };
             if (val.Length == 0) continue;
             Add(val, val, "GPIO", null, moshi);
         }
         foreach (var s in pin.Signals.Where(s => !Eq.Equals(s.Name, "GPIO")).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
-            Add(s.Name, s.Name + (s.Alternate is int af ? $" · AF{af}" : ""), s.Name.Split('_')[0], s.Alternate);
+            Add(s.Name, s.Name + (s.Alternate is int fuyongGongneng ? $" · AF{fuyongGongneng}" : ""), s.Name.Split('_')[0], s.Alternate);
         // Never drop a previously saved, official signal just because an older mode XML does not list it.
         if (!string.IsNullOrWhiteSpace(current)) Add(current, current + "（当前配置）", "当前配置");
-        return choices;
+        return xuanzeXiangJi;
     }
 
     public static IReadOnlyDictionary<string,string> Assignments(Stm32OfficialProject project)
     {
-        string baseline = string.IsNullOrWhiteSpace(project.VerifiedIoc) ? project.InitialIoc : project.VerifiedIoc;
-        var map = new Dictionary<string,string>(Stm32IocDocument.ActivePins(baseline), Eq);
-        var doc=Stm32IocDocument.Parse(baseline);
-        foreach(var p in map.Keys.ToArray())
-            if(map[p].StartsWith("GPXTI",StringComparison.OrdinalIgnoreCase))
-                map[p]=SharedSignals(map[p],doc).FirstOrDefault()??map[p];
+        string jixian = string.IsNullOrWhiteSpace(project.VerifiedIoc) ? project.InitialIoc : project.VerifiedIoc;
+        var yingshe = new Dictionary<string,string>(Stm32IocDocument.ActivePins(jixian), Eq);
+        var wendang=Stm32IocDocument.Parse(jixian);
+        foreach(var p in yingshe.Keys.ToArray())
+            if(yingshe[p].StartsWith("GPXTI",StringComparison.OrdinalIgnoreCase))
+                yingshe[p]=SharedSignals(yingshe[p],wendang).FirstOrDefault()??yingshe[p];
         foreach (var caozuo in project.Actions)
         {
-            if (caozuo.Kind == Stm32OfficialActionKind.ClearPinout) map.Clear();
+            if (caozuo.Kind == Stm32OfficialActionKind.ClearPinout) yingshe.Clear();
             else if (caozuo.Kind == Stm32OfficialActionKind.Pin && caozuo.Target.Length != 0)
             {
-                if (caozuo.Name.Length == 0) map.Remove(caozuo.Target);
-                else map[caozuo.Target] = caozuo.Name;
+                if (caozuo.Name.Length == 0) yingshe.Remove(caozuo.Target);
+                else yingshe[caozuo.Target] = caozuo.Name;
             }
         }
-        return map;
+        return yingshe;
     }
 
     public static string Parameter(Stm32OfficialProject project, string pin, string name, string fallback = "")
     {
         // Look backwards first: edits not yet validated must already be visible in the inspector.
-        for (int i=project.Actions.Count-1; i>=0; --i)
+        for (int xunhuanSuoyin=project.Actions.Count-1; xunhuanSuoyin>=0; --xunhuanSuoyin)
         {
-            var a=project.Actions[i];
+            var a=project.Actions[xunhuanSuoyin];
             if (a.Kind == Stm32OfficialActionKind.ClearPinout) return fallback;
             if (!Eq.Equals(a.Target,pin)) continue;
             if (a.Kind == Stm32OfficialActionKind.GpioParameter && Eq.Equals(a.Name,name)) return a.Value;

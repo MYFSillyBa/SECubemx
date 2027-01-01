@@ -175,9 +175,9 @@ public static class ProjectStore
             gongcheng=JsonSerializer.Deserialize<ProjectConfig>(File.ReadAllText(file),Json)
                 ?? throw new InvalidDataException("工程文件内容为空。");
         }
-        catch(JsonException ex)
+        catch(JsonException yichang)
         {
-            throw new InvalidDataException($"ESP 工程 JSON 格式或字段类型无效（{ex.Path??"$"}）。",ex);
+            throw new InvalidDataException($"ESP 工程 JSON 格式或字段类型无效（{yichang.Path??"$"}）。",yichang);
         }
         if (gongcheng.FormatVersion != 1) throw new InvalidDataException("工程文件格式版本不受支持。");
         if (string.IsNullOrWhiteSpace(gongcheng.Framework)) gongcheng.Framework = ProjectFrameworks.EspIdf;

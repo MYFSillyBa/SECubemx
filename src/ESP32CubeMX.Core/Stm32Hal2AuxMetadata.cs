@@ -115,9 +115,9 @@ public static partial class Stm32Hal2Metadata
     public static Stm32Hal2Limitations ReadLimitations(JsonElement root)
     {
         string jiegouMoshi=Schema(root);
-        var rows=Require(root,"limitations",JsonValueKind.Object).EnumerateObject().ToArray();
-        Distinct(rows.Select(r=>r.Name),"order code");
-        return new(jiegouMoshi,Str(root,"version"),rows.ToDictionary(r=>r.Name,r=>new Stm32Hal2DeviceRestrictions(r.Name,
+        var hangJi=Require(root,"limitations",JsonValueKind.Object).EnumerateObject().ToArray();
+        Distinct(hangJi.Select(r=>r.Name),"order code");
+        return new(jiegouMoshi,Str(root,"version"),hangJi.ToDictionary(r=>r.Name,r=>new Stm32Hal2DeviceRestrictions(r.Name,
             Strings(r.Value,"removed_peripherals",true),Strings(r.Value,"removed_middlewares",true),Strings(r.Value,"removed_utilities",true)),StringComparer.Ordinal));
     }
     public static Stm32Hal2ConfigurationMapping ReadConfigurationMapping(JsonElement root)

@@ -24,19 +24,19 @@ public static class ClockValueEditor
         static int Scale(string u)=>char.ToUpperInvariant(u[0]) switch{'M'=>1_000_000,'K'=>1_000,_=>1};
         // Exact integer arithmetic: never round a long pasted decimal up to a supported frequency.
         string digits=m.Groups["n"].Value;int dot=digits.IndexOf('.');
-        var number=BigInteger.Parse(digits.Replace(".","",StringComparison.Ordinal),CultureInfo.InvariantCulture);
-        var denominator=Scale(unit)*BigInteger.Pow(10,dot<0?0:digits.Length-dot-1);
-        var jieguo=BigInteger.DivRem(number*Scale(shuru),denominator,out var remainder);
+        var shuzi=BigInteger.Parse(digits.Replace(".","",StringComparison.Ordinal),CultureInfo.InvariantCulture);
+        var fenmu=Scale(unit)*BigInteger.Pow(10,dot<0?0:digits.Length-dot-1);
+        var jieguo=BigInteger.DivRem(shuzi*Scale(shuru),fenmu,out var remainder);
         if(!remainder.IsZero||jieguo<1||jieguo>int.MaxValue)return false;
         value=(int)jieguo;return true;
     }
 
     public static bool TryCpu(ProjectConfig p,string? text,out string error)
     {
-        if(!TryNumber(text,"MHz",out int mhz)){error="请输入正整数 MHz；也可输入带 Hz、kHz、MHz 单位的等值频率。";return false;}
-        if(!ClockHardwareRules.TryValidateCpu(p,mhz,out error))return false;
-        if(p.Power.DynamicFrequency&&p.Power.MinimumMHz>mhz){error=$"动态调频下限为 {p.Power.MinimumMHz} MHz，请先在电源配置中调低下限。";return false;}
-        p.CpuFrequencyMHz=mhz;return true;
+        if(!TryNumber(text,"MHz",out int zhaohezi)){error="请输入正整数 MHz；也可输入带 Hz、kHz、MHz 单位的等值频率。";return false;}
+        if(!ClockHardwareRules.TryValidateCpu(p,zhaohezi,out error))return false;
+        if(p.Power.DynamicFrequency&&p.Power.MinimumMHz>zhaohezi){error=$"动态调频下限为 {p.Power.MinimumMHz} MHz，请先在电源配置中调低下限。";return false;}
+        p.CpuFrequencyMHz=zhaohezi;return true;
     }
 
     public static bool CrystalEditable(ClockTreeModel tree)=>
@@ -49,7 +49,7 @@ public static class ClockValueEditor
         string zhi=text?.Trim()??"";
         string jian=IsDefault(zhi)?ClockTreeCatalog.Automatic:
             zhi.Equals("auto",StringComparison.OrdinalIgnoreCase)||zhi is "自动检测" or "自动"?"CONFIG_XTAL_FREQ_AUTO":
-            TryNumber(zhi,"MHz",out int mhz)?"CONFIG_XTAL_FREQ_"+mhz:zhi.ToUpperInvariant();
+            TryNumber(zhi,"MHz",out int zhaohezi)?"CONFIG_XTAL_FREQ_"+zhaohezi:zhi.ToUpperInvariant();
         return ClockTreeCatalog.TrySelectXtal(p,jian,out error);
     }
     public static bool IsDefault(string value)=>value is "SDK 默认" or "默认" || value==ClockTreeCatalog.Automatic || value.Equals("default",StringComparison.OrdinalIgnoreCase);
@@ -65,8 +65,8 @@ public static class ClockValueEditor
 
     public static string? PeripheralChoice(string? text,IReadOnlyList<string> choices)
     {
-        var exact=MatchChoice(text,choices,k=>k);
-        if(exact!=null)return exact;
+        var jingquePipei=MatchChoice(text,choices,k=>k);
+        if(jingquePipei!=null)return jingquePipei;
         string? yuanshiZhi=text?.Trim();
         if(string.IsNullOrEmpty(yuanshiZhi))return null;
         static string ShortName(string key)
@@ -79,8 +79,8 @@ public static class ClockValueEditor
             return key.StartsWith("LEDC_USE_",StringComparison.Ordinal)&&key.EndsWith("_CLK",StringComparison.Ordinal)
                 ?key["LEDC_USE_".Length..^"_CLK".Length]:key;
         }
-        var found=choices.Where(k=>string.Equals(yuanshiZhi,ShortName(k),StringComparison.OrdinalIgnoreCase)).Distinct().Take(2).ToArray();
-        return found.Length==1?found[0]:null;
+        var zhaodaoXiang=choices.Where(k=>string.Equals(yuanshiZhi,ShortName(k),StringComparison.OrdinalIgnoreCase)).Distinct().Take(2).ToArray();
+        return zhaodaoXiang.Length==1?zhaodaoXiang[0]:null;
     }
 
     public static (PeripheralParameter Parameter,string Unit)? RateField(PeripheralConfig c)
@@ -99,12 +99,12 @@ public static class ClockValueEditor
     public static bool TryRate(ProjectConfig p,string instance,string? text,out string error)
     {
         var c=ConfigValidator.EffectivePeripherals(p).FirstOrDefault(x=>x.Instance==instance);
-        if(c==null||RateField(c) is not {} field){error="此分支由驱动或外部输入决定，不可编辑。";return false;}
-        var (spec,unit)=field;
-        if(!TryNumber(text,unit,out int v)||v<spec.Minimum||v>spec.Maximum){
-            error=$"{instance} {spec.Label} 需要 {spec.Minimum} 至 {spec.Maximum} {unit} 的整数。";return false;}
+        if(c==null||RateField(c) is not {} ziduan){error="此分支由驱动或外部输入决定，不可编辑。";return false;}
+        var (guige,danwei)=ziduan;
+        if(!TryNumber(text,danwei,out int v)||v<guige.Minimum||v>guige.Maximum){
+            error=$"{instance} {guige.Label} 需要 {guige.Minimum} 至 {guige.Maximum} {danwei} 的整数。";return false;}
         var shijiZhi=p.Peripherals.FirstOrDefault(x=>x.Instance==instance);
         if(shijiZhi==null){shijiZhi=new(){Kind=c.Kind,Instance=c.Instance};p.Peripherals.Add(shijiZhi);}
-        shijiZhi.Parameters[spec.Key]=v.ToString(CultureInfo.InvariantCulture);error="";return true;
+        shijiZhi.Parameters[guige.Key]=v.ToString(CultureInfo.InvariantCulture);error="";return true;
     }
 }

@@ -35,8 +35,8 @@ public static class IdfVersionSupport
     {
         profile = null!;
         if (!TryParse(version, out Version shuziXingshi)) return false;
-        bool supported = (shuziXingshi.Major == 5 && shuziXingshi.Minor is >= 2 and <= 5) || (shuziXingshi.Major == 6 && shuziXingshi.Minor is <= 1);
-        if (!supported) return false;
+        bool yizhichiXiang = (shuziXingshi.Major == 5 && shuziXingshi.Minor is >= 2 and <= 5) || (shuziXingshi.Major == 6 && shuziXingshi.Minor is <= 1);
+        if (!yizhichiXiang) return false;
         profile = new IdfVersionProfile(FormatVersion(shuziXingshi), shuziXingshi);
         return true;
     }

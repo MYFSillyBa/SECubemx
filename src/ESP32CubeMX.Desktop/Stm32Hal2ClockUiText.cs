@@ -97,13 +97,13 @@ internal static class Stm32Hal2ClockUiText
         // Present only a single canonical predicate, or its OR chain. Unknown
         // operators and conditions are always left verbatim; never execute them.
         if (string.IsNullOrEmpty(raw) || raw.Length > 2048) return null;
-        var parts = raw.Split("||", StringSplitOptions.None);
-        var ids = new string?[parts.Length];
-        for (int i = 0; i < parts.Length; i++)
+        var zuchengBufen = raw.Split("||", StringSplitOptions.None);
+        var ids = new string?[zuchengBufen.Length];
+        for (int xunhuanSuoyin = 0; xunhuanSuoyin < zuchengBufen.Length; xunhuanSuoyin++)
         {
-            var m = Bound.Match(parts[i].Trim());
+            var m = Bound.Match(zuchengBufen[xunhuanSuoyin].Trim());
             if (!m.Success) return null;
-            ids[i] = m.Groups[1].Value;
+            ids[xunhuanSuoyin] = m.Groups[1].Value;
         }
         return ids;
     }
@@ -111,11 +111,11 @@ internal static class Stm32Hal2ClockUiText
     private static string Val(string raw) => string.IsNullOrWhiteSpace(raw) ? "未列出" : raw;
     private static string Frequency(decimal? h)
     {
-        if (h is not {} hz) return "未知";
-        string exact = hz.ToString("G29", Inv) + " Hz";
-        if (hz < 1000m) return exact;
-        decimal unit = hz >= 1_000_000m ? 1_000_000m : 1_000m;
-        string houzhui = unit == 1_000_000m ? " MHz" : " kHz";
-        return (hz / unit).ToString("0.######", Inv) + houzhui + "（" + exact + "）";
+        if (h is not {} hezi) return "未知";
+        string jingquePipei = hezi.ToString("G29", Inv) + " Hz";
+        if (hezi < 1000m) return jingquePipei;
+        decimal danwei = hezi >= 1_000_000m ? 1_000_000m : 1_000m;
+        string houzhui = danwei == 1_000_000m ? " MHz" : " kHz";
+        return (hezi / danwei).ToString("0.######", Inv) + houzhui + "（" + jingquePipei + "）";
     }
 }

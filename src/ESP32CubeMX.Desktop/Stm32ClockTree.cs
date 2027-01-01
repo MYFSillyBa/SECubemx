@@ -29,11 +29,11 @@ internal sealed class Stm32ClockTree : UserControl
         string F(double v)=>v.ToString("0.###",CultureInfo.InvariantCulture);
         TextBox Box(double value,double width=48)=>new(){Text=F(value),Width=width,MinHeight=26,FontSize=12,Padding=new Thickness(4,2),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center};
         var hse=Box(cfg.HseMHz,56);var m=Box(cfg.PllM);var n=Box(cfg.PllN);var p=Box(cfg.PllP);var q=Box(cfg.PllQ);
-        string originalTarget=(shizhong.SysClkHz/1e6).ToString("0.#########",CultureInfo.InvariantCulture);
-        var mubiao=new TextBox{Text=originalTarget,Width=88,MinHeight=26,FontSize=12,Padding=new Thickness(4,2)};
+        string yuanshiMubiao=(shizhong.SysClkHz/1e6).ToString("0.#########",CultureInfo.InvariantCulture);
+        var mubiao=new TextBox{Text=yuanshiMubiao,Width=88,MinHeight=26,FontSize=12,Padding=new Thickness(4,2)};
         AutomationProperties.SetAutomationId(mubiao,"F407SysclkTargetMHz");
         AutomationProperties.SetAutomationId(n,"F407PllN");AutomationProperties.SetAutomationId(m,"F407PllM");
-        var ahb=Box(cfg.AhbDiv);var apb1=Box(cfg.Apb1Div);var apb2=Box(cfg.Apb2Div);var adc=Box(cfg.AdcPrescaler);var rtcDiv=Box(cfg.RtcHseDivider);
+        var ahb=Box(cfg.AhbDiv);var apb1=Box(cfg.Apb1Div);var apb2=Box(cfg.Apb2Div);var moshuZhuanhuan=Box(cfg.AdcPrescaler);var rtcDiv=Box(cfg.RtcHseDivider);
         var pllHsi=new RadioButton{Content="HSI",GroupName="stm32pllsource",IsChecked=cfg.PllSource=="HSI",FontSize=12};
         var pllHse=new RadioButton{Content="HSE",GroupName="stm32pllsource",IsChecked=cfg.PllSource!="HSI",FontSize=12};
         var sysHsi=new RadioButton{Content="HSI",GroupName="stm32systemclock",IsChecked=cfg.Source=="HSI",FontSize=12};
@@ -50,10 +50,10 @@ internal sealed class Stm32ClockTree : UserControl
         StackPanel Line(string label,Control input,string suffix="")=>Row(Label(label),input,suffix.Length>0?Label(suffix,12,false,Ui.Muted):new Border());
         Border Card(double x,double y,double width,double? height,string? title,params Control[] content)
         {
-            var stack=new StackPanel{Spacing=3};
-            if(title is not null)stack.Children.Add(Label(title,12.5,true,Ui.Accent));
-            foreach(var c in content)stack.Children.Add(c);
-            var card=new Border{Width=width,Height=height??double.NaN,Background=Brush.Parse("#ECF6FB"),BorderBrush=Brush.Parse("#9FBFCE"),BorderThickness=new Thickness(1.2),CornerRadius=new CornerRadius(5),Padding=new Thickness(9,6),Child=stack};
+            var zhan=new StackPanel{Spacing=3};
+            if(title is not null)zhan.Children.Add(Label(title,12.5,true,Ui.Accent));
+            foreach(var c in content)zhan.Children.Add(c);
+            var card=new Border{Width=width,Height=height??double.NaN,Background=Brush.Parse("#ECF6FB"),BorderBrush=Brush.Parse("#9FBFCE"),BorderThickness=new Thickness(1.2),CornerRadius=new CornerRadius(5),Padding=new Thickness(9,6),Child=zhan};
             Canvas.SetLeft(card,x);Canvas.SetTop(card,y);huabu.Children.Add(card);return card;
         }
         string Rate(double hz)=>shizhong.Rate(hz);
@@ -68,7 +68,7 @@ internal sealed class Stm32ClockTree : UserControl
 
         // ----- PLL input and PLL -----
         Card(246,26,245,82,"PLL Source Mux",Row(Label("输入源",12,false,Ui.Muted),pllHsi,pllHse),Hint("PLL 输入 0.95–2.10 MHz（由 PLLM 分频后得到）"));
-        var pllCard=Card(246,122,245,218,"PLL",Row(Label("PLLM ÷"),m,Label("PLLN ×"),n),Row(Label("PLLP ÷"),p,Label("PLLQ ÷"),q),
+        var pllKapian=Card(246,122,245,218,"PLL",Row(Label("PLLM ÷"),m,Label("PLLN ×"),n),Row(Label("PLLP ÷"),p,Label("PLLQ ÷"),q),
             Label($"VCO 输入 {(shizhong.PllInputHz>0?Rate(shizhong.PllInputHz):"—")}  ·  VCO 输出 {(shizhong.VcoHz>0?Rate(shizhong.VcoHz):"—")}",11.5,true),
             Hint($"PLLCLK {Rate(shizhong.PllOutputHz)} → SYSCLK MUX"),Hint($"PLLQCLK {Rate(shizhong.PllQHz)} → PLL48CLK / USB / SDIO / RNG"));
         Card(246,352,245,58,"IWDG 独立看门狗",Label("32 kHz · 直接来自 LSI",14,true));
@@ -83,8 +83,8 @@ internal sealed class Stm32ClockTree : UserControl
         // APB and peripheral branches
         Card(1004,22,185,116,"APB1 Prescaler",Line("÷",apb1),Label($"PCLK1  {Rate(shizhong.Apb1Hz)}",15,true),Hint($"TIMxCLK {Rate(shizhong.Apb1TimerHz)} · TIM2–7 / 12–14 · PCLK1 ≤42 MHz"));
         Card(1004,148,185,116,"APB2 Prescaler",Line("÷",apb2),Label($"PCLK2  {Rate(shizhong.Apb2Hz)}",15,true),Hint($"TIMxCLK {Rate(shizhong.Apb2TimerHz)} · TIM1 / 8–11 · PCLK2 ≤84 MHz"));
-        Card(1004,274,185,96,"ADC 时钟",Line("÷",adc),Label($"ADCCLK {Rate(adcHz)}",15,true),Hint("ADC1/2/3 · 最多 36 MHz"));
-        var rtcCard=Card(1004,382,185,178,"RTC 时钟源",new WrapPanel{Width=166,Children={rtcNone,rtcLsi,rtcLse,rtcHse}},
+        Card(1004,274,185,96,"ADC 时钟",Line("÷",moshuZhuanhuan),Label($"ADCCLK {Rate(adcHz)}",15,true),Hint("ADC1/2/3 · 最多 36 MHz"));
+        var rtcKapian=Card(1004,382,185,178,"RTC 时钟源",new WrapPanel{Width=166,Children={rtcNone,rtcLsi,rtcLse,rtcHse}},
             Row(Label("HSE 分频 ÷"),rtcDiv,Label("(2–31)",11,false,Ui.Muted)),Label($"RTCCLK  {RtcRate()}",14,true),Hint("低速域：LSE 32.768 kHz / LSI 32 kHz / HSE÷2–31"));
         // Decorative input/output labels
         var shuoming=new TextBlock{Text="可在 SYSCLK 框填目标频率并按回车反算；也可直接改 PLL 或分频，回车重算下游。明确填写的总线分频不会被覆盖。",FontSize=11,Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap};
@@ -104,9 +104,9 @@ internal sealed class Stm32ClockTree : UserControl
                 localError.Text=label+" 必须填写整数。";return false;
             }
             if(!TryDouble(hse,"HSE 输入频率",out double hseValue)||!TryInt(m,"PLLM",out int im)||!TryInt(n,"PLLN",out int inn)||!TryInt(p,"PLLP",out int ip)||!TryInt(q,"PLLQ",out int iq)||
-               !TryInt(ahb,"AHB 预分频",out int ia)||!TryInt(apb1,"APB1 预分频",out int i1)||!TryInt(apb2,"APB2 预分频",out int i2)||!TryInt(adc,"ADC 预分频",out int iadc)||!TryInt(rtcDiv,"RTC HSE 分频",out int ird))
+               !TryInt(ahb,"AHB 预分频",out int ia)||!TryInt(apb1,"APB1 预分频",out int i1)||!TryInt(apb2,"APB2 预分频",out int i2)||!TryInt(moshuZhuanhuan,"ADC 预分频",out int iadc)||!TryInt(rtcDiv,"RTC HSE 分频",out int ird))
                 return;
-            var next=new Stm32ClockConfig
+            var xiayiXiang=new Stm32ClockConfig
             {
                 HseMHz=hseValue,Source=sysHsi.IsChecked==true?"HSI":sysHse.IsChecked==true?"HSE":"PLL",
                 PllSource=pllHsi.IsChecked==true?"HSI":"HSE",PllM=im,PllN=inn,PllP=ip,PllQ=iq,
@@ -114,18 +114,18 @@ internal sealed class Stm32ClockTree : UserControl
                 RtcSource=rtcLsi.IsChecked==true?"LSI":rtcLse.IsChecked==true?"LSE":rtcHse.IsChecked==true?"HSE":"None",RtcHseDivider=ird
             };
             bool fixedApb1=i1!=cfg.Apb1Div,fixedApb2=i2!=cfg.Apb2Div,fixedAdc=iadc!=cfg.AdcPrescaler;
-            if(!string.Equals(mubiao.Text?.Trim(),originalTarget,StringComparison.Ordinal)){
+            if(!string.Equals(mubiao.Text?.Trim(),yuanshiMubiao,StringComparison.Ordinal)){
                 if(im!=cfg.PllM||inn!=cfg.PllN||ip!=cfg.PllP||iq!=cfg.PllQ){
                     localError.Text="本次同时改了 SYSCLK 目标及 PLL 参数。请先提交其中一种，避免覆盖手动值。";return;}
-                if(!Stm32Clock.TrySystemTarget(next,mubiao.Text??"",out var solved,out var yuanyin,!fixedApb1,!fixedApb2,!fixedAdc)){
+                if(!Stm32Clock.TrySystemTarget(xiayiXiang,mubiao.Text??"",out var solved,out var yuanyin,!fixedApb1,!fixedApb2,!fixedAdc)){
                     localError.Text=yuanyin;return;}
-                next=solved;
+                xiayiXiang=solved;
             }else{
-                Stm32Clock.AdjustDependentDividers(next,!fixedApb1,!fixedApb2,!fixedAdc);
+                Stm32Clock.AdjustDependentDividers(xiayiXiang,!fixedApb1,!fixedApb2,!fixedAdc);
             }
-            var jieguo=Stm32Clock.Calculate(next);
+            var jieguo=Stm32Clock.Calculate(xiayiXiang);
             if(!jieguo.Valid){localError.Text=string.Join("；",jieguo.Errors);return;}
-            commit(next);
+            commit(xiayiXiang);
         }
         var apply=ActionButton("应用时钟设置（回车）",Apply);var defaults=ActionButton("填入 F407 常用 168 MHz 配置",()=>commit(Stm32Clock.Preset("HSE",8,168)));
         var anniuJi=new WrapPanel{Margin=new Thickness(0,8,0,0)};anniuJi.Children.Add(apply);anniuJi.Children.Add(defaults);
@@ -133,8 +133,8 @@ internal sealed class Stm32ClockTree : UserControl
         gen.Children.Add(new ScrollViewer{Content=huabu,HorizontalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,VerticalScrollBarVisibility=Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled});
         gen.Children.Add(anniuJi);gen.Children.Add(localError);
         Content=gen;
-        foreach(var box in new[]{mubiao,hse,m,n,p,q,ahb,apb1,apb2,adc,rtcDiv})
-            box.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){Apply();e.Handled=true;}};
+        foreach(var rongqiKuang in new[]{mubiao,hse,m,n,p,q,ahb,apb1,apb2,moshuZhuanhuan,rtcDiv})
+            rongqiKuang.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){Apply();e.Handled=true;}};
     }
 
     private Button ActionButton(string label,Action action)
@@ -155,7 +155,7 @@ internal sealed class Stm32ClockConnections : Control
     {
         base.Render(dc);
         var pen=new Pen(Brush.Parse("#80ABBD"),1.2);var penDim=new Pen(Brush.Parse("#C2D2DA"),1.1);
-        void Seg(params Point[] pts){for(int i=1;i<pts.Length;i++)dc.DrawLine(pen,pts[i-1],pts[i]);}
+        void Seg(params Point[] pts){for(int xunhuanSuoyin=1;xunhuanSuoyin<pts.Length;xunhuanSuoyin++)dc.DrawLine(pen,pts[xunhuanSuoyin-1],pts[xunhuanSuoyin]);}
         void Dot(double x,double y){dc.DrawEllipse(Brush.Parse("#6D9EB2"),null,new Point(x,y),2,2);}
         // Oscillators into the PLL source selector.
         Seg(new Point(206,55),new Point(227,55),new Point(227,67),new Point(246,67));Dot(206,55);

@@ -70,9 +70,9 @@ internal static class WindowsShellBrand
             if (!Path.IsPathFullyQualified(desktop) || !Path.IsPathFullyQualified(programs)) return 2;
             bool install = mode != "uninstall";
             var menuDirectory = Path.Combine(programs, Name);
-            var oldDirectory = Path.Combine(programs, Legacy);
+            var jiuMulu = Path.Combine(programs, Legacy);
             var menu = Path.Combine(menuDirectory, Name + ".lnk");
-            var oldMenu = Path.Combine(oldDirectory, Legacy + ".lnk");
+            var oldMenu = Path.Combine(jiuMulu, Legacy + ".lnk");
             var dangqianZhi = Path.Combine(desktop, Name + ".lnk");
             var oldDesktop = Path.Combine(desktop, Legacy + ".lnk");
             if (install)
@@ -89,8 +89,8 @@ internal static class WindowsShellBrand
                 RemoveOwned(menu); RemoveOwned(oldMenu); RemoveOwned(dangqianZhi); RemoveOwned(oldDesktop);
                 TryRemoveEmpty(menuDirectory);
             }
-            TryRemoveEmpty(oldDirectory);
-            foreach (var wenjianjia in new[] { desktop, programs, menuDirectory, oldDirectory })
+            TryRemoveEmpty(jiuMulu);
+            foreach (var wenjianjia in new[] { desktop, programs, menuDirectory, jiuMulu })
                 if (Directory.Exists(wenjianjia)) Notify(0x1000, wenjianjia); // SHCNE_UPDATEDIR
             return 0;
         }
@@ -103,19 +103,19 @@ internal static class WindowsShellBrand
             (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0) Directory.Delete(path);
     }
 
-    private static IShellLink NewLink() => (IShellLink)Activator.CreateInstance(Type.GetTypeFromCLSID(ShellClass, true)!)!;
+    private static IShellLink xjlj() => (IShellLink)Activator.CreateInstance(Type.GetTypeFromCLSID(ShellClass, true)!)!;
     private static bool Owned(string path)
     {
         if (!File.Exists(path) || (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return false;
-        var link = NewLink();
+        var link = xjlj();
         try
         {
             ((IPersistFile)link).Load(path, 0);
             var mubiao = new StringBuilder(32768);
             link.GetPath(mubiao, mubiao.Capacity, IntPtr.Zero, 4); // SLGP_RAWPATH; never resolve/search remote links
             var yuanshiZhi = Environment.ExpandEnvironmentVariables(mubiao.ToString());
-            var args = new StringBuilder(32768); link.GetArguments(args, args.Capacity);
-            return args.Length == 0 && Path.IsPathFullyQualified(yuanshiZhi)
+            var canshuJi = new StringBuilder(32768); link.GetArguments(canshuJi, canshuJi.Capacity);
+            return canshuJi.Length == 0 && Path.IsPathFullyQualified(yuanshiZhi)
                 && string.Equals(Path.GetFullPath(yuanshiZhi), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception cuowu) when (cuowu is COMException or ArgumentException or IOException) { return false; }
@@ -133,7 +133,7 @@ internal static class WindowsShellBrand
     {
         bool existed = File.Exists(path);
         if (existed && !Owned(path)) throw new IOException("Shortcut name is already used by another target: " + path);
-        var link = NewLink();
+        var link = xjlj();
         string temp = Path.Combine(Path.GetDirectoryName(path)!, ".SECubemx-" + Guid.NewGuid().ToString("N") + ".lnk");
         try
         {

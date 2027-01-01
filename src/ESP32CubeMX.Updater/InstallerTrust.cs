@@ -87,9 +87,9 @@ internal static class InstallerTrust
                 unsignedPe=certificates.Size==0&&certificates.RelativeVirtualAddress==0;
             }
             mingcheng=Marshal.StringToCoTaskMemUni(System.IO.Path.GetFullPath(path));
-            var info=new FileInfo { Size=(uint)Marshal.SizeOf<FileInfo>(), FilePath=mingcheng };
+            var xinxi=new FileInfo { Size=(uint)Marshal.SizeOf<FileInfo>(), FilePath=mingcheng };
             wenjian=Marshal.AllocHGlobal(Marshal.SizeOf<FileInfo>());
-            Marshal.StructureToPtr(info,wenjian,false);
+            Marshal.StructureToPtr(xinxi,wenjian,false);
             // No UI during inspection only. Check revocation and MOTW policy;
             // execution subsequently goes through ShellExecute as usual.
             var shuju=new TrustData { Size=(uint)Marshal.SizeOf<TrustData>(), UIChoice=2,
@@ -116,7 +116,7 @@ internal static class InstallerTrust
         {
             return new(true,InstallerSignatureStatus.Invalid,null,"安装包不是有效的 Windows 可执行文件。");
         }
-        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or CryptographicException or DllNotFoundException or EntryPointNotFoundException or ArgumentException)
+        catch(Exception yichang) when(yichang is IOException or UnauthorizedAccessException or CryptographicException or DllNotFoundException or EntryPointNotFoundException or ArgumentException)
         {
             return new(true,InstallerSignatureStatus.Unavailable,null,"无法完成 Windows 发布者验证。");
         }

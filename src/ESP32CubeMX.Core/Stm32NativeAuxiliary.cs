@@ -45,8 +45,8 @@ public static class Stm32NativeAuxiliary
         var vectors=p.Parameters.Where(x=>x.Name=="IRQn").SelectMany(x=>x.Choices).Select(c=>c.Value.Split(':')).Where(a=>a.Length>=4&&a[2].Length==0).Select(a=>a[0]).ToHashSet();
         if(!vectors.Contains("HardFault_IRQn")||!vectors.Contains("SysTick_IRQn"))return;
         v["NVIC.ForceEnableDMAVector"]="true";v["NVIC.PriorityGroup"]=fenzuJi[0].DefaultValue;
-        foreach(var irq in new[]{"NonMaskableInt","HardFault","MemoryManagement","BusFault","UsageFault","SVCall","DebugMonitor","PendSV","SysTick"})
-            if(vectors.Contains(irq+"_IRQn"))v["NVIC."+irq+"_IRQn"]=irq=="SysTick"?"true:15:0:false:false:true:false:true:false":"true:0:0:false:false:true:false:false:false";
+        foreach(var zhongduanQingqiu in new[]{"NonMaskableInt","HardFault","MemoryManagement","BusFault","UsageFault","SVCall","DebugMonitor","PendSV","SysTick"})
+            if(vectors.Contains(zhongduanQingqiu+"_IRQn"))v["NVIC."+zhongduanQingqiu+"_IRQn"]=zhongduanQingqiu=="SysTick"?"true:15:0:false:false:true:false:true:false":"true:0:0:false:false:true:false:false:false";
     }
 
     public static bool TryApply(Stm32OfficialDatabase db,Stm32OfficialDevice device,IDictionary<string,string> values,Stm32OfficialAction action,out string? error)
@@ -70,12 +70,12 @@ public static class Stm32NativeAuxiliary
             var jian=action.Target+"."+savedName;
             if(v.ContainsKey(jian+".Ext"))throw Fail("此参数带外部表达式；不能覆盖该约束。");
             var liebiao=action.Target+".IPParameters";
-            var fields=v.GetValueOrDefault(liebiao,"").Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).ToList();
-            if(!fields.Contains(savedName))fields.Add(savedName);v[liebiao]=string.Join(',',fields);v[jian]=action.Value;
+            var ziduanJi=v.GetValueOrDefault(liebiao,"").Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries).ToList();
+            if(!ziduanJi.Contains(savedName))ziduanJi.Add(savedName);v[liebiao]=string.Join(',',ziduanJi);v[jian]=action.Value;
             if(action.Name is "Mode" or "WordLength" or "DataSize" or "VirtualMode" or "VirtualType" or "Direction"){
                 foreach(var qingqiu in Requests(v).Where(r=>r.Name.StartsWith(action.Target+"_",StringComparison.Ordinal))){
                     try{_ = RequestFlags(db,device,v,action.Target,qingqiu.Name);}
-                    catch(InvalidDataException ex){throw Fail("请先移除关联 DMA 请求；此更改无法保证原路由/数据宽度仍有效："+ex.Message);}
+                    catch(InvalidDataException yichang){throw Fail("请先移除关联 DMA 请求；此更改无法保证原路由/数据宽度仍有效："+yichang.Message);}
                 }
             }
         },out error);
@@ -84,11 +84,11 @@ public static class Stm32NativeAuxiliary
     {
         error=null;
         try{
-            var next=new Dictionary<string,string>(values,StringComparer.Ordinal);
-            edit(next);
-            foreach(var k in values.Keys.Except(next.Keys,StringComparer.Ordinal).ToArray())values.Remove(k);
-            foreach(var kv in next)if(!values.TryGetValue(kv.Key,out var old)||old!=kv.Value)values[kv.Key]=kv.Value;
-        }catch(Exception ex) when(ex is InvalidDataException or IOException or XmlException or UnauthorizedAccessException or FormatException or OverflowException){error=ex.Message;}
+            var xiayiXiang=new Dictionary<string,string>(values,StringComparer.Ordinal);
+            edit(xiayiXiang);
+            foreach(var k in values.Keys.Except(xiayiXiang.Keys,StringComparer.Ordinal).ToArray())values.Remove(k);
+            foreach(var kv in xiayiXiang)if(!values.TryGetValue(kv.Key,out var jiuXiang)||jiuXiang!=kv.Value)values[kv.Key]=kv.Value;
+        }catch(Exception yichang) when(yichang is InvalidDataException or IOException or XmlException or UnauthorizedAccessException or FormatException or OverflowException){error=yichang.Message;}
         return true;
     }
     private static int Count(Dictionary<string,string> v,string key,int limit=4096)
@@ -99,8 +99,8 @@ public static class Stm32NativeAuxiliary
     private static HashSet<string> Ips(Dictionary<string,string> v)=>Enumerable.Range(0,Count(v,"Mcu.IPNb")).Select(i=>v.GetValueOrDefault("Mcu.IP"+i,"")).ToHashSet(StringComparer.Ordinal);
     private static IEnumerable<(string Pin,string Signal,string Mode)> Pins(Dictionary<string,string> v)
     {
-        int shuliang=Count(v,"Mcu.PinsNb");for(var i=0;i<shuliang;i++){
-            if(!v.TryGetValue("Mcu.Pin"+i,out var pin))continue;
+        int shuliang=Count(v,"Mcu.PinsNb");for(var xunhuanSuoyin=0;xunhuanSuoyin<shuliang;xunhuanSuoyin++){
+            if(!v.TryGetValue("Mcu.Pin"+xunhuanSuoyin,out var pin))continue;
             // IOC pin keys escape labels internally e.g. PH0-OSC_IN (PH0); use database's IOC codec.
             if(!v.TryGetValue(pin+".Signal",out var s))continue;
             yield return(pin,s,v.GetValueOrDefault(pin+".Mode",""));
@@ -115,8 +115,8 @@ public static class Stm32NativeAuxiliary
     }
     private static (int Min,int Max)? Range(Stm32OfficialIpProfile p,string name,string group)
     {
-        var defs=p.Parameters.Where(d=>d.Name==name&&(d.Conditions.Count==0||d.Conditions.All(x=>x==group))).ToList();
-        return defs.Count==1&&int.TryParse(defs[0].Minimum,out var min)&&int.TryParse(defs[0].Maximum,out var max)?(min,max):null;
+        var dingyiJi=p.Parameters.Where(d=>d.Name==name&&(d.Conditions.Count==0||d.Conditions.All(x=>x==group))).ToList();
+        return dingyiJi.Count==1&&int.TryParse(dingyiJi[0].Minimum,out var min)&&int.TryParse(dingyiJi[0].Maximum,out var max)?(min,max):null;
     }
     private static bool InRange(Stm32OfficialIpProfile p,string name,string group,string value)=>
         int.TryParse(value,NumberStyles.None,CultureInfo.InvariantCulture,out var n)&&Range(p,name,group) is {} range&&n>=range.Min&&n<=range.Max;
@@ -126,11 +126,11 @@ public static class Stm32NativeAuxiliary
         IrqCache.GetValue(p,profile=>new(profile.Parameters.Where(x=>x.Name=="IRQn").SelectMany(x=>x.Choices).Where(c=>string.IsNullOrEmpty(c.Condition))
         .Select(c=>(Choice:c,Parts:c.Value.Split(':'))).Where(a=>a.Parts.Length>=4&&a.Parts[0].EndsWith("_IRQn",StringComparison.Ordinal)).DistinctBy(x=>x.Parts[0]).ToArray())).Rows;
     private static string[] Irq(Stm32OfficialIpProfile p,string irq)=>Irqs(p).FirstOrDefault(a=>a.Parts[0]==irq).Parts??throw Fail("器件未声明可用的中断号："+irq);
-    private static bool IsDmaIrq(string[] irq)=>irq[1].Split(',').Any(x=>x is "DMA" or "DMAL0");
+    private static bool sfdmairq(string[] irq)=>irq[1].Split(',').Any(x=>x is "DMA" or "DMAL0");
     private static bool Rtos(HashSet<string> ips)=>ips.Any(i=>i.Contains("FREERTOS",StringComparison.OrdinalIgnoreCase));
     private static string[] IrqOwners(string[] irq)=>irq[2].Split(',',StringSplitOptions.RemoveEmptyEntries);
-    private static bool HasOwner(Stm32OfficialDevice dev,HashSet<string> ips,HashSet<string> dmaLanes,string[] irq)=>
-        IsDmaIrq(irq)?dmaLanes.Contains(irq[0]):
+    private static bool sfjysyz(Stm32OfficialDevice dev,HashSet<string> ips,HashSet<string> dmaLanes,string[] irq)=>
+        sfdmairq(irq)?dmaLanes.Contains(irq[0]):
         IrqOwners(irq).Any(ip=>ips.Contains(ip)&&ip!="NVIC"&&!ip.StartsWith("CORTEX",StringComparison.Ordinal)&&dev.Peripherals.Any(d=>d.Instance==ip));
     private static HashSet<string> DmaVectors(Dictionary<string,string> v)=>Requests(v).Select(r=>v.GetValueOrDefault(r.Prefix+"Instance","")+"_IRQn").ToHashSet();
     private static IReadOnlyList<Stm32OfficialChoice> GroupChoices(Stm32OfficialIpProfile p,HashSet<string> ips)=>
@@ -158,41 +158,41 @@ public static class Stm32NativeAuxiliary
         t[1]==oldPre.Max.ToString(CultureInfo.InvariantCulture)&&t[2]==oldSub.Max.ToString(CultureInfo.InvariantCulture);
     public static NvicView DescribeNvic(Stm32OfficialDatabase db,Stm32OfficialDevice dev,IReadOnlyDictionary<string,string> input,string? instance=null)
     {
-        var v=new Dictionary<string,string>(input,StringComparer.Ordinal);var rows=new List<NvicRow>();var fenzu=v.GetValueOrDefault("NVIC.PriorityGroup","");int? pre=null,sub=null;var fenzuJi=new List<Stm32OfficialChoice>();
+        var v=new Dictionary<string,string>(input,StringComparer.Ordinal);var hangJi=new List<NvicRow>();var fenzu=v.GetValueOrDefault("NVIC.PriorityGroup","");int? pre=null,sub=null;var fenzuJi=new List<Stm32OfficialChoice>();
         string shuoming="";
         try{
-            var p=Profile(db,dev,"NVIC");var ips=Ips(v);
-            HashSet<string> lanes;
-            try{lanes=DmaVectors(v);}catch(InvalidDataException ex){lanes=[];shuoming=ex.Message;}
+            var p=Profile(db,dev,"NVIC");var waisheIPJi=Ips(v);
+            HashSet<string> tongluJi;
+            try{tongluJi=DmaVectors(v);}catch(InvalidDataException ex){tongluJi=[];shuoming=ex.Message;}
             var pr=Range(p,"PreemptionPriority",fenzu);var sr=Range(p,"SubPriority",fenzu);
             if(pr is {Min:0,Max:>=0 and <256})pre=pr.Value.Max;if(sr is {Min:0,Max:>=0 and <256})sub=sr.Value.Max;
-            foreach(var c in GroupChoices(p,ips)){
+            foreach(var c in GroupChoices(p,waisheIPJi)){
                 try{if(c.Value==fenzu||GroupProblem(p,v,fenzu,c.Value)==null)fenzuJi.Add(c);}
                 catch(InvalidDataException ex){shuoming=ex.Message;}
             }
-            foreach(var (choice,irq) in Irqs(p)){
-                bool recorded=v.TryGetValue("NVIC."+irq[0],out var shijiZhi);
-                if(instance is not null&&!IrqOwners(irq).Contains(instance))continue;
-                bool owned=HasOwner(dev,ips,lanes,irq);bool yiQiyong=false,youxiao=false;
+            foreach(var (xuanzeXiang,zhongduanQingqiu) in Irqs(p)){
+                bool recorded=v.TryGetValue("NVIC."+zhongduanQingqiu[0],out var shijiZhi);
+                if(instance is not null&&!IrqOwners(zhongduanQingqiu).Contains(instance))continue;
+                bool owned=sfjysyz(dev,waisheIPJi,tongluJi,zhongduanQingqiu);bool yiQiyong=false,youxiao=false;
                 string pp="",sp="",yuanyin=owned?"":"此中断所属外设尚未启用或不允许改动。";
                 if(recorded){
                     try{var t=Tuple(shijiZhi!);yiQiyong=t[0]=="true";pp=t[1];sp=t[2];youxiao=true;}
                     catch(InvalidDataException ex){yuanyin=ex.Message;}
-                }else youxiao=owned&&CanCreateIrq(p,dev,v,ips,fenzu,irq);
+                }else youxiao=owned&&CanCreateIrq(p,dev,v,waisheIPJi,fenzu,zhongduanQingqiu);
                 if(!youxiao&&owned&&yuanyin.Length==0)yuanyin="当前版本的中断附加标志尚未核验。";
-                bool forced=IsDmaIrq(irq)&&v.GetValueOrDefault("NVIC.ForceEnableDMAVector")=="true"&&yiQiyong;
+                bool forced=sfdmairq(zhongduanQingqiu)&&v.GetValueOrDefault("NVIC.ForceEnableDMAVector")=="true"&&yiQiyong;
                 if(forced)yuanyin="已分配 DMA 路由强制启用中断。";
-                rows.Add(new(irq[0],choice.Label,recorded,yiQiyong,owned&&youxiao&&!forced,owned&&recorded&&youxiao&&yiQiyong&&pre.HasValue&&sub.HasValue,pp,sp,yuanyin));
+                hangJi.Add(new(zhongduanQingqiu[0],xuanzeXiang.Label,recorded,yiQiyong,owned&&youxiao&&!forced,owned&&recorded&&youxiao&&yiQiyong&&pre.HasValue&&sub.HasValue,pp,sp,yuanyin));
             }
         }catch(Exception ex)when(ex is InvalidDataException or IOException or XmlException or UnauthorizedAccessException){shuoming=ex.Message;}
-        return new(fenzu,fenzuJi,pre,sub,rows,shuoming);
+        return new(fenzu,fenzuJi,pre,sub,hangJi,shuoming);
     }
     private static void Nvic(Stm32OfficialDatabase db,Stm32OfficialDevice dev,Dictionary<string,string> v,Stm32OfficialAction a)
     {
-        var p=Profile(db,dev,"NVIC");var ips=Ips(v);string fenzu=v.GetValueOrDefault("NVIC.PriorityGroup","");
+        var p=Profile(db,dev,"NVIC");var waisheIPJi=Ips(v);string fenzu=v.GetValueOrDefault("NVIC.PriorityGroup","");
         if(a.Kind==K.NvicPriorityGroup){
-            if(!GroupChoices(p,ips).Any(c=>c.Value==a.Target))throw Fail("当前芯片或 RTOS 不支持所选优先级分组。");
-            if(GroupProblem(p,v,fenzu,a.Target) is {} issue)throw Fail(issue);
+            if(!GroupChoices(p,waisheIPJi).Any(c=>c.Value==a.Target))throw Fail("当前芯片或 RTOS 不支持所选优先级分组。");
+            if(GroupProblem(p,v,fenzu,a.Target) is {} wenti)throw Fail(wenti);
             const string sys="NVIC.SysTick_IRQn";
             if(v.TryGetValue(sys,out var prev)&&IsDefaultSysTick(p,fenzu,sys,Tuple(prev))){
                 var pre=Range(p,"PreemptionPriority",a.Target)??throw Fail("分组缺少抢占位数。");
@@ -201,14 +201,14 @@ public static class Stm32NativeAuxiliary
             }
             v["NVIC.PriorityGroup"]=a.Target;return;
         }
-        var irq=Irq(p,a.Target);bool dma=IsDmaIrq(irq);
-        if(!HasOwner(dev,ips,dma?DmaVectors(v):[],irq))throw Fail("该中断不属于当前已启用的外设或 DMA 路由。");
+        var zhongduanQingqiu=Irq(p,a.Target);bool zhijieCunchuqiFangwen=sfdmairq(zhongduanQingqiu);
+        if(!sfjysyz(dev,waisheIPJi,zhijieCunchuqiFangwen?DmaVectors(v):[],zhongduanQingqiu))throw Fail("该中断不属于当前已启用的外设或 DMA 路由。");
         var jian="NVIC."+a.Target;
         if(a.Kind is K.NvicHandler or K.NvicFreeRtos)throw Fail("此 IOC 版本的附加 IRQ 标志未独立验证，不能覆写。");
-        if(a.Kind==K.NvicDisable&&dma&&v.GetValueOrDefault("NVIC.ForceEnableDMAVector")=="true")throw Fail("该 DMA 路由强制启用中断。");
+        if(a.Kind==K.NvicDisable&&zhijieCunchuqiFangwen&&v.GetValueOrDefault("NVIC.ForceEnableDMAVector")=="true")throw Fail("该 DMA 路由强制启用中断。");
         if(!v.TryGetValue(jian,out var yuanshiZhi)){
             if(a.Kind==K.NvicDisable)return;
-            if(a.Kind!=K.NvicEnable||!CanCreateIrq(p,dev,v,ips,fenzu,irq))
+            if(a.Kind!=K.NvicEnable||!CanCreateIrq(p,dev,v,waisheIPJi,fenzu,zhongduanQingqiu))
                 throw Fail("尚未验证该模式下新建 IRQ 的附加标志，保留现有设置。");
             yuanshiZhi="true:0:0:false:false:true:true:true:true";
         }
@@ -223,10 +223,10 @@ public static class Stm32NativeAuxiliary
     private sealed record Req(int Index,string Name){internal string Prefix=>"Dma."+Name+"."+Index+".";}
     private static List<Req> Requests(Dictionary<string,string> v)
     {
-        var n=Count(v,"Dma.RequestsNb",512);var liebiao=new List<Req>();var mingchengJi=new HashSet<string>();var lanes=new HashSet<string>();
-        for(int i=0;i<n;i++){
-            var mingcheng=v.GetValueOrDefault("Dma.Request"+i,"");var r=new Req(i,mingcheng);
-            if(!Regex.IsMatch(mingcheng,@"^[A-Za-z0-9_]+$")||!mingchengJi.Add(mingcheng)||!v.TryGetValue(r.Prefix+"Instance",out var tonglu)||!lanes.Add(tonglu))throw Fail("已有 DMA 索引/通道不完整或重复，未改写。");
+        var n=Count(v,"Dma.RequestsNb",512);var liebiao=new List<Req>();var mingchengJi=new HashSet<string>();var tongluJi=new HashSet<string>();
+        for(int xunhuanSuoyin=0;xunhuanSuoyin<n;xunhuanSuoyin++){
+            var mingcheng=v.GetValueOrDefault("Dma.Request"+xunhuanSuoyin,"");var r=new Req(xunhuanSuoyin,mingcheng);
+            if(!Regex.IsMatch(mingcheng,@"^[A-Za-z0-9_]+$")||!mingchengJi.Add(mingcheng)||!v.TryGetValue(r.Prefix+"Instance",out var tonglu)||!tongluJi.Add(tonglu))throw Fail("已有 DMA 索引/通道不完整或重复，未改写。");
             liebiao.Add(r);
         }
         foreach(var k in v.Keys.Where(k=>k.StartsWith("Dma.",StringComparison.Ordinal))){
@@ -247,10 +247,10 @@ public static class Stm32NativeAuxiliary
         Stm32PeripheralParameters.Evaluate(expr,read??(_=>null),token=>yes?.Contains(token)==true?true:DeviceFlag(dev,token));
     private static List<Stm32OfficialParameter> Applicable(Stm32OfficialDevice dev,Stm32OfficialIpProfile p,string name,HashSet<string>? flags=null,Func<string,string?>? read=null)
     {
-        var defs=p.Parameters.Where(d=>d.Name==name).Select(d=>(P:d,Match:d.Conditions.Count==0?(bool?)true:Eval(dev,string.Join("&",d.Conditions.Select(c=>"("+c+")")),flags,read))).ToArray();
-        var specific=defs.Where(x=>x.Match==true&&x.P.Conditions.Count>0).Select(x=>x.P).ToList();
+        var dingyiJi=p.Parameters.Where(d=>d.Name==name).Select(d=>(P:d,Match:d.Conditions.Count==0?(bool?)true:Eval(dev,string.Join("&",d.Conditions.Select(c=>"("+c+")")),flags,read))).ToArray();
+        var specific=dingyiJi.Where(x=>x.Match==true&&x.P.Conditions.Count>0).Select(x=>x.P).ToList();
         if(specific.Count>0)return specific;
-        return defs.Any(x=>x.Match==null)?[]:defs.Where(x=>x.Match==true).Select(x=>x.P).ToList();
+        return dingyiJi.Any(x=>x.Match==null)?[]:dingyiJi.Where(x=>x.Match==true).Select(x=>x.P).ToList();
     }
     private sealed record DeviceSignals(Dictionary<string,HashSet<string>> Pins);
     private static readonly ConditionalWeakTable<Stm32OfficialDevice,DeviceSignals> PhysicalSignalCache=new();
@@ -265,74 +265,74 @@ public static class Stm32NativeAuxiliary
     {
         var flags=new HashSet<string>(StringComparer.Ordinal);var p=Profile(db,dev,owner);
         if(owner=="ADC1"&&req=="ADC1"&&Stm32NativeAdc.Supports(dev,p.Ip)){
-            var adcPins=PhysicalSignals(dev);
-            var huodongXiang=Pins(v).Where(q=>q.Signal.StartsWith("ADC1_",StringComparison.Ordinal)&&adcPins.TryGetValue(q.Pin,out var mingchengJi)&&mingchengJi.Contains(q.Signal)).ToArray();
+            var adcYinjiaojihe=PhysicalSignals(dev);
+            var huodongXiang=Pins(v).Where(q=>q.Signal.StartsWith("ADC1_",StringComparison.Ordinal)&&adcYinjiaojihe.TryGetValue(q.Pin,out var mingchengJi)&&mingchengJi.Contains(q.Signal)).ToArray();
             if(huodongXiang.Length!=1||huodongXiang[0].Signal!="ADC1_"+huodongXiang[0].Mode||!Stm32NativeAdc.RecordedSingle(p,huodongXiang[0].Mode,v)||Ips(v).Any(i=>Regex.IsMatch(i,@"^ADC[2-9]\d*$")))throw Fail("ADC DMA 需要独立的单端单通道 ADC1 常规转换。");
             flags.Add("TEMP_ADC1_REQUEST_SEM");flags.Add("TEMP_ADC1_IP_SEM");return flags;
         }
         var r=Regex.Match(req,@"^((?:USART|UART|LPUART|I2C|SPI)\d+)_(RX|TX)$");
         if(!r.Success||r.Groups[1].Value!=owner)throw Fail("此 DMA 请求的功能模式规则尚未独立核验。");
-        var physical=PhysicalSignals(dev);var yinjiaoJi=Pins(v).Where(x=>x.Signal.StartsWith(owner+"_",StringComparison.Ordinal)&&physical.TryGetValue(x.Pin,out var known)&&known.Contains(x.Signal)).ToArray();
+        var wuliXiang=PhysicalSignals(dev);var yinjiaoJi=Pins(v).Where(x=>x.Signal.StartsWith(owner+"_",StringComparison.Ordinal)&&wuliXiang.TryGetValue(x.Pin,out var yizhiXiang)&&yizhiXiang.Contains(x.Signal)).ToArray();
         bool serial=owner.StartsWith("USART")||owner.StartsWith("UART")||owner.StartsWith("LPUART");
         var moshiJi=yinjiaoJi.Select(q=>q.Mode).Where(m=>m.Length>0).Distinct().ToArray();
         if(moshiJi.Length!=1)throw Fail("DMA 需要一个明确且完整的外设工作模式。");
-        var chosen=moshiJi[0];
+        var yixuanzeXiang=moshiJi[0];
         bool? ModeCondition(string expr)
         {
             if(owner.StartsWith("SPI")&&expr=="!I2S$IpNumber_Used"){
-                var other="I2S"+owner[3..];
-                return !Ips(v).Contains(other)&&!Pins(v).Any(q=>q.Signal.StartsWith(other+"_",StringComparison.Ordinal));
+                var qitaXiang="I2S"+owner[3..];
+                return !Ips(v).Contains(qitaXiang)&&!Pins(v).Any(q=>q.Signal.StartsWith(qitaXiang+"_",StringComparison.Ordinal));
             }
             return Eval(dev,expr);
         }
-        var moshi=Modes(Schema(p),chosen).Where(e=>!e.Descendants().Any(q=>q.Name.LocalName=="Mode")).ToList();
+        var moshi=Modes(Schema(p),yixuanzeXiang).Where(e=>!e.Descendants().Any(q=>q.Name.LocalName=="Mode")).ToList();
         if(moshi.Count!=1||moshi[0].AncestorsAndSelf().Any(e=>A(e,"RemoveCondition").Length>0&&ModeCondition(A(e,"RemoveCondition"))!=false||Children(e,"Condition").Any(c=>ModeCondition(A(c,"Expression"))!=true)))throw Fail("当前模式或其器件条件未确认。");
-        var seen=yinjiaoJi.Select(q=>q.Signal[(owner.Length+1)..]).ToHashSet(StringComparer.Ordinal);
-        bool? HasSignals(XElement n)
+        var yijianXiang=yinjiaoJi.Select(q=>q.Signal[(owner.Length+1)..]).ToHashSet(StringComparer.Ordinal);
+        bool? sfjyxhjh(XElement n)
         {
-            if(n.Name.LocalName=="Signal")return seen.Contains(A(n,"Name"));
+            if(n.Name.LocalName=="Signal")return yijianXiang.Contains(A(n,"Name"));
             if(n.Name.LocalName!="SignalLogicalOp")return null;
-            var tests=n.Elements().Select(HasSignals).ToArray();
+            var tests=n.Elements().Select(sfjyxhjh).ToArray();
             return A(n,"Name") switch{"AND"=>tests.Length>0&&tests.All(x=>x==true),"OR"=>tests.Any(x=>x==true),"XOR"=>tests.All(x=>x.HasValue)?tests.Count(x=>x==true)==1:null,_=>null};
         }
         var ops=Children(moshi[0],"SignalLogicalOp").ToArray();
-        if(ops.Length==0||ops.Any(n=>HasSignals(n)!=true))throw Fail("选中模式所需的实际引脚不完整。");
+        if(ops.Length==0||ops.Any(n=>sfjyxhjh(n)!=true))throw Fail("选中模式所需的实际引脚不完整。");
         foreach(var sem in Children(moshi[0],"Semaphore"))flags.Add(sem.Value.Trim().Replace("$IpInstance",owner,StringComparison.Ordinal));
         if(serial){
-            if(chosen!="Asynchronous")throw Fail("此串口 DMA 仅支持已确认的异步模式。");
-            var dir=r.Groups[2].Value;
-            if(!seen.Contains(dir))throw Fail("该串口没有对应收发引脚。");
+            if(yixuanzeXiang!="Asynchronous")throw Fail("此串口 DMA 仅支持已确认的异步模式。");
+            var mulu=r.Groups[2].Value;
+            if(!yijianXiang.Contains(mulu))throw Fail("该串口没有对应收发引脚。");
             if(v.ContainsKey(owner+".Mode.Ext")||v.ContainsKey(owner+".WordLength.Ext"))throw Fail("串口方向/字长受外部表达式约束。");
-            string? modeValue=v.GetValueOrDefault(owner+".Mode");
-            if(modeValue is not null&&!Regex.IsMatch(modeValue,@"^(?:UART_|USART_)?MODE_(?:TX_RX|"+dir+")$"))throw Fail("串口数据方向不允许此请求。");
-            flags.Add("S_"+owner+"_"+dir);
-            if(seen.Contains("TX")&&seen.Contains("RX")&&(modeValue is null||modeValue.EndsWith("_TX_RX")))flags.Add("S_"+owner+"_TX_RX");
-            string? word=v.GetValueOrDefault(owner+".WordLength");
-            if(word is not null&&word is not("WORDLENGTH_8B" or "UART_WORDLENGTH_8B" or "USART_WORDLENGTH_8B"))throw Fail("该 UART 字长的数据对齐尚未核验。");
+            string? moshiZhi=v.GetValueOrDefault(owner+".Mode");
+            if(moshiZhi is not null&&!Regex.IsMatch(moshiZhi,@"^(?:UART_|USART_)?MODE_(?:TX_RX|"+mulu+")$"))throw Fail("串口数据方向不允许此请求。");
+            flags.Add("S_"+owner+"_"+mulu);
+            if(yijianXiang.Contains("TX")&&yijianXiang.Contains("RX")&&(moshiZhi is null||moshiZhi.EndsWith("_TX_RX")))flags.Add("S_"+owner+"_TX_RX");
+            string? zi=v.GetValueOrDefault(owner+".WordLength");
+            if(zi is not null&&zi is not("WORDLENGTH_8B" or "UART_WORDLENGTH_8B" or "USART_WORDLENGTH_8B"))throw Fail("该 UART 字长的数据对齐尚未核验。");
         }else if(owner.StartsWith("SPI")){
             // The actual RefParameter enumerations carry the word-width and semaphore mapping.
             var widths=p.Parameters.Where(x=>x.Name=="DataSize"&&x.Conditions.Count==0).Select(x=>x.DefaultValue).Distinct().ToArray();
             if(v.ContainsKey(owner+".DataSize.Ext"))throw Fail("不能推测外部表达式定义的 SPI 数据宽度。");
             var kuandu=v.GetValueOrDefault(owner+".DataSize")??(widths.Length==1?widths[0]:null);
             var pipeiJieguo=Regex.Match(kuandu??"", @"^SPI_DATASIZE_(\d+)BIT$");
-            if(!pipeiJieguo.Success||!int.TryParse(pipeiJieguo.Groups[1].Value,out int bits)||bits<4||bits>8)throw Fail("当前 SPI 数据宽度的 DMA 联动尚未支持；限明确的 4–8 位模式。");
+            if(!pipeiJieguo.Success||!int.TryParse(pipeiJieguo.Groups[1].Value,out int weiJi)||weiJi<4||weiJi>8)throw Fail("当前 SPI 数据宽度的 DMA 联动尚未支持；限明确的 4–8 位模式。");
             if(!p.Parameters.Where(x=>x.Name=="DataSize").SelectMany(x=>x.Choices).Any(c=>c.Value==kuandu))throw Fail("SPI 数据宽度不在器件 XML 内。");
         }
         return flags;
     }
     private static IEnumerable<string> Lanes(Stm32OfficialDevice dev,Stm32OfficialIpProfile p,XElement root,string req,HashSet<string> flags)
     {
-        var definitions=Applicable(dev,p,"Instance");if(definitions.Count!=1)throw Fail("此 DMA 通道数量与芯片 Die 条件无法匹配。");
-        var xuanxiang=definitions[0].Choices.Where(c=>Eval(dev,c.Condition,flags)==true).Select(c=>c.Value).ToArray();
-        foreach(var leaf in Modes(root,req)){
-            var chain=leaf.Ancestors().Where(e=>e.Name.LocalName=="Mode").ToArray();
-            if(chain.Length==0||leaf.AncestorsAndSelf().Any(e=>Children(e,"Condition").Any(c=>Eval(dev,A(c,"Expression"),flags)!=true)||A(e,"RemoveCondition").Length>0&&Eval(dev,A(e,"RemoveCondition"),flags)!=false))continue;
+        var dingyiJi=Applicable(dev,p,"Instance");if(dingyiJi.Count!=1)throw Fail("此 DMA 通道数量与芯片 Die 条件无法匹配。");
+        var xuanxiang=dingyiJi[0].Choices.Where(c=>Eval(dev,c.Condition,flags)==true).Select(c=>c.Value).ToArray();
+        foreach(var yejiedian in Modes(root,req)){
+            var chain=yejiedian.Ancestors().Where(e=>e.Name.LocalName=="Mode").ToArray();
+            if(chain.Length==0||yejiedian.AncestorsAndSelf().Any(e=>Children(e,"Condition").Any(c=>Eval(dev,A(c,"Expression"),flags)!=true)||A(e,"RemoveCondition").Length>0&&Eval(dev,A(e,"RemoveCondition"),flags)!=false))continue;
             // An unrestricted ADC/timer leaf alone is not sufficient; request family validated before this routine.
             foreach(var pat in A(chain[0],"Name").Split(':')){
                 if(xuanxiang.Contains(pat)){yield return pat;continue;}
                 var m=Regex.Match(pat,@"^(DMA\d+_(?:Stream|Channel))\[(\d+)-(\d+)\]$");
                 if(!m.Success||!int.TryParse(m.Groups[2].Value,out var a)||!int.TryParse(m.Groups[3].Value,out var b)||b-a>64)continue;
-                for(int i=a;i<=b;i++)if(xuanxiang.Contains(m.Groups[1].Value+i))yield return m.Groups[1].Value+i;
+                for(int xunhuanSuoyin=a;xunhuanSuoyin<=b;xunhuanSuoyin++)if(xuanxiang.Contains(m.Groups[1].Value+xunhuanSuoyin))yield return m.Groups[1].Value+xunhuanSuoyin;
             }
         }
     }
@@ -346,10 +346,10 @@ public static class Stm32NativeAuxiliary
     private static IReadOnlyList<Stm32OfficialChoice> DmaChoices(Stm32OfficialIpProfile p,XElement def,string name)
     {
         if(name is not("Mode" or "Priority" or "MemInc" or "PeriphInc"))return [];
-        var defs=p.Parameters.Where(d=>d.Name==name&&d.Visible&&d.Conditions.Count==0).ToList();
-        if(defs.Count!=1)return [];
-        var allowed=Options(def,name);
-        return defs[0].Choices.Where(c=>c.Condition.Length==0&&(allowed.Length==0||allowed.Contains(c.Value))).ToArray();
+        var dingyiJi=p.Parameters.Where(d=>d.Name==name&&d.Visible&&d.Conditions.Count==0).ToList();
+        if(dingyiJi.Count!=1)return [];
+        var yunxuXiang=Options(def,name);
+        return dingyiJi[0].Choices.Where(c=>c.Condition.Length==0&&(yunxuXiang.Length==0||yunxuXiang.Contains(c.Value))).ToArray();
     }
     private static void CheckNoDmaDependencies(Dictionary<string,string> v,List<Req> requests)
     {
@@ -371,8 +371,8 @@ public static class Stm32NativeAuxiliary
     // Only evaluate the selected schema row; no JVM, hardware, IO updates or speculative engine task.
     public static DmaView DescribeDma(Stm32OfficialDatabase db,Stm32OfficialDevice device,IReadOnlyDictionary<string,string> input,string target)
     {
-        var v=new Dictionary<string,string>(input,StringComparer.Ordinal);var fields=new List<DmaField>();string tonglu="";bool allocated=false;
-        var shuomingJi=new List<string>();var lanes=new List<string>();bool canAdd=false,canDelete=false;
+        var v=new Dictionary<string,string>(input,StringComparer.Ordinal);var ziduanJi=new List<DmaField>();string tonglu="";bool allocated=false;
+        var shuomingJi=new List<string>();var tongluJi=new List<string>();bool canAdd=false,canDelete=false;
         string? Can(Stm32OfficialAction a){
             try{Dma(db,device,new Dictionary<string,string>(v,StringComparer.Ordinal),a);return null;}
             catch(Exception ex)when(ex is InvalidDataException or IOException or XmlException or UnauthorizedAccessException or FormatException or OverflowException){return ex.Message;}
@@ -382,38 +382,38 @@ public static class Stm32NativeAuxiliary
             if(req!=null){
                 tonglu=v.GetValueOrDefault(req.Prefix+"Instance","");var registered=v.GetValueOrDefault(req.Prefix+"RequestParameters","").Split(',',StringSplitOptions.RemoveEmptyEntries);
                 // Keep every recorded field visible, even when the route or IP metadata can't be derived.
-                foreach(var jian in registered.Where(k=>k!="Instance").Distinct())fields.Add(new(jian,jian,v.GetValueOrDefault(req.Prefix+jian,""),[],v.GetValueOrDefault(req.Prefix+jian,"")));
+                foreach(var jian in registered.Where(k=>k!="Instance").Distinct())ziduanJi.Add(new(jian,jian,v.GetValueOrDefault(req.Prefix+jian,""),[],v.GetValueOrDefault(req.Prefix+jian,"")));
             }
             var p=Profile(db,device,"DMA");var def=Definition(Schema(p),target);var suoyouzhe=Owner(v,def);
-            if(req is null){var issue=Can(new(K.DmaAdd,target));canAdd=issue is null;if(issue is not null)shuomingJi.Add(issue);}
+            if(req is null){var wenti=Can(new(K.DmaAdd,target));canAdd=wenti is null;if(wenti is not null)shuomingJi.Add(wenti);}
             else{
-                for(int i=0;i<fields.Count;i++){
-                    var hang=fields[i];var canshu=p.Parameters.FirstOrDefault(d=>d.Name==hang.Name);
-                    var choices=DmaChoices(p,def,hang.Name);if(suoyouzhe=="ADC1"&&hang.Name=="Mode")choices=[];
-                    if(hang.Value.Length==0||!choices.Any(c=>c.Value==hang.Value))choices=[];
-                    var labels=p.Parameters.Where(d=>d.Name==hang.Name).SelectMany(d=>d.Choices).Where(c=>c.Value==hang.Value&&c.Label.Length>0).Select(c=>c.Label).Distinct().ToArray();
-                    fields[i]=hang with{Label=string.IsNullOrWhiteSpace(canshu?.Label)?hang.Name:canshu.Label,Choices=choices,DisplayValue=labels.Length==1?labels[0]:hang.Value};
+                for(int xunhuanSuoyin=0;xunhuanSuoyin<ziduanJi.Count;xunhuanSuoyin++){
+                    var hang=ziduanJi[xunhuanSuoyin];var canshu=p.Parameters.FirstOrDefault(d=>d.Name==hang.Name);
+                    var xuanzeXiangJi=DmaChoices(p,def,hang.Name);if(suoyouzhe=="ADC1"&&hang.Name=="Mode")xuanzeXiangJi=[];
+                    if(hang.Value.Length==0||!xuanzeXiangJi.Any(c=>c.Value==hang.Value))xuanzeXiangJi=[];
+                    var biaoqianJi=p.Parameters.Where(d=>d.Name==hang.Name).SelectMany(d=>d.Choices).Where(c=>c.Value==hang.Value&&c.Label.Length>0).Select(c=>c.Label).Distinct().ToArray();
+                    ziduanJi[xunhuanSuoyin]=hang with{Label=string.IsNullOrWhiteSpace(canshu?.Label)?hang.Name:canshu.Label,Choices=xuanzeXiangJi,DisplayValue=biaoqianJi.Length==1?biaoqianJi[0]:hang.Value};
                 }
-                if(tonglu.Length>0)lanes.Add(tonglu);
+                if(tonglu.Length>0)tongluJi.Add(tonglu);
                 try{
                     var resolved=jxdmaly(db,device,p,v,target,suoyouzhe);
                     if(!resolved.Contains(tonglu))throw Fail("已有 DMA 通道不符合当前模式约束。");
                     CheckNoDmaDependencies(v,liebiao);CheckAutoIrqRemoval(db,device,v,tonglu);canDelete=true;
                     var occupied=liebiao.Where(r=>r!=req).Select(r=>v[r.Prefix+"Instance"]).ToHashSet();
-                    foreach(var next in resolved.Where(x=>x!=tonglu&&!occupied.Contains(x))){
-                        try{_ = CheckAutoIrqApplication(db,device,v,next);lanes.Add(next);}catch(InvalidDataException){}
+                    foreach(var xiayiXiang in resolved.Where(x=>x!=tonglu&&!occupied.Contains(x))){
+                        try{_ = jczdirqpzyy(db,device,v,xiayiXiang);tongluJi.Add(xiayiXiang);}catch(InvalidDataException){}
                     }
                 }catch(InvalidDataException ex){shuomingJi.Add(ex.Message);}
             }
         }catch(Exception ex)when(ex is InvalidDataException or IOException or XmlException or UnauthorizedAccessException or FormatException or OverflowException){shuomingJi.Add(ex.Message);}
-        return new(allocated,tonglu,canAdd,canDelete,lanes,fields,string.Join("；",shuomingJi.Distinct()));
+        return new(allocated,tonglu,canAdd,canDelete,tongluJi,ziduanJi,string.Join("；",shuomingJi.Distinct()));
     }
     private static void Dma(Stm32OfficialDatabase db,Stm32OfficialDevice dev,Dictionary<string,string> v,Stm32OfficialAction a)
     {
         var p=Profile(db,dev,"DMA");var gen=Schema(p);var liebiao=Requests(v);var req=liebiao.Find(r=>r.Name==a.Target);
-        var definition=Definition(gen,a.Target);
-        string[] RefOptions(string key)=>Options(definition,key);
-        var suoyouzhe=Owner(v,definition);
+        var dingyi=Definition(gen,a.Target);
+        string[] RefOptions(string key)=>Options(dingyi,key);
+        var suoyouzhe=Owner(v,dingyi);
         if(a.Kind==K.DmaParameter){
             if(req is null)throw Fail("请先添加此 DMA 请求。");
             if(a.Extra.Length>0&&a.Extra!=v.GetValueOrDefault(req.Prefix+"Instance"))throw Fail("参数指定的通道与实际分配不符。");
@@ -421,16 +421,16 @@ public static class Stm32NativeAuxiliary
             var shijiZhi=v.GetValueOrDefault(req.Prefix+"RequestParameters","").Split(',');
             if(!shijiZhi.Contains(a.Name)||!v.ContainsKey(req.Prefix+a.Name))throw Fail("该配置尚未注册此参数。");
             if(suoyouzhe=="ADC1"&&a.Name=="Mode")throw Fail("ADC 连续转换与 DMA 循环的关联约束尚未支持。");
-            if(!DmaChoices(p,definition,a.Name).Any(c=>c.Value==a.Value))throw Fail("该芯片/请求不允许该 DMA 参数值。");
+            if(!DmaChoices(p,dingyi,a.Name).Any(c=>c.Value==a.Value))throw Fail("该芯片/请求不允许该 DMA 参数值。");
             v[req.Prefix+a.Name]=a.Value;return;
         }
-        var lanes=jxdmaly(db,dev,p,v,a.Target,suoyouzhe);
-        var old=req==null?"":v[req.Prefix+"Instance"];if(old.Length!=0&&!lanes.Contains(old))throw Fail("已有 DMA 通道不符合当前模式约束。");
-        var used=liebiao.Where(r=>r!=req).Select(r=>v[r.Prefix+"Instance"]).ToHashSet();
-        var tonglu=a.Kind==K.DmaFlow?a.Name:lanes.FirstOrDefault(l=>!used.Contains(l))??"";
+        var tongluJi=jxdmaly(db,dev,p,v,a.Target,suoyouzhe);
+        var jiuXiang=req==null?"":v[req.Prefix+"Instance"];if(jiuXiang.Length!=0&&!tongluJi.Contains(jiuXiang))throw Fail("已有 DMA 通道不符合当前模式约束。");
+        var yishiyongXiang=liebiao.Where(r=>r!=req).Select(r=>v[r.Prefix+"Instance"]).ToHashSet();
+        var tonglu=a.Kind==K.DmaFlow?a.Name:tongluJi.FirstOrDefault(l=>!yishiyongXiang.Contains(l))??"";
         if(a.Kind==K.DmaDelete){
             if(req is null)throw Fail("DMA 请求不存在。");
-            CheckNoDmaDependencies(v,liebiao);RemoveAutoIrq(db,dev,v,old);
+            CheckNoDmaDependencies(v,liebiao);yczdirq(db,dev,v,jiuXiang);
             foreach(var q in liebiao.Skip(req.Index)){
                 var pairs=v.Where(k=>k.Key.StartsWith(q.Prefix,StringComparison.Ordinal)).ToArray();
                 foreach(var kv in pairs)v.Remove(kv.Key);
@@ -441,43 +441,43 @@ public static class Stm32NativeAuxiliary
             v["Dma.RequestsNb"]=(liebiao.Count-1).ToString();return;
         }
         if(a.Kind==K.DmaAdd&&req is not null)return;
-        if(!lanes.Contains(tonglu)||used.Contains(tonglu))throw Fail("DMA 通道无效或已被占用。");
+        if(!tongluJi.Contains(tonglu)||yishiyongXiang.Contains(tonglu))throw Fail("DMA 通道无效或已被占用。");
         if(a.Kind==K.DmaFlow){
-            if(req is null)throw Fail("请先添加请求。");if(old==tonglu)return;
+            if(req is null)throw Fail("请先添加请求。");if(jiuXiang==tonglu)return;
             CheckNoDmaDependencies(v,liebiao);
-            RemoveAutoIrq(db,dev,v,old);ApplyAutoIrq(db,dev,v,tonglu);v[req.Prefix+"Instance"]=tonglu;return;
+            yczdirq(db,dev,v,jiuXiang);yyzdirq(db,dev,v,tonglu);v[req.Prefix+"Instance"]=tonglu;return;
         }
 
         var fuji=Children(gen,"RefMode").FirstOrDefault(e=>A(e,"Name")=="DMA_Request")??throw Fail("缺少 DMA_Request 基模式。");
         var jianJi=Children(fuji,"Parameter").Select(e=>A(e,"Name")).ToList();
-        var persisted=new List<string>();var fields=new Dictionary<string,string>(StringComparer.Ordinal);
+        var persisted=new List<string>();var ziduanJi=new Dictionary<string,string>(StringComparer.Ordinal);
         foreach(var jian in jianJi){
             if(jian is "Request" or "DMA_Handle" or "Channel" or "RequestGeneratorInstance")continue; // driver helper / DMAMUX request are derived, not persisted in the reference IOC.
             if(jian is "FIFOThreshold" or "MemBurst" or "PeriphBurst"){
-                if(fields.GetValueOrDefault("FIFOMode")!="DMA_FIFOMODE_DISABLE")throw Fail("未知的 FIFO/Burst 组合。");continue;}
+                if(ziduanJi.GetValueOrDefault("FIFOMode")!="DMA_FIFOMODE_DISABLE")throw Fail("未知的 FIFO/Burst 组合。");continue;}
             if(jian is not("Instance" or "Direction" or "PeriphInc" or "MemInc" or "PeriphDataAlignment" or "MemDataAlignment" or "Mode" or "Priority" or "FIFOMode" or "SignalID" or "Polarity" or "RequestNumber" or "SyncSignalID" or "SyncPolarity" or "SyncEnable" or "EventEnable" or "SyncRequestNumber"))throw Fail("该 DMA 代际使用尚未验证的参数："+jian);
             string zhi;
             if(jian=="Instance")zhi=tonglu;
             else{
-                var defs=suoyouzhe=="ADC1"&&jian is ("PeriphDataAlignment" or "MemDataAlignment")
+                var dingyiJi=suoyouzhe=="ADC1"&&jian is ("PeriphDataAlignment" or "MemDataAlignment")
                     ?Applicable(dev,p,jian,RequestFlags(db,dev,v,suoyouzhe,a.Target)).Where(d=>d.Visible).ToList()
                     :p.Parameters.Where(d=>d.Name==jian&&d.Visible&&(jian=="SyncPolarity"?d.Conditions.SequenceEqual(["SyncEnable=DISABLE"]):d.Conditions.Count==0)).ToList();
-                if(defs.Count!=1)throw Fail("无法唯一确定该 UART 的 DMA 默认值："+jian);
-                var choices=RefOptions(jian);zhi=choices.Length==1?choices[0]:defs[0].DefaultValue;
-                if(zhi.Length==0||zhi=="null"||(choices.Length>0&&!choices.Contains(zhi))||(defs[0].Choices.Count>0&&!defs[0].Choices.Any(c=>c.Value==zhi&&string.IsNullOrEmpty(c.Condition))))throw Fail("无法安全使用 DMA 默认项："+jian);
+                if(dingyiJi.Count!=1)throw Fail("无法唯一确定该 UART 的 DMA 默认值："+jian);
+                var xuanzeXiangJi=RefOptions(jian);zhi=xuanzeXiangJi.Length==1?xuanzeXiangJi[0]:dingyiJi[0].DefaultValue;
+                if(zhi.Length==0||zhi=="null"||(xuanzeXiangJi.Length>0&&!xuanzeXiangJi.Contains(zhi))||(dingyiJi[0].Choices.Count>0&&!dingyiJi[0].Choices.Any(c=>c.Value==zhi&&string.IsNullOrEmpty(c.Condition))))throw Fail("无法安全使用 DMA 默认项："+jian);
             }
-            fields[jian]=zhi;persisted.Add(jian);
+            ziduanJi[jian]=zhi;persisted.Add(jian);
         }
         string alignment=suoyouzhe=="ADC1"?"HALFWORD":"BYTE";
-        if(fields.GetValueOrDefault("SyncEnable","DISABLE")!="DISABLE"||fields.GetValueOrDefault("MemDataAlignment")!="DMA_MDATAALIGN_"+alignment||fields.GetValueOrDefault("PeriphDataAlignment")!="DMA_PDATAALIGN_"+alignment)throw Fail("该请求的默认对齐或同步规则未验证。");
-        var tiaomu=new Req(liebiao.Count,a.Target);fields["RequestParameters"]=string.Join(',',persisted);
-        foreach(var kv in fields)v[tiaomu.Prefix+kv.Key]=kv.Value;
+        if(ziduanJi.GetValueOrDefault("SyncEnable","DISABLE")!="DISABLE"||ziduanJi.GetValueOrDefault("MemDataAlignment")!="DMA_MDATAALIGN_"+alignment||ziduanJi.GetValueOrDefault("PeriphDataAlignment")!="DMA_PDATAALIGN_"+alignment)throw Fail("该请求的默认对齐或同步规则未验证。");
+        var tiaomu=new Req(liebiao.Count,a.Target);ziduanJi["RequestParameters"]=string.Join(',',persisted);
+        foreach(var kv in ziduanJi)v[tiaomu.Prefix+kv.Key]=kv.Value;
         v["Dma.Request"+tiaomu.Index]=tiaomu.Name;v["Dma.RequestsNb"]=(liebiao.Count+1).ToString();
         if(!Ips(v).Contains("DMA")){
             int n=Count(v,"Mcu.IPNb");if(v.ContainsKey("Mcu.IP"+n))throw Fail("已有未登记的 MCU 实例，不能覆盖。");
             v["Mcu.IP"+n]="DMA";v["Mcu.IPNb"]=(n+1).ToString();
         }
-        ApplyAutoIrq(db,dev,v,tonglu);
+        yyzdirq(db,dev,v,tonglu);
     }
     // Shapes verified against generated F103 (8 fields) and H743/F1 (9 fields) IOC records.
     // No unknown flags are inferred from core exception rows or overwritten on imported vectors.
@@ -486,30 +486,30 @@ public static class Stm32NativeAuxiliary
         if(v.GetValueOrDefault("NVIC.ForceEnableDMAVector")=="false")return null;
         var p=Profile(db,dev,"NVIC");var fenzu=v.GetValueOrDefault("NVIC.PriorityGroup","");
         if(v.GetValueOrDefault("NVIC.ForceEnableDMAVector")!="true"||!InRange(p,"PreemptionPriority",fenzu,"0")||!InRange(p,"SubPriority",fenzu,"0")||Rtos(Ips(v)))throw Fail("无法识别当前 DMA 中断策略，未自动写入。");
-        var irq=Irq(p,lane+"_IRQn");if(!irq[1].Split(',').Any(x=>x is "DMA" or "DMAL0")||irq[2]!="DMA")throw Fail("缺少当前 DMA 流的独立中断映射。");
+        var zhongduanQingqiu=Irq(p,lane+"_IRQn");if(!zhongduanQingqiu[1].Split(',').Any(x=>x is "DMA" or "DMAL0")||zhongduanQingqiu[2]!="DMA")throw Fail("缺少当前 DMA 流的独立中断映射。");
         var baseKey=v.GetValueOrDefault("NVIC.HardFault_IRQn");
         var changdu=baseKey is null?0:Tuple(baseKey).Length;
         if(dev.Entry.Family=="STM32F1"&&changdu==8)return "true:0:0:false:false:true:false:true";
         if(dev.Entry.Family is "STM32F1" or "STM32F4" or "STM32G4" or "STM32H7"&&baseKey=="true:0:0:false:false:true:false:false:false")return "true:0:0:false:false:true:false:true:true";
         throw Fail("该芯片的 DMA 中断记录格式尚未核验。");
     }
-    private static string? CheckAutoIrqApplication(Stm32OfficialDatabase db,Stm32OfficialDevice dev,Dictionary<string,string> v,string lane)
+    private static string? jczdirqpzyy(Stm32OfficialDatabase db,Stm32OfficialDevice dev,Dictionary<string,string> v,string lane)
     {
         var s=DefaultDmaIrq(db,dev,v,lane);if(s is null){
             if(v.ContainsKey("NVIC."+lane+"_IRQn"))throw Fail("所选通道已有独立 IRQ 设置，不能继承。");
             return null;
         }
-        if(v.TryGetValue("NVIC."+lane+"_IRQn",out var old)&&old!=s)throw Fail("所选通道已有自定义中断设置，不能覆盖。");return s;
+        if(v.TryGetValue("NVIC."+lane+"_IRQn",out var jiuXiang)&&jiuXiang!=s)throw Fail("所选通道已有自定义中断设置，不能覆盖。");return s;
     }
-    private static void ApplyAutoIrq(Stm32OfficialDatabase db,Stm32OfficialDevice dev,Dictionary<string,string> v,string lane)
+    private static void yyzdirq(Stm32OfficialDatabase db,Stm32OfficialDevice dev,Dictionary<string,string> v,string lane)
     {
-        var s=CheckAutoIrqApplication(db,dev,v,lane);if(s is not null)v["NVIC."+lane+"_IRQn"]=s;
+        var s=jczdirqpzyy(db,dev,v,lane);if(s is not null)v["NVIC."+lane+"_IRQn"]=s;
     }
     private static void CheckAutoIrqRemoval(Stm32OfficialDatabase db,Stm32OfficialDevice dev,Dictionary<string,string> v,string lane)
     {
-        if(v.TryGetValue("NVIC."+lane+"_IRQn",out var old)&&DefaultDmaIrq(db,dev,v,lane)!=old)throw Fail("原通道含自定义中断参数，请先处理，不能静默删除。");
+        if(v.TryGetValue("NVIC."+lane+"_IRQn",out var jiuXiang)&&DefaultDmaIrq(db,dev,v,lane)!=jiuXiang)throw Fail("原通道含自定义中断参数，请先处理，不能静默删除。");
     }
-    private static void RemoveAutoIrq(Stm32OfficialDatabase db,Stm32OfficialDevice dev,Dictionary<string,string> v,string lane)
+    private static void yczdirq(Stm32OfficialDatabase db,Stm32OfficialDevice dev,Dictionary<string,string> v,string lane)
     {
         CheckAutoIrqRemoval(db,dev,v,lane);v.Remove("NVIC."+lane+"_IRQn");
     }
