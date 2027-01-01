@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "tag": "v1.6.6",
-  "size": 44027572,
-  "sha256": "b095c63247713ee73fcb6f762e228fcd718966517cd2bd79c8a8077b4f9bd2f9",
-  "notes": "SECubemx 1.6.6：工程中心与外部修改保护、ESP时钟及FreeRTOS/组件改进、EDA离线快照增量、STM32工程草稿与保存生成、AI工作台真实结果。真实ESP和55个HAL2完整型号编译验证通过，下载校验及重启确认保留。源码：01e75bee9ebbe6a364c0508fb73aa79e8def0fa9",
+  "tag": "v1.6.7",
+  "size": 44045078,
+  "sha256": "8b2cacc9d97d2495113dc5895d50c963c2cac41439e9cd4360cd67a1f61ae7f5",
+  "notes": "SECubemx 1.6.7：ESP引脚最少移动方案和物理脚变化预览、真实生成文件预检及外部修改保护、ESP与经典STM32原厂时钟A/B对比。原功能及实际ESP-IDF编译通过；保留下载校验与重启确认。源码：af226ce7e538c191d3f038488385ac8ae1f28149",
   "force_update": false
 }
