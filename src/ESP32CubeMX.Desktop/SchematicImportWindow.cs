@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using ESP32CubeMX.Core;
 
 namespace ESP32CubeMX.Desktop;
@@ -11,6 +12,7 @@ internal sealed class SchematicImportWindow : Window
     private static readonly IBrush Ink = Ui.Ink, Muted = Ui.Muted, Accent = Ui.Accent, Panel = Ui.Panel, Edge = Ui.Edge, Subtle = Ui.Subtle;
     private readonly SchematicSnapshot snapshot;
     private readonly bool updateMode;
+    private readonly bool offlineUpdate;
     private SchematicRecognitionResult recognition;
     private SchematicUpdatePlan? updatePlan;
     private readonly ProjectConfig? currentProject;
@@ -35,7 +37,7 @@ internal sealed class SchematicImportWindow : Window
     public SchematicRecognitionResult? FinalRecognition { get; private set; }
     public SchematicUpdatePlan? FinalPlan=>updatePlan;
 
-    public SchematicImportWindow(SchematicSnapshot snapshot,SchematicRecognitionResult recognition,SchematicUpdatePlan? updatePlan=null,ProjectConfig? currentProject=null,string sdkPath="")
+    public SchematicImportWindow(SchematicSnapshot snapshot,SchematicRecognitionResult recognition,SchematicUpdatePlan? updatePlan=null,ProjectConfig? currentProject=null,string sdkPath="",bool offlineUpdate=false)
     {
         this.snapshot = snapshot;
         this.recognition = recognition;
@@ -43,7 +45,8 @@ internal sealed class SchematicImportWindow : Window
         this.currentProject=currentProject;
         this.sdkPath=sdkPath;
         updateMode = updatePlan is not null;
-        Title = updateMode ? "从嘉立创EDA更新配置" : "从嘉立创EDA导入原理图";
+        this.offlineUpdate = offlineUpdate && updateMode;
+        Title = this.offlineUpdate ? "从保存的快照更新配置" : updateMode ? "从嘉立创EDA更新配置" : "从嘉立创EDA导入原理图";
         Icon = Ui.AppIcon;
         Width = 1000; Height = 760; MinWidth = 820; MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -60,7 +63,7 @@ internal sealed class SchematicImportWindow : Window
             Padding = new Thickness(20, 8), CornerRadius = new CornerRadius(8), FontWeight = FontWeight.SemiBold
         };
         apply.Click += OnApply;
-        aiButton.Click+=async(_,_)=>await AnalyzeWithAiAsync();
+        if (!this.offlineUpdate) aiButton.Click+=async(_,_)=>await AnalyzeWithAiAsync();
         Closed+=(_,_)=>{lifetime.Cancel();lifetime.Dispose();};
         Content = gjbj();
         ShowFirstImportOptions();
@@ -73,7 +76,10 @@ internal sealed class SchematicImportWindow : Window
         biaoti.Children.Add(new TextBlock { Text = Title, FontSize = 23, FontWeight = FontWeight.SemiBold, Foreground = Ink });
         string when = snapshot.CapturedAt == DateTimeOffset.MinValue ? "" : snapshot.CapturedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
         string mingcheng = string.IsNullOrWhiteSpace(snapshot.ProjectName) ? "未命名工程" : snapshot.ProjectName;
-        biaoti.Children.Add(new TextBlock { Text = $"来源：嘉立创EDA {snapshot.ClientVersion} · {mingcheng} · {when}", Foreground = Muted, FontSize = 12.5 });
+        string source = offlineUpdate ? $"来源：本地 JSON 快照 · {mingcheng} · 导出时间：{(when.Length == 0 ? "未记录" : when)}" : $"来源：嘉立创EDA {snapshot.ClientVersion} · {mingcheng} · {when}";
+        biaoti.Children.Add(new TextBlock { Text = source, Foreground = Muted, FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
+        if (offlineUpdate)
+            biaoti.Children.Add(new TextBlock { Text = "这是保存的快照，不代表当前 EDA 图纸的最新状态。请核对时间及下方差异，仅应用需要的项目。", Foreground = Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap });
         wangge.Children.Add(biaoti);
 
         if (!updateMode)
@@ -128,12 +134,35 @@ internal sealed class SchematicImportWindow : Window
         var dibu = new Grid { ColumnDefinitions = new("*,Auto"), ColumnSpacing = 14 };
         dibu.Children.Add(feedback);
         var caozuoJi = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        var saveSnapshot = new Button { Content = "保存原理图快照…", Padding = new Thickness(14, 8), CornerRadius = new CornerRadius(8) };
+        saveSnapshot.Click += async (_, _) => await SaveSnapshotAsync(saveSnapshot);
         var cancel = new Button { Content = "取消", Padding = new Thickness(18, 8), CornerRadius = new CornerRadius(8) };
         cancel.Click += (_, _) => Close(false);
-        caozuoJi.Children.Add(cancel); caozuoJi.Children.Add(apply);
+        caozuoJi.Children.Add(saveSnapshot); caozuoJi.Children.Add(cancel); caozuoJi.Children.Add(apply);
         Grid.SetColumn(caozuoJi, 1); dibu.Children.Add(caozuoJi);
         Grid.SetRow(dibu, 4); wangge.Children.Add(dibu);
         return wangge;
+    }
+
+    private async Task SaveSnapshotAsync(Button button)
+    {
+        var token=lifetime.Token;
+        button.IsEnabled=false;
+        try
+        {
+            var file=await StorageProvider.SaveFilePickerAsync(new()
+            {
+                Title="保存原理图快照 JSON", SuggestedFileName=SchematicSyncPlanner.MakeProjectName(snapshot.ProjectName)+"-schematic.json",
+                DefaultExtension="json",FileTypeChoices=[new("原理图快照 JSON"){Patterns=["*.json"]}]
+            });
+            if(token.IsCancellationRequested||file?.TryGetLocalPath() is not string path)return;
+            await SchematicUpdateWorkflow.SaveSnapshotAsync(snapshot,path,token);
+            if(!token.IsCancellationRequested)
+                feedback.Text="原理图快照已保存。以后可从该文件导入或更新配置。";
+        }
+        catch(OperationCanceledException) when(token.IsCancellationRequested){}
+        catch(Exception error){if(!token.IsCancellationRequested)feedback.Text="保存快照失败："+error.Message;}
+        finally{if(!token.IsCancellationRequested)button.IsEnabled=true;}
     }
 
     private void ShowFirstImportOptions()
@@ -228,6 +257,13 @@ internal sealed class SchematicImportWindow : Window
 
     private void sxaian()
     {
+        if (offlineUpdate)
+        {
+            aiButton.IsVisible = false;
+            aiButton.IsEnabled = false;
+            aiStatus.Text = "离线校验 · 不连接 EDA 或 AI 服务";
+            return;
+        }
         int shuliang=recognition.Proposals.Count(p=>p.Confidence!=SchematicConfidence.Confirmed);
         bool yipeizhiXiang=AiSettingsStore.Load().IsConfigured;
         aiButton.IsEnabled=!aiBusy&&yipeizhiXiang&&shuliang>0;
@@ -237,7 +273,7 @@ internal sealed class SchematicImportWindow : Window
 
     private async Task AnalyzeWithAiAsync()
     {
-        if(aiBusy)return;
+        if(offlineUpdate||aiBusy)return;
         var shezhi=AiSettingsStore.Load();
         if(!shezhi.IsConfigured)return;
         aiBusy=true;aiButton.IsEnabled=false;apply.IsEnabled=false;

@@ -61,17 +61,57 @@ public static class SystemConfiguration
             if(Encoding.UTF8.GetByteCount(w.BluetoothName) is <1 or >20||w.BluetoothName.Contains('\0'))error("蓝牙设备名称应为 1–20 字节。");
             if(w.BluetoothMode=="BLE"&&w.BleGattService&&(!Guid.TryParse(w.BleServiceUuid,out var svc)||!Guid.TryParse(w.BleCharacteristicUuid,out var chr)||svc==chr))error("BLE 服务与特征必须使用有效且不同的 128 位 UUID。");
         }
-        foreach(var item in project.RtosObjects)
-        {
-            if(!ProjectNames.IsShortIdentifier(item.Name)||!RtosKinds.Contains(item.Kind)||item.Length is <1 or >65535||item.ItemSize is <1 or >65535||item.InitialCount<0||item.InitialCount>item.Length)error($"FreeRTOS 对象参数不正确：{item.Name}。");
-            if(item.Kind=="BinarySemaphore"&&item.InitialCount>1)error($"二值信号量 {item.Name} 的初始值只能为 0 或 1。");
-            if(item.Kind=="Timer"&&item.PeriodMs is <10 or >100000000)error($"软件定时器 {item.Name} 周期应为 10–100000000 ms。");
-        }
+        foreach(var item in project.RtosObjects)ValidateRtosObject(project,item,error);
         if(project.RtosObjects.Select(o=>o.Name).Distinct().Count()!=project.RtosObjects.Count)error("FreeRTOS 对象名称重复。");
         foreach(var item in project.Components)
-            if(!Regex.IsMatch(item.Name,@"^[a-zA-Z0-9_\-]+/[a-zA-Z0-9_\-]+$")||!Regex.IsMatch(item.Version,@"^[0-9a-zA-Z*~^<>=.,+\- ]{1,80}$"))error($"组件依赖格式无效：{item.Name}。");
+            if(!IsValidComponentDependency(item.Name,item.Version))error($"依赖格式无效：{item.Name}。");
         if(project.Components.Select(c=>c.Name).Distinct().Count()!=project.Components.Count)error("组件依赖名称重复。");
     }
+
+    /// <summary>Validate only the arguments actually consumed by the selected FreeRTOS object type.</summary>
+    public static void ValidateRtosObject(ProjectConfig project,RtosObjectConfig item,Action<string> error)
+    {
+        if(!ProjectNames.IsShortIdentifier(item.Name)||!RtosKinds.Contains(item.Kind))
+        {
+            error($"FreeRTOS 对象名称或类型无效：{item.Name}。");
+            return;
+        }
+        switch(item.Kind)
+        {
+            case "Queue":
+                if(item.Length is <1 or >65535||item.ItemSize is <1 or >65535)
+                    error($"队列 {item.Name} 的长度和元素字节数应为 1–65535。");
+                break;
+            case "CountingSemaphore":
+                if(item.Length is <1 or >65535||item.InitialCount<0||item.InitialCount>item.Length)
+                    error($"计数信号量 {item.Name} 的初始计数必须在 0 与最大计数（1–65535）之间。");
+                break;
+            case "BinarySemaphore":
+                if(item.InitialCount is <0 or >1)error($"二值信号量 {item.Name} 的初始值只能为 0 或 1。");
+                break;
+            case "Timer":
+                if(item.PeriodMs is <10 or >100000000)
+                {
+                    error($"软件定时器 {item.Name} 周期应为 10–100000000 ms。");
+                    break;
+                }
+                var tickHz=100;
+                if(project.Kconfig.TryGetValue("CONFIG_FREERTOS_HZ",out string? configured)&&
+                    (!int.TryParse(configured,out tickHz)||tickHz is <1 or >1000))
+                {
+                    error("FreeRTOS tick 频率应为 1–1000 Hz。");
+                    break;
+                }
+                if((long)item.PeriodMs*tickHz<1000)
+                    error($"软件定时器 {item.Name} 的周期不足 1 个 FreeRTOS tick（{tickHz} Hz）。");
+                break;
+        }
+    }
+
+    public static bool IsValidComponentDependency(string? name,string? version)=>
+        name is not null&&version is not null&&!string.IsNullOrWhiteSpace(version)&&
+        Regex.IsMatch(name,@"\A[a-zA-Z0-9_\-]+/[a-zA-Z0-9_\-]+\z")&&
+        Regex.IsMatch(version,@"\A[0-9a-zA-Z*~^<>=.,+\- ]{1,80}\z");
 
     // UTF-8 octal escapes avoid C string interpolation or adjacent hexadecimal-digit ambiguity.
     private static string CString(string value)=>"\""+string.Concat(Encoding.UTF8.GetBytes(value).Select(b=>"\\"+Convert.ToString(b,8).PadLeft(3,'0')))+"\"";
@@ -163,7 +203,7 @@ public static class SystemConfiguration
                 "CountingSemaphore"=>$"xSemaphoreCreateCounting({xiangmuXiang.Length}, {xiangmuXiang.InitialCount})",
                 "Mutex"=>"xSemaphoreCreateMutex()",
                 "RecursiveMutex"=>"xSemaphoreCreateRecursiveMutex()",
-                "Timer"=>$"xTimerCreate(\"{xiangmuXiang.Name}\", pdMS_TO_TICKS({xiangmuXiang.PeriodMs}), {(xiangmuXiang.AutoReload?"pdTRUE":"pdFALSE")}, NULL, esp32mx_timer_{xiangmuXiang.Name})",
+                "Timer"=>$"xTimerCreate(\"{xiangmuXiang.Name}\", ((TickType_t)(((uint64_t){xiangmuXiang.PeriodMs} * configTICK_RATE_HZ) / 1000ULL)), {(xiangmuXiang.AutoReload?"pdTRUE":"pdFALSE")}, NULL, esp32mx_timer_{xiangmuXiang.Name})",
                 _=>"xEventGroupCreate()"
             };
             add($"{handle} = {create};");add($"ESP_ERROR_CHECK({handle} ? ESP_OK : ESP_ERR_NO_MEM);");

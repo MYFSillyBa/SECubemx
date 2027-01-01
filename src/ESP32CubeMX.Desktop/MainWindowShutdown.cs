@@ -45,7 +45,7 @@ public sealed partial class MainWindow
     {
         var duihuakuang=new Window
         {
-            Title="保存工程",Icon=Ui.AppIcon,Width=460,SizeToContent=SizeToContent.Height,
+            Title=operation=="新建工程"?"新建工程":"保存工程",Icon=Ui.AppIcon,Width=460,SizeToContent=SizeToContent.Height,
             WindowStartupLocation=WindowStartupLocation.CenterOwner,CanResize=false,Background=Panel,Foreground=Ink,
             ShowInTaskbar=false
         };

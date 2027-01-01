@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
+using Avalonia.Input;
 using Avalonia.Media;
 using ESP32CubeMX.Core;
 
@@ -38,24 +39,50 @@ internal sealed class Stm32CatalogPicker : UserControl
         var shuliang=Id(Message(""),"Stm32CatalogCount");
         var caozuo=Id(new Button{Content="使用该型号",IsEnabled=false,Background=Ui.Accent,Foreground=Brushes.White,
             Padding=new Thickness(16,8),HorizontalAlignment=HorizontalAlignment.Right},"Stm32CatalogOpen");
-        bool opening=false;int generation=0;
+        bool opening=false,applyingFilter=false,selectionWasAutomatic=false;int generation=0;
         bool Matches(object e,string q)=>q.Length==0||
             new[]{DeviceName(e),Package(e),Family(e),Source(e)}.Concat(e is Stm32Hal2DeviceEntry h?
                 h.OrderCodes.Concat([h.Id,h.DieName,h.Line,h.PackName,h.PackVersion]):[((Stm32DeviceEntry)e).Id,((Stm32DeviceEntry)e).DescriptorName,((Stm32DeviceEntry)e).Rpn,((Stm32DeviceEntry)e).Line])
             .Any(t=>t.Contains(q,StringComparison.OrdinalIgnoreCase));
+        bool ExactMatch(object e,string q)
+        {
+            if(q.Length==0)return false;
+            return new[]{DeviceName(e)}.Concat(e is Stm32Hal2DeviceEntry hal2Entry?
+                hal2Entry.OrderCodes:[((Stm32DeviceEntry)e).DescriptorName,((Stm32DeviceEntry)e).Rpn])
+                .Any(value=>string.Equals(value,q,StringComparison.OrdinalIgnoreCase));
+        }
         void Filter()
         {
             string q=search.Text?.Trim()??"",f=xilie.SelectedItem?.ToString()??"全部系列";
+            var previous=selectionWasAutomatic?null:liebiao.SelectedItem;
             var pipeiJieguoJi=all.Where(e=>(f=="全部系列"||Family(e).Equals(f,StringComparison.OrdinalIgnoreCase))&&Matches(e,q)).ToArray();
-            liebiao.ItemsSource=pipeiJieguoJi;shuliang.Text=$"当前 {pipeiJieguoJi.Length} / {all.Length} 个型号记录";caozuo.IsEnabled=liebiao.SelectedItem is not null&&!opening;caozuo.Content="使用该型号";
+            var exact=pipeiJieguoJi.Where(e=>ExactMatch(e,q)).Take(2).ToArray();
+            applyingFilter=true;
+            try
+            {
+                liebiao.ItemsSource=pipeiJieguoJi;
+                liebiao.SelectedItem=exact.Length==1?exact[0]:previous is not null&&pipeiJieguoJi.Contains(previous)?previous:null;
+                selectionWasAutomatic=exact.Length==1&&!ReferenceEquals(previous,exact[0]);
+            }
+            finally{applyingFilter=false;}
+            shuliang.Text=$"当前 {pipeiJieguoJi.Length} / {all.Length} 个型号记录";
+            caozuo.IsEnabled=liebiao.SelectedItem is not null&&!opening;caozuo.Content="使用该型号";
             if(liebiao.SelectedItem is null)preview.Content=Message(pipeiJieguoJi.Length==0?"没有符合条件的型号记录。":"选择型号后查看实际封装。");
         }
         xilie.SelectionChanged+=(_,_)=>Filter();search.TextChanged+=(_,_)=>Filter();
+        search.KeyDown+=(_,e)=>{
+            if(e.Key!=Key.Enter||opening)return;
+            // Enter chooses the sole visible result; never guess among several matches.
+            if(liebiao.Items.Count==1){liebiao.SelectedItem=liebiao.Items[0];selectionWasAutomatic=false;}
+            if(liebiao.SelectedItem is not null)caozuo.Focus();
+            e.Handled=true;
+        };
         liebiao.SelectionChanged+=async(_,_)=>{
+            if(!applyingFilter)selectionWasAutomatic=false;
             int qingqiu=++generation;object? yiXuanxiang=liebiao.SelectedItem;
             caozuo.IsEnabled=yiXuanxiang is not null&&!opening;
             caozuo.Content="使用该型号";
-            if(yiXuanxiang is null)return;
+            if(yiXuanxiang is null){preview.Content=Message(liebiao.Items.Count==0?"没有符合条件的型号记录。":"选择型号后查看实际封装。");return;}
             preview.Content=Message("读取器件描述符…");
             try
             {
@@ -110,7 +137,7 @@ internal sealed class Stm32CatalogPicker : UserControl
                     var shangyiZhi=liebiao.SelectedItem;hal2=keyongXiang;catalogChanged?.Invoke(keyongXiang);all=dqtm();xilie.ItemsSource=Families();
                     xilie.SelectedItem=(xuanzhongXilie!=null&&Families().Contains(xuanzhongXilie))?xuanzhongXilie:"全部系列";
                     Filter();overview.Text=$"共 {all.Length} 个型号记录，输入完整型号（如 STM32C531CBT6）可直接选中对应版本。";
-                    if(shangyiZhi!=null)liebiao.SelectedItem=liebiao.Items.OfType<object>().FirstOrDefault(x=>Source(x)==Source(shangyiZhi)&&DeviceName(x)==DeviceName(shangyiZhi)&&Package(x)==Package(shangyiZhi));
+                    if(liebiao.SelectedItem is null&&shangyiZhi!=null)liebiao.SelectedItem=liebiao.Items.OfType<object>().FirstOrDefault(x=>Source(x)==Source(shangyiZhi)&&DeviceName(x)==DeviceName(shangyiZhi)&&Package(x)==Package(shangyiZhi));
                 }
             }
             catch(Exception ex){preview.Content=Message("无法打开芯片包管理或刷新型号："+ex.Message);}

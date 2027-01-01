@@ -114,19 +114,20 @@ public sealed partial class MainWindow
             return new(true,"ESP-IDF 安装完成。",new{path=yianzhuangXiang,version=SdkRunner.ReadVersion(yianzhuangXiang)});
         }
         if(!hasProject)return new(false,"请先创建或打开工程。");
+        var caogaoTishi=clockDraft.Count>0?" 本次结果仅针对已应用的配置，不包含未应用的时钟草稿。":"";
         switch(caozuo)
         {
             case "validate":
                 var zhenduanXinxi=ConfigValidator.Validate(project);
                 Validate();dhaiym("diagnostics");
-                return new(true,$"检查完成，{zhenduanXinxi.Count(d=>d.Severity=="错误")} 项错误，{zhenduanXinxi.Count(d=>d.Severity=="警告")} 项警告。",zhenduanXinxi);
+                return new(true,$"检查完成，{zhenduanXinxi.Count(d=>d.Severity=="错误")} 项错误，{zhenduanXinxi.Count(d=>d.Severity=="警告")} 项警告。"+caogaoTishi,zhenduanXinxi);
             case "preview":
                 dhaiym("code");
-                return new(previewContents.Count>0,previewContents.Count>0?"已打开代码预览。":"当前配置无法预览，请先检查错误。",previewContents.Keys.ToArray());
+                return new(previewContents.Count>0,(previewContents.Count>0?"已打开代码预览。":"当前配置无法预览，请先检查错误。")+caogaoTishi,previewContents.Keys.ToArray());
             case "generate":
-                if(ConfigValidator.Validate(project).Any(d=>d.Severity=="错误"))return new(false,"配置检查存在错误，无法生成代码。",ConfigValidator.Validate(project));
-                await Generate();
-                return generatedDirectory is not null&&File.Exists(Path.Combine(generatedDirectory,"project.espmx"))?new(true,"工程代码已生成。",new{directory=generatedDirectory}):new(false,"已取消生成工程。");
+                if(await GenerateProjectAsync())return new(true,"工程代码已生成。",new{directory=generatedDirectory});
+                var shengchengCuowu=ConfigValidator.Validate(project).Where(d=>d.Severity=="错误").ToArray();
+                return shengchengCuowu.Length>0?new(false,"配置检查存在错误，未生成代码。",shengchengCuowu):new(false,"本次未生成工程。请检查工作台提示。");
             case "build":
                 engineeringTabs.SelectedIndex=2;dhaiym("engineering");
                 var build=await ybgjgc(token);
@@ -136,8 +137,7 @@ public sealed partial class MainWindow
                 var analysis=await StaticEngineeringAsync(token);
                 return new(analysis.Completed,analysis.Message,analysis);
             case "save":
-                await SaveProjectAsync();
-                return projectFile is not null&&!dirty&&File.Exists(projectFile)?new(true,"工程已保存。",new{path=projectFile}):new(false,"已取消保存工程。");
+                return await SaveProjectAsync()?new(true,"工程已保存。",new{path=projectFile}):new(false,"本次未保存工程。请检查工作台提示。");
             case "exportPinout":
                 var path=await ExportPinout();
                 return path is not null?new(true,"物理引脚清单已导出。",new{path}):new(false,"已取消导出引脚清单。");

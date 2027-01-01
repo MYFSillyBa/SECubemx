@@ -19,6 +19,8 @@ public sealed partial class MainWindow : Window
         Page = Ui.Page, Subtle = Ui.Subtle;
     private ProjectConfig project = new() { SdkPath = SdkRunner.Discover() ?? "" };
     private string? projectFile;
+    private string? _savedProjectFingerprint;
+    private bool savingProject,generatingProject;
     private string? generatedDirectory;
     private bool dirty, hasProject, refreshingPreview;
     private readonly ContentControl pageHost = new();
@@ -75,11 +77,12 @@ public sealed partial class MainWindow : Window
         generateButton.Click += async (_, _) => await RunGuarded(Generate);
         bool savingByShortcut=false;
         AddHandler(Avalonia.Input.InputElement.KeyDownEvent,async (_,e)=>{
-            if(!hasProject||e.Key!=Avalonia.Input.Key.S||e.KeyModifiers!=Avalonia.Input.KeyModifiers.Control)return;
+            if(!hasProject||e.Key!=Avalonia.Input.Key.S||
+                (e.KeyModifiers!=Avalonia.Input.KeyModifiers.Control&&e.KeyModifiers!=(Avalonia.Input.KeyModifiers.Control|Avalonia.Input.KeyModifiers.Shift)))return;
             e.Handled=true;
             if(savingByShortcut)return;
             savingByShortcut=true;
-            try{await RunGuarded(async()=>{await SaveProjectAsync();});}
+            try{await RunGuarded(async()=>{if(e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Shift))await SaveProjectAsAsync();else await SaveProjectAsync();});}
             finally{savingByShortcut=false;}
         },Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Content = gjbj();
@@ -165,7 +168,10 @@ public sealed partial class MainWindow : Window
         var gongjulan=new Grid{ColumnDefinitions=new("*,Auto"),ColumnSpacing=16};
         var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         void Tool(Control c) { c.Margin = new Thickness(0,0,6,0); bar.Children.Add(c); }
-        Tool(QuietButton("＋ 新建", xjgc));Tool(QuietButton("打开", Open));Tool(QuietButton("保存", SaveProjectAsync));Tool(QuietButton("从嘉立创更新配置", UpdateFromEasyEdaAsync));
+        Tool(QuietButton("工程中心", ReturnToCenterAsync));Tool(QuietButton("＋ 新建", xjgc));Tool(QuietButton("打开", Open));
+        Tool(QuietButton("保存", SaveProjectAsync));Tool(QuietButton("另存为…", SaveProjectAsAsync));
+        Tool(QuietButton("从嘉立创更新配置", UpdateFromEasyEdaAsync));Tool(QuietButton("从快照更新配置", UpdateFromSchematicSnapshotAsync));
+        Tool(QuietButton("生成到新目录…",()=>GenerateProjectCoreAsync(true)));
         undoButton=QuietButton("撤销",()=>{hfls(undoHistory,redoHistory);return Task.CompletedTask;});redoButton=QuietButton("重做",()=>{hfls(redoHistory,undoHistory);return Task.CompletedTask;});Tool(undoButton);Tool(redoButton);
         gongjulan.Children.Add(bar);
         generateButton.Background=Accent;generateButton.Foreground=Brushes.White;generateButton.Padding=new Thickness(16,7);generateButton.FontWeight=FontWeight.SemiBold;generateButton.CornerRadius=new CornerRadius(8);
@@ -228,6 +234,7 @@ public sealed partial class MainWindow : Window
         hasProject = false;
         dirty = false;
         projectFile = null;
+        _savedProjectFingerprint=null;
         generatedDirectory = null;
         selectedPin = -1;
         selectedPhysical = null;
@@ -240,17 +247,32 @@ public sealed partial class MainWindow : Window
         yemian.ImportFileRequested += () => _ = RunGuarded(ybdrkzwj);
         yemian.NewStm32Requested += () => _ = RunGuarded(()=>OpenStm32Async());
         yemian.OpenStm32Requested += () => _ = RunGuarded(OpenStm32FromPickerAsync);
+        yemian.RecentRequested += jilu => _ = RunGuarded(()=>OpenRecentAsync(jilu));
+        yemian.ClearRecentRequested += () => _ = RunGuarded(async()=>{
+            if(!await ConfirmAsync("清空最近工程记录","仅清除本机最近工程列表，不会删除任何工程文件。"))return;
+            if(RecentProjectStore.Default.Clear())yemian.RefreshRecent();else SetStatus("无法清除最近工程记录。");
+        });
         pageHost.Content = yemian;
         SetStatus("就绪");
     }
 
-    private void xsxpxzq()
+    private void xsxpxzq(bool restorePrevious=false)
     {
         hasProject = false;
         counts.Text = "";
         Title = "SECubemx — 新建工程";
         var yemian = new ChipPickerPage();
-        yemian.BackRequested += ShowWelcome;
+        yemian.BackRequested += () =>
+        {
+            if(!restorePrevious){ShowWelcome();return;}
+            // Selecting a new target is provisional: cancel returns to the same active
+            // configuration, unsaved draft and undo/redo history.
+            hasProject=true;
+            pageHost.Content=workspacePage;
+            Title=$"SECubemx — {project.Name}{(dirty?" *":"")}";
+            Validate();
+            SetStatus("已返回原工程");
+        };
         yemian.StartRequested += selection =>
         {
             var xinpian = ChipCatalog.Get(selection.Target);
@@ -274,6 +296,7 @@ public sealed partial class MainWindow : Window
         project=config;
         yyxzccq(PackageCatalog.ForProject(project));
         projectFile=null;
+        _savedProjectFingerprint=null;
         generatedDirectory=null;
         selectedPin=-1;
         selectedPhysical=null;
@@ -1016,31 +1039,88 @@ public sealed partial class MainWindow : Window
         if(toolTabs.SelectedIndex==3)hzzy();
     }
 
-    public async Task<bool> SaveProjectAsync()
+    public Task<bool> SaveProjectAsync()=>SaveProjectCoreAsync(false);
+    internal Task<bool> SaveProjectAsAsync()=>SaveProjectCoreAsync(true);
+
+    private async Task<bool> SaveProjectCoreAsync(bool choosePath)
     {
-        if(!ApplyClockEdits()){xzgzq(1);return false;}
-        string? lujing=projectFile;
-        if (lujing is null)
+        if(!hasProject||savingProject)return false;
+        savingProject=true;
+        try
         {
-            var wenjian=await StorageProvider.SaveFilePickerAsync(ProjectFileTypes.SaveEsp("保存工程配置",project.Name));
-            lujing=wenjian?.TryGetLocalPath();
+            if(!ApplyClockEdits()){xzgzq(1);return false;}
+            string? lujing=choosePath?null:projectFile;
+            async Task<string?> xzwj()
+            {
+                var wenjian=await StorageProvider.SaveFilePickerAsync(ProjectFileTypes.SaveEsp(choosePath?"另存工程配置":"保存工程配置",project.Name));
+                return wenjian?.TryGetLocalPath();
+            }
+            lujing??=await xzwj();
             if(lujing is null)return false;
+            if(TrySaveProjectToPath(lujing))return true;
+            if(!choosePath&&SameProjectPath(projectFile,lujing)&&await ConfirmAsync("原工程已发生外部变化","为保护磁盘中的修改，未覆盖原文件。是否将当前配置另存为新的 .espmx 文件？"))
+            {
+                var wenjianLujing=await StorageProvider.SaveFilePickerAsync(ProjectFileTypes.SaveEsp("另存工程配置",project.Name));
+                return wenjianLujing?.TryGetLocalPath() is string alternative&&TrySaveProjectToPath(alternative);
+            }
+            return false;
         }
-        ProjectStore.Save(project,lujing);projectFile=lujing;dirty=false;savedSnapshot=xlhgc();Title=$"SECubemx — {project.Name}";SetStatus("工程已保存");return true;
+        finally{savingProject=false;}
+    }
+
+    private static bool SameProjectPath(string? first,string second)=>first is not null&&
+        string.Equals(Path.GetFullPath(first),Path.GetFullPath(second),OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal);
+
+    // The picker authorizes saving to its selected location; saving back to the bound
+    // file must additionally match its last observed bytes.
+    internal bool TrySaveProjectToPath(string path)
+    {
+        if(!hasProject)return false;
+        string lujing=Path.GetFullPath(path);
+        bool yuanLujing=SameProjectPath(projectFile,lujing);
+        if(!yuanLujing&&!ProjectFileTypes.HasExtension(lujing,ProjectFileTypes.Esp))
+        {SetStatus("请使用 .espmx 工程文件；原工程未修改。");return false;}
+        if(yuanLujing&&_savedProjectFingerprint is null)
+        {SetStatus("无法确认原文件版本，请另存为新文件。");return false;}
+        var haxi=ProjectStore.SaveVersioned(project,lujing,yuanLujing?_savedProjectFingerprint:null);
+        if(haxi is null){SetStatus("原工程文件已被外部修改或移动；当前配置保留，请另存为。");return false;}
+        // An independent project copy must not silently keep the original output target.
+        if(!yuanLujing)generatedDirectory=null;
+        projectFile=lujing;_savedProjectFingerprint=haxi;dirty=false;savedSnapshot=xlhgc();
+        Title=$"SECubemx — {project.Name}";RecentProjectStore.Default.Remember(lujing,ProjectHistoryKind.Esp32,project.Name);
+        SetStatus("工程已保存");return true;
     }
 
     public void OpenProject(string path)
     {
-        project=ProjectStore.Load(path);projectFile=path;generatedDirectory=Path.GetFileName(path)=="project.espmx"&&File.Exists(Path.Combine(Path.GetDirectoryName(path)!,"CMakeLists.txt"))?Path.GetDirectoryName(path):null;
+        string lujing=Path.GetFullPath(path);
+        var loaded=ProjectStore.LoadVersioned(lujing);
+        project=loaded.Project;projectFile=lujing;_savedProjectFingerprint=loaded.Fingerprint;
+        generatedDirectory=Path.GetFileName(lujing)=="project.espmx"&&File.Exists(Path.Combine(Path.GetDirectoryName(lujing)!,"CMakeLists.txt"))?Path.GetDirectoryName(lujing):null;
         dirty=false;selectedPin=-1;selectedPhysical=null;xsgzq();SetStatus("工程已打开");
+        RecentProjectStore.Default.Remember(lujing,ProjectHistoryKind.Esp32,project.Name);
     }
 
     private async Task<bool> Open()
     {
-        if((dirty||clockDraft.Count>0)&&!await ConfirmAsync("打开工程","当前工程修改尚未保存，继续打开其他工程？"))return false;
         var wenjianJi=await StorageProvider.OpenFilePickerAsync(ProjectFileTypes.OpenEsp());
         if(wenjianJi.FirstOrDefault()?.TryGetLocalPath() is not string lujing)return false;
+        if(hasProject&&!await PrepareForCloseAsync("打开其他工程"))return false;
         OpenProject(lujing);return true;
+    }
+
+    private async Task ReturnToCenterAsync()
+    {
+        if(hasProject&&!await PrepareForCloseAsync("返回工程中心"))return;
+        ShowWelcome();
+    }
+
+    private async Task OpenRecentAsync(RecentProject entry)
+    {
+        if(!File.Exists(entry.Path)){SetStatus("最近工程文件无法访问，可能已移动或删除。可移除记录，原项目不受影响。");return;}
+        if(hasProject&&!await PrepareForCloseAsync("打开最近工程"))return;
+        if(entry.Kind==ProjectHistoryKind.Stm32)await OpenStm32Async(entry.Path);
+        else OpenProject(entry.Path);
     }
 
     /// <summary>Open the native STM32 workspace as a modal peer of the ESP32 main window.</summary>
@@ -1094,6 +1174,7 @@ public sealed partial class MainWindow : Window
             SetStatus("已返回 ESP32 工作台");
         }
         catch(Exception ex){SetStatus("打开 STM32 工程失败："+ex.Message);}
+        finally{if(pageHost.Content is WelcomePage yemian)yemian.RefreshRecent();}
     }
 
     private async Task OpenStm32FromPickerAsync()
@@ -1104,25 +1185,49 @@ public sealed partial class MainWindow : Window
 
     private async Task xjgc()
     {
-        if(hasProject&&(dirty||clockDraft.Count>0)&&!await ConfirmAsync("新建工程","当前工程修改尚未保存，继续新建？"))return;
-        hasProject=false;dirty=false;projectFile=null;generatedDirectory=null;selectedPin=-1;selectedPhysical=null;
-        xsxpxzq();
+        bool restorePrevious=hasProject;
+        if(restorePrevious&&!await PrepareForCloseAsync("新建工程"))return;
+        // Do not throw away the old workspace until a new device has been selected.
+        xsxpxzq(restorePrevious);
     }
 
-    public async Task Generate()
+    public Task Generate()=>GenerateProjectAsync();
+    internal Task<bool> GenerateProjectAsync()=>GenerateProjectCoreAsync(false);
+
+    private async Task<bool> GenerateProjectCoreAsync(bool chooseDirectory)
     {
-        if(!ApplyClockEdits()){xzgzq(1);return;}
-        var cuowuJi=ConfigValidator.Validate(project).Where(d=>d.Severity=="错误").ToArray();
-        if(cuowuJi.Length!=0){SetStatus("请先解决配置检查中的错误。");toolTabs.SelectedIndex=1;xzgzq(3);return;}
-        if(generatedDirectory is null)
+        if(!hasProject||generatingProject)return false;
+        generatingProject=true;
+        try
         {
-            var dirs=await StorageProvider.OpenFolderPickerAsync(new(){Title="选择生成工程的目录"});
-            if(dirs.FirstOrDefault()?.TryGetLocalPath() is not string lujing)return;
-            generatedDirectory=lujing;
+            if(!ApplyClockEdits()){xzgzq(1);return false;}
+            var cuowuJi=ConfigValidator.Validate(project).Where(d=>d.Severity=="错误").ToArray();
+            if(cuowuJi.Length!=0){SetStatus("请先解决配置检查中的错误。");toolTabs.SelectedIndex=1;xzgzq(3);return false;}
+            string? mulu=chooseDirectory?null:generatedDirectory;
+            if(mulu is null)
+            {
+                var dirs=await StorageProvider.OpenFolderPickerAsync(new(){Title="选择生成工程的目录"});
+                mulu=dirs.FirstOrDefault()?.TryGetLocalPath();
+                if(mulu is null)return false;
+            }
+            mulu=Path.GetFullPath(mulu);
+            string targetFile=Path.Combine(mulu,"project.espmx");
+            if(SameProjectPath(projectFile,targetFile))
+            {
+                if(_savedProjectFingerprint is null||!string.Equals(ProjectStore.Fingerprint(targetFile),_savedProjectFingerprint,StringComparison.Ordinal))
+                {SetStatus("原生成工程已发生外部变化，未覆盖文件。请使用“生成到新目录…”或重新打开工程。");return false;}
+            }
+            else if(File.Exists(targetFile)&&!await ConfirmAsync("输出目录已有工程","此目录已包含配置文件。确认后将按已有生成文件保护规则更新工程；也可取消并选择其他目录。"))
+                return false;
+
+            ProjectGenerator.Generate(project,mulu);
+            generatedDirectory=mulu;projectFile=targetFile;_savedProjectFingerprint=ProjectStore.Fingerprint(targetFile);dirty=false;
+            savedSnapshot=xlhgc();Title=$"SECubemx — {project.Name}";
+            RecentProjectStore.Default.Remember(targetFile,ProjectHistoryKind.Esp32,project.Name);
+            SetStatus("工程生成完成 · "+generatedDirectory);
+            return true;
         }
-        ProjectGenerator.Generate(project,generatedDirectory);projectFile=Path.Combine(generatedDirectory,"project.espmx");dirty=false;
-        savedSnapshot=xlhgc();Title=$"SECubemx — {project.Name}";
-        SetStatus("工程生成完成 · "+generatedDirectory);
+        finally{generatingProject=false;}
     }
 
     public Task<bool> ConfirmAsync(string title,string message) =>

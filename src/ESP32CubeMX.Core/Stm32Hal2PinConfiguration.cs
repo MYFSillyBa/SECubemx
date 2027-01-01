@@ -213,7 +213,13 @@ public sealed class Stm32Hal2PinConfiguration
         }
         catch(JsonException yichang){throw new InvalidDataException("HAL2 引脚工程格式错误。",yichang);}
     }
-    public void Save(string path)
+    public void Save(string path) => SaveTo(path,bindEditor:true);
+
+    // A generated project contains the current configuration, but exporting it must
+    // not change the file identity/digest guarding the open editor's own project.
+    internal void WriteSnapshot(string path) => SaveTo(path,bindEditor:false);
+
+    private void SaveTo(string path,bool bindEditor)
     {
         var full=FullPath(path);
         string canonical=OperatingSystem.IsWindows()?full.ToUpperInvariant():full;
@@ -224,7 +230,7 @@ public sealed class Stm32Hal2PinConfiguration
         if(!entered)throw new IOException("另一窗口正在保存此工程。请稍后重试或另存为。");
         try
         {
-            bool same=string.Equals(savedPath,full,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal);
+            bool same=bindEditor&&string.Equals(savedPath,full,OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal);
             bool exists=File.Exists(full);
             if(exists&&!same)throw new InvalidDataException("目标已是另一个工程。请选择未使用的文件名另存为；不会覆盖已有工程。");
             if(!exists&&same)throw new InvalidDataException("原工程已在外部移动或删除。请选择新文件名另存为，或重新打开工程。");
@@ -241,7 +247,7 @@ public sealed class Stm32Hal2PinConfiguration
                 // Windows MoveFileEx cannot replace this still-open file; keep the named writer mutex held.
                 guard?.Dispose();
                 File.Move(tmp,full,exists);
-                savedPath=full;savedDigest=SHA256.HashData(zijie);
+                if(bindEditor){savedPath=full;savedDigest=SHA256.HashData(zijie);}
             }
             finally{if(File.Exists(tmp))File.Delete(tmp);}
         }

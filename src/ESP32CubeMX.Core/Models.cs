@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -158,6 +160,8 @@ public sealed class WirelessConfig
 
 public sealed record Diagnostic(string Severity, string Message, string Category = "配置", string Suggestion = "");
 
+public sealed record VersionedProject(ProjectConfig Project,string Fingerprint);
+
 public static class ProjectStore
 {
     internal static readonly JsonSerializerOptions Json = new()
@@ -167,12 +171,22 @@ public static class ProjectStore
         DefaultIgnoreCondition = JsonIgnoreCondition.Never
     };
 
-    public static ProjectConfig Load(string file)
+    public static ProjectConfig Load(string file) => jxgc(File.ReadAllText(file));
+
+    // Read and hash the same bytes, retaining the old BOM-aware text decoding.
+    public static VersionedProject LoadVersioned(string file)
+    {
+        byte[] zijie=File.ReadAllBytes(file);
+        using var duquqi=new StreamReader(new MemoryStream(zijie,writable:false),Encoding.UTF8,detectEncodingFromByteOrderMarks:true);
+        return new VersionedProject(jxgc(duquqi.ReadToEnd()),Convert.ToHexString(SHA256.HashData(zijie)));
+    }
+
+    private static ProjectConfig jxgc(string text)
     {
         ProjectConfig gongcheng;
         try
         {
-            gongcheng=JsonSerializer.Deserialize<ProjectConfig>(File.ReadAllText(file),Json)
+            gongcheng=JsonSerializer.Deserialize<ProjectConfig>(text,Json)
                 ?? throw new InvalidDataException("工程文件内容为空。");
         }
         catch(JsonException yichang)
@@ -188,16 +202,41 @@ public static class ProjectStore
 
     public static void Save(ProjectConfig project, string file) => WriteAtomically(file, JsonSerializer.Serialize(project, Json));
 
-    internal static void WriteAtomically(string file, string text)
+    public static string? Fingerprint(string file)
     {
-        file = Path.GetFullPath(file);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        string temporary = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temporary, text);
-            File.Move(temporary, file, true);
+            using var shujuliu=File.OpenRead(file);
+            return Convert.ToHexString(SHA256.HashData(shujuliu));
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        catch(Exception yichang) when(yichang is IOException or UnauthorizedAccessException)
+        { return null; }
+    }
+
+    /// <summary>Save a configuration and return its written byte fingerprint. When expectedFingerprint
+    /// is set, a lost or differently modified file is never knowingly overwritten.</summary>
+    public static string? SaveVersioned(ProjectConfig project,string file,string? expectedFingerprint=null)
+    {
+        string wenben=JsonSerializer.Serialize(project,Json);
+        return ygxr(file,wenben,expectedFingerprint)?Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(wenben))):null;
+    }
+
+    internal static void WriteAtomically(string file,string text) => _=ygxr(file,text,null);
+
+    private static bool ygxr(string file,string text,string? expectedFingerprint)
+    {
+        file=Path.GetFullPath(file);
+        if(expectedFingerprint is not null&&!string.Equals(Fingerprint(file),expectedFingerprint,StringComparison.Ordinal))return false;
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        string temporary=file+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try
+        {
+            File.WriteAllText(temporary,text);
+            // Check immediately before atomic replacement as well as before creating the temporary.
+            if(expectedFingerprint is not null&&!string.Equals(Fingerprint(file),expectedFingerprint,StringComparison.Ordinal))return false;
+            File.Move(temporary,file,true);
+            return true;
+        }
+        finally { if(File.Exists(temporary))File.Delete(temporary); }
     }
 }

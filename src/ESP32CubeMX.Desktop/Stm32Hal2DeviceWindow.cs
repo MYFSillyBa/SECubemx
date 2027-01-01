@@ -103,17 +103,35 @@ internal sealed partial class Stm32Hal2DeviceWindow : Window
         refreshPins=()=>{if(lastPosition!=null)Show(lastPosition);else diagram?.UpdatePins(PinMap(),null,null);};
         diagram=new Stm32OfficialPackageView(qijian,PinMap(),null,p=>{
             var weizhi=shuju.Positions.FirstOrDefault(x=>x.Position==p.Position);if(weizhi is null)return;
-            lastPosition=weizhi;Show(weizhi);if(liebiao.Items.Contains(weizhi))liebiao.SelectedItem=weizhi;
+            // A diagram click outside the search results restores the visible matching list.
+            if(!liebiao.Items.Contains(weizhi))
+            {
+                lastPosition=weizhi;chaxun.Text="";Filter();
+            }
+            if(!ReferenceEquals(liebiao.SelectedItem,weizhi))liebiao.SelectedItem=weizhi;
+            else{lastPosition=weizhi;Show(weizhi);}
         });
         void Filter(){
             string q=chaxun.Text?.Trim()??"";
             var pipeiXiang=shuju.Positions.Where(p=>PositionText(p).Contains(q,StringComparison.OrdinalIgnoreCase)||p.Bonds.Any(b=>
                 shuju.SignalsForPad(b.DiePad).Any(s=>s.Name.Contains(q,StringComparison.OrdinalIgnoreCase)||
                     Stm32ChineseUi.Signal(s.Name).Contains(q,StringComparison.OrdinalIgnoreCase)||(s.Alternate is {} a&&("AF"+a).Contains(q,StringComparison.OrdinalIgnoreCase))))).ToArray();
+            var previous=lastPosition;
             liebiao.ItemsSource=pipeiXiang;
+            if(previous!=null&&pipeiXiang.Contains(previous))
+            {
+                liebiao.SelectedItem=previous;
+                if(!ReferenceEquals(lastPosition,previous)){lastPosition=previous;Show(previous);}
+            }
+            else
+            {
+                lastPosition=null;liebiao.SelectedItem=null;
+                diagram?.UpdatePins(PinMap(),null,null);
+                host.Content=Text(pipeiXiang.Length==0?"没有符合搜索条件的焊盘。":"选择物理焊盘查看实际候选信号与复用功能。");
+            }
         }
         chaxun.TextChanged+=(_,_)=>Filter();liebiao.SelectionChanged+=(_,_)=>{if(liebiao.SelectedItem is Stm32Hal2Position p){lastPosition=p;Show(p);}};
-        Filter();host.Content=Text("选择物理焊盘查看实际候选信号与复用功能。");
+        Filter();
         var zhuti=new Grid{ColumnDefinitions=new("220,*,340"),ColumnSpacing=6};
         zhuti.Children.Add(Card(zuoce));var center=Card(diagram);Grid.SetColumn(center,1);zhuti.Children.Add(center);var xiangqing=Card(host);Grid.SetColumn(xiangqing,2);zhuti.Children.Add(xiangqing);return zhuti;
     }
@@ -130,7 +148,15 @@ internal sealed partial class Stm32Hal2DeviceWindow : Window
         side.Children.Add(Text($"官方裸片外设描述：{shuju.Peripherals.Count} 个条目",true));Grid.SetRow(chaxun,1);side.Children.Add(chaxun);
         Grid.SetRow(liebiao,2);side.Children.Add(liebiao);
         bool Contains(string text,string q)=>text.Contains(q,StringComparison.OrdinalIgnoreCase);
-        void Filter(){var q=chaxun.Text?.Trim()??"";liebiao.ItemsSource=shuju.Peripherals.Where(p=>Contains(p.Name,q)||Contains(p.Type,q)||p.Protocols.Any(r=>Contains(r.Type,q))).ToArray();}
+        void Filter()
+        {
+            var q=chaxun.Text?.Trim()??"";
+            var previous=liebiao.SelectedItem;
+            var matches=shuju.Peripherals.Where(p=>Contains(p.Name,q)||Contains(p.Type,q)||p.Protocols.Any(r=>Contains(r.Type,q))).ToArray();
+            liebiao.ItemsSource=matches;
+            if(previous is Stm32Hal2Peripheral selected&&matches.Contains(selected))liebiao.SelectedItem=selected;
+            else{liebiao.SelectedItem=null;host.Content=Text(matches.Length==0?"没有符合搜索条件的外设。":"选择外设实例查看裸片级官方静态描述。");}
+        }
         chaxun.TextChanged+=(_,_)=>Filter();Filter();
         liebiao.SelectionChanged+=(_,_)=>{
             if(liebiao.SelectedItem is not Stm32Hal2Peripheral p)return;

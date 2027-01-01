@@ -37,6 +37,14 @@ internal static partial class Program
             { CheckSyntheticModeWorkflow(); Console.WriteLine($"{checks} peripheral mode workflow checks passed."); return 0; }
             if(args.Contains("--pin-resource-synthetic",StringComparer.Ordinal))
             { CheckSyntheticPeripheralSelection(); Console.WriteLine($"{checks} synthetic pin-resource UI checks passed."); return 0; }
+            if(args.Contains("--hal2-workflow-improvements"))
+            {
+                var root=Path.GetFullPath(after("--output")??throw new ArgumentException("Supply --output"));
+                var dest=Path.Combine(root,"hal2-workflow-"+Guid.NewGuid().ToString("N")[..8]);Directory.CreateDirectory(dest);
+                Environment.SetEnvironmentVariable("SECUBEMX_RECENT_PROJECTS_FILE",Path.Combine(dest,"recent.json"));
+                UiSmokeApp.Start();CheckHal2WorkflowImprovements(dest);
+                Console.WriteLine(checks+" HAL2 workflow improvement checks passed. "+dest);return 0;
+            }
             if(args.Contains("--hal2-unified-ui"))
             {
                 var root=Path.GetFullPath(after("--output")??throw new ArgumentException("Supply --output"));

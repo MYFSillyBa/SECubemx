@@ -12,6 +12,16 @@ internal sealed partial class Stm32Hal2DeviceWindow
     private Stm32Hal2PinConfiguration? config;
     private string? _gongchengLujing;
     private bool dirty, closingAccepted, saving;
+    private (Stm32Hal2Route Route,Stm32Hal2GpioSettings? Gpio)[] savedState=[];
+    private (Stm32Hal2Route Route,Stm32Hal2GpioSettings? Gpio)[] CaptureState()
+    {
+        var current=config;
+        return current is null?[]:current.Routes.OrderBy(route=>route.Position,StringComparer.Ordinal)
+            .Select(route=>(route,current.GetGpio(route.Position))).ToArray();
+    }
+    private void MarkSaved(){savedState=CaptureState();dirty=false;}
+    private void RecheckDirty(){dirty=!CaptureState().SequenceEqual(savedState);}
+    private readonly Button saveClose=Id(new Button{Content="保存并关闭"},"Hal2SaveClose");
     private readonly Button startEdit=Id(new Button{Content="配置引脚"},"Hal2StartEdit");
     private readonly Button generate=Id(new Button{Content="生成工程"},"Hal2Generate");
     private readonly Button undoEdit=Id(new Button{Content="撤销"},"Hal2Undo");
@@ -28,6 +38,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
     {
         catalog??=await Task.Run(Stm32Hal2Catalog.Discover)??throw new InvalidDataException("找不到此工程所需的 HAL2 器件资料。");
         var wendang=await Task.Run(()=>Stm32Hal2PinConfiguration.Load(catalog,path));
+        RecentProjectStore.Default.Remember(path,ProjectHistoryKind.Stm32,wendang.OrderCode);
         await new Stm32Hal2DeviceWindow(catalog,wendang.Entry,wendang,path).ShowDialog(owner);
     }
 
@@ -39,18 +50,19 @@ internal sealed partial class Stm32Hal2DeviceWindow
             try
             {
                 config=Stm32Hal2PinConfiguration.Create(catalog,entry,code,"NoTZ");
+                MarkSaved();
                 statusNote.Text="已按 "+code+" 打开引脚配置。单击芯片焊盘选择 GPIO 或复用功能。";
                 gxgjl();refreshPins?.Invoke();
             }
             catch(Exception yichang){statusNote.Text="该型号或当前配置条件暂不支持引脚配置："+yichang.Message;}
         };
         undoEdit.Click+=(_,_)=>Change(()=>config!.Undo(),"已撤销上一步。");
-        saveEdit.Click+=async(_,_)=>await ybbc();saveAs.Click+=async(_,_)=>await ybbc(true);
+        saveEdit.Click+=async(_,_)=>{await ybbc();};saveAs.Click+=async(_,_)=>{await ybbc(true);};
         generate.Click+=(_,_)=>{
             if(exportPath.Text is not {Length:>0}&&_gongchengLujing!=null)exportPath.Text=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_gongchengLujing))!,config!.OrderCode+"-CMake");
             exportPanel.IsVisible=true;exportPath.Focus();
         };
-        if(opened!=null){orderCodes.SelectedItem=opened.OrderCode;code=opened.OrderCode;statusNote.Text="已读取工程："+_gongchengLujing;}
+        if(opened!=null){orderCodes.SelectedItem=opened.OrderCode;code=opened.OrderCode;MarkSaved();statusNote.Text="已读取工程："+_gongchengLujing;}
         var bar=new WrapPanel();
         foreach(var c in new Control[]{Text("完整型号"),orderCodes,startEdit,undoEdit,saveEdit,saveAs,generate})
         {c.Margin=new Thickness(0,0,8,3);bar.Children.Add(c);}
@@ -62,7 +74,7 @@ internal sealed partial class Stm32Hal2DeviceWindow
         startEdit.IsVisible=config is null;
         startEdit.IsEnabled=config is null&&code is not null;
         undoEdit.IsEnabled=config?.CanUndo==true&&!saving;
-        saveEdit.IsEnabled=saveAs.IsEnabled=config!=null&&!saving;
+        saveEdit.IsEnabled=saveAs.IsEnabled=saveClose.IsEnabled=config!=null&&!saving;
         var yizhichiXiang=config is not null&&Stm32Hal2ProjectGenerator.IsSupported(entry.Ppn,config.OrderCode,config.Context);
         generate.IsEnabled=yizhichiXiang&&!saving&&config!.Routes.Count>0&&config.Routes.All(r=>r.Signal=="GPIO"&&config.GetGpio(r.Position)!=null);
         ToolTip.SetTip(generate,!yizhichiXiang?"当前型号或配置条件尚未验证工程生成。":!generate.IsEnabled?"请先分配至少一个 GPIO 并填写每个引脚的电气属性；已分配的 AF 暂不能生成。":"从当前引脚配置直接生成含设备支持文件的 CMake 工程。");
@@ -73,10 +85,14 @@ internal sealed partial class Stm32Hal2DeviceWindow
     {
         var close=Id(new Button{Content="返回"},"Hal2Close");close.Click+=(_,_)=>Close();
         var discard=Id(new Button{Content="放弃修改并关闭"},"Hal2DiscardClose");
-        discard.Click+=(_,_)=>{closingAccepted=true;Close();};
-        var keep=new Button{Content="继续编辑"};keep.Click+=(_,_)=>unsaved.IsVisible=false;
-        unsaved.Children.Add(Text("有未保存的修改。"));unsaved.Children.Add(discard);unsaved.Children.Add(keep);
-        Closing+=(_,args)=>{if(dirty&&!closingAccepted){args.Cancel=true;unsaved.IsVisible=true;}};
+        discard.Click+=(_,_)=>{if(saving)return;closingAccepted=true;Close();};
+        saveClose.Click+=async(_,_)=>{if(await ybbc()){closingAccepted=true;Close();}};
+        var keep=Id(new Button{Content="继续编辑"},"Hal2KeepEditing");keep.Click+=(_,_)=>unsaved.IsVisible=false;
+        unsaved.Children.Add(Text("有未保存的修改。"));unsaved.Children.Add(saveClose);unsaved.Children.Add(discard);unsaved.Children.Add(keep);
+        Closing+=(_,args)=>{
+            if(saving){args.Cancel=true;statusNote.Text="当前正在保存或生成工程，请等待操作完成。";return;}
+            if(dirty&&!closingAccepted){args.Cancel=true;unsaved.IsVisible=true;}
+        };
         var kongjianJi=new StackPanel{Orientation=Orientation.Horizontal,Spacing=5,Children={unsaved,close}};
         var wangge=new Grid{ColumnDefinitions=new("*,Auto")};
         wangge.Children.Add(statusNote);Grid.SetColumn(kongjianJi,1);wangge.Children.Add(kongjianJi);
@@ -104,14 +120,16 @@ internal sealed partial class Stm32Hal2DeviceWindow
             string? mubiao=exportPath.Text?.Trim();
             if(string.IsNullOrWhiteSpace(mubiao)||!Path.IsPathFullyQualified(mubiao))throw new InvalidDataException("请填写完整的新工程目录路径。");
             exportPanel.IsEnabled=false;
-            await Task.Run(()=>Stm32Hal2ProjectGenerator.Generate(config,mubiao));exportPanel.IsVisible=false;statusNote.Text="工程已生成："+mubiao;
+            await Task.Run(()=>Stm32Hal2ProjectGenerator.Generate(config,mubiao));
+            RecentProjectStore.Default.Remember(Path.Combine(mubiao,config.OrderCode+ProjectFileTypes.Stm32),ProjectHistoryKind.Stm32,config.OrderCode);
+            exportPanel.IsVisible=false;statusNote.Text="工程已生成："+mubiao;
         }
         catch(Exception yichang){statusNote.Text="未能生成工程："+yichang.Message;}
         finally{exportPanel.IsEnabled=true;saving=false;gxgjl();}
     }
-    private async Task ybbc(bool saveAsCopy=false)
+    private async Task<bool> ybbc(bool saveAsCopy=false)
     {
-        if(config is null||saving)return;saving=true;gxgjl();
+        if(config is null||saving)return false;saving=true;gxgjl();
         try
         {
             string? lujing=!saveAsCopy&&ProjectFileTypes.HasExtension(_gongchengLujing,ProjectFileTypes.Stm32)?_gongchengLujing:null;
@@ -119,10 +137,12 @@ internal sealed partial class Stm32Hal2DeviceWindow
             {
                 lujing=await new Stm32SaveFormatDialog(config.OrderCode,_gongchengLujing,Stm32SaveFormatDialog.NewDeviceReason).ShowDialog<string?>(this);
             }
-            if(lujing is null)return;
-            config.Save(lujing);_gongchengLujing=lujing;dirty=false;unsaved.IsVisible=false;statusNote.Text="工程已保存："+lujing;
+            if(lujing is null)return false;
+            config.Save(lujing);_gongchengLujing=lujing;MarkSaved();unsaved.IsVisible=false;statusNote.Text="工程已保存："+lujing;
+            RecentProjectStore.Default.Remember(lujing,ProjectHistoryKind.Stm32,config.OrderCode);
+            return true;
         }
-        catch(Exception yichang){statusNote.Text="保存失败，修改仍在当前窗口："+yichang.Message;}
+        catch(Exception yichang){statusNote.Text="保存失败，修改仍在当前窗口："+yichang.Message;return false;}
         finally{saving=false;gxgjl();}
     }
     private void Change(Func<bool> mutate,string success)
@@ -130,7 +150,8 @@ internal sealed partial class Stm32Hal2DeviceWindow
         if(config is null||saving)return;
         try
         {
-            if(!mutate())return;dirty=true;statusNote.Text=success+" 已分配 "+config.Routes.Count+" 个引脚。";
+            if(!mutate())return;RecheckDirty();if(!dirty)unsaved.IsVisible=false;
+            statusNote.Text=success+" 已分配 "+config.Routes.Count+" 个引脚。";
             gxgjl();refreshPins?.Invoke();
         }
         catch(Exception yichang){statusNote.Text="修改未应用："+yichang.Message;}

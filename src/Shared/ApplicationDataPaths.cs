@@ -9,6 +9,7 @@ internal static class ApplicationDataPaths
     internal static string DataHome => Path.Combine(LocalData, LegacyDirectoryName);
     internal static string UpdatesHome => Path.Combine(DataHome, "Updates");
 
+    internal static string RecentProjectsFile => Path.Combine(DataHome, "recent-projects.json");
     internal static string SettingsFile => Path.Combine(DataHome, "settings.json");
     internal static string AiSettingsFile => Path.Combine(DataHome, "ai-settings.json");
     internal static string DatasheetCache => Path.Combine(DataHome, "datasheets");

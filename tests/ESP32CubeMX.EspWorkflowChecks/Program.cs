@@ -48,5 +48,6 @@ Check(!ConfigValidator.Validate(bt).Any(d=>d.Severity=="错误"),"classic mode i
 bt.Wireless.BluetoothMode="BLE";
 Check(ConfigValidator.Validate(bt).Any(d=>d.Severity=="错误"&&d.Message.Contains("UUID")),"active GATT still requires valid distinct 128-bit UUIDs");
 EspProjectShapeChecks.Run(Check);
+EspConfigurationRulesChecks.Run(Check);
 if(errors.Count!=0){foreach(var e in errors)Console.Error.WriteLine("FAIL: "+e);return 1;}
 Console.WriteLine($"{count} ESP workflow regression checks passed.");return 0;

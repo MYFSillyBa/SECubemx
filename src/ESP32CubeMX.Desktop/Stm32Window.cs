@@ -31,6 +31,7 @@ internal sealed class Stm32Window : Window
         tabs.Margin=new Thickness(8,6,8,0);
         Content=gjbj();
         sxqb();
+        if(projectFile is not null)RecentProjectStore.Default.Remember(projectFile,ProjectHistoryKind.Stm32,project.Name);
         Closing+=async (_,e)=>
         {
             if(!dirty||closingApproved)return;
@@ -313,7 +314,7 @@ internal sealed class Stm32Window : Window
                 var db=await Task.Run(()=>Stm32OfficialDatabase.Open(yianzhuangXiang));
                 await new Stm32OfficialWindow(db,lujing).ShowDialog(this);return;
             }
-            var loaded=Stm32ProjectStore.Load(lujing);project=loaded;projectFile=lujing;dirty=false;selectedPin=project.Pins.FirstOrDefault()?.Pin??"PA9";pinNotice=_shizhongTishi=peripheralNotice=projectNotice="";sxqb();szzt("已打开 STM32 工程："+lujing);}catch(Exception yichang){await MessageAsync("打开 STM32 工程失败",yichang.Message);}
+            var loaded=Stm32ProjectStore.Load(lujing);project=loaded;projectFile=lujing;dirty=false;selectedPin=project.Pins.FirstOrDefault()?.Pin??"PA9";pinNotice=_shizhongTishi=peripheralNotice=projectNotice="";sxqb();RecentProjectStore.Default.Remember(lujing,ProjectHistoryKind.Stm32,project.Name);szzt("已打开 STM32 工程："+lujing);}catch(Exception yichang){await MessageAsync("打开 STM32 工程失败",yichang.Message);}
     }
     private Task<bool> ybbcgc()=>SaveProjectAsAsync(false);
     private async Task<bool> SaveProjectAsAsync(bool choosePath)
@@ -324,7 +325,7 @@ internal sealed class Stm32Window : Window
             lujing=await new Stm32SaveFormatDialog(project.Name,lujing,"此旧工程的专用配置尚未验证到 .ioc 的完整映射，请保存为 .stmx。").ShowDialog<string?>(this);
             if(lujing is null)return false;
         }
-        try{Stm32ProjectStore.Save(project,lujing);projectFile=lujing;dirty=false;sxbt();szzt("STM32 工程已保存："+lujing);return true;}
+        try{Stm32ProjectStore.Save(project,lujing);projectFile=lujing;dirty=false;sxbt();RecentProjectStore.Default.Remember(lujing,ProjectHistoryKind.Stm32,project.Name);szzt("STM32 工程已保存："+lujing);return true;}
         catch(Exception yichang){await MessageAsync("保存失败",yichang.Message);return false;}
     }
     private async Task GenerateAsync()
@@ -338,7 +339,7 @@ internal sealed class Stm32Window : Window
             Stm32ProjectGenerator.Generate(project,mulu);
             string stem=Path.GetFileNameWithoutExtension(Stm32ProjectGenerator.SafeName(project.Name));
             string gongchengLujing=Path.Combine(mulu,stem+".stmx");
-            if(File.Exists(gongchengLujing)){projectFile=gongchengLujing;dirty=false;sxbt();}
+            if(File.Exists(gongchengLujing)){projectFile=gongchengLujing;dirty=false;sxbt();RecentProjectStore.Default.Remember(gongchengLujing,ProjectHistoryKind.Stm32,project.Name);}
             szzt("STM32 工程已生成："+mulu);
             await MessageAsync("STM32 工程已生成",$"输出目录：\n{mulu}\n\n"+(project.GenerateCMake?"• CMake：使用 STM32CubeF4 与 arm-none-eabi-gcc\n":"")+(project.GenerateKeil?"• Keil：打开 "+stem+".uvprojx\n":"")+"\n请查看 README.md 中的构建命令。");
         }

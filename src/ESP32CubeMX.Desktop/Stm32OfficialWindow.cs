@@ -218,7 +218,7 @@ internal sealed partial class Stm32OfficialWindow : Window
                 dirty = false;
                 RefreshWorkspace();
                 szzt("已载入工程，正在本地原生校验以获取本地静态配置…");
-                await ybjy();
+                if(await ybjy()) RecentProjectStore.Default.Remember(path,ProjectHistoryKind.Stm32,project.Name);
             }
             else
             {
@@ -241,6 +241,7 @@ internal sealed partial class Stm32OfficialWindow : Window
         try
         {
             var dev = await Task.Run(() => database.LoadDevice(entry));
+            guanliCaogao=null;
             device = dev;
             project = Stm32OfficialProjectStore.Create(entry);
             czplmszt();
@@ -256,6 +257,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     private async Task ybxjgc()
     {
         if (!await ConfirmDiscardAsync()) return;
+        guanliCaogao=null;
         project = null; device = null; projectFile = null; previewOriginalFile=null; dirty = false; undo.Clear(); redo.Clear();
         czplmszt();
         RefreshWorkspace();
@@ -274,12 +276,13 @@ internal sealed partial class Stm32OfficialWindow : Window
             if(geshi==Stm32ProjectFormat.Legacy){await new Stm32Window(lujing).ShowDialog(this);return;}
             var (loaded,shifouGuanfangJson)=Stm32ProjectRouting.LoadOfficial(lujing,database);
             var dev = await Task.Run(() => database.LoadDevice(loaded.DeviceId));
+            guanliCaogao=null;
             project = loaded; device = dev; projectFile = loaded.ValidationSource=="Native"&&shifouGuanfangJson&&!InManagedGenerationDirectory(lujing) ? lujing : null; previewOriginalFile=projectFile is null?lujing:null;
             czplmszt();
             dirty = false; undo.Clear(); redo.Clear(); selectedPin = null; selectedIp = null; selectedClock = null;
             RefreshWorkspace();
             szzt("已打开工程：" + lujing);
-            await ybjy();
+            if(await ybjy()) RecentProjectStore.Default.Remember(lujing,ProjectHistoryKind.Stm32,loaded.Name);
         }
         catch (Exception yichang) { await MessageAsync("打开工程失败", yichang.Message); }
     }
@@ -293,16 +296,18 @@ internal sealed partial class Stm32OfficialWindow : Window
         {
             string? unavailable=IsVerified?null:"当前配置尚未通过校验，不能保存 .ioc。可先保存 .stmx。";
             if(export&&unavailable!=null){await MessageAsync("无法导出",unavailable);return false;}
-            lujing=await new Stm32SaveFormatDialog(project.Name,projectFile,unavailable,export).ShowDialog<string?>(this);
+            lujing=await new Stm32SaveFormatDialog(guanliCaogao?.Mingcheng??project.Name,projectFile,unavailable,export).ShowDialog<string?>(this);
             if (string.IsNullOrWhiteSpace(lujing)) return false;
         }
         try
         {
             if(previewOriginalFile is not null && string.Equals(Path.GetFullPath(lujing),Path.GetFullPath(previewOriginalFile),StringComparison.OrdinalIgnoreCase)){await MessageAsync("保护原工程","为避免原工程信息丢失，旧引擎工程和导入的 IOC 必须另存。请选择不同文件名。");return false;}
             if(File.Exists(lujing)&&InManagedGenerationDirectory(lujing)){await MessageAsync("保护生成快照","请选择生成目录之外或一个新的文件名。普通保存不能覆盖生成器管理的快照。");return false;}
+            if(!yyszcg())return false;
             bool iocGongcheng=Stm32ProjectRouting.IsIoc(lujing);
             if(iocGongcheng)Stm32OfficialIocStore.SaveVerified(lujing,project,allowSameDeviceOverwrite:true);
             else Stm32OfficialProjectStore.Save(project, lujing);
+            RecentProjectStore.Default.Remember(lujing,ProjectHistoryKind.Stm32,project.Name);
             if(export){szzt("已导出："+lujing+"；源工程保持不变。");return true;}
             projectFile = lujing; dirty = false;
             RefreshWorkspace();
@@ -314,6 +319,7 @@ internal sealed partial class Stm32OfficialWindow : Window
 
     private async Task UndoAsync()
     {
+        if(!busy && guanliCaogao is not null){szzt("请先应用或撤回工程管理草稿。");return;}
         if (busy||bhdclmsjh("撤销")||project is null || undo.Count == 0) return;
         redo.Push(Stm32OfficialProjectStore.Clone(project));
         project = undo.Pop();
@@ -325,6 +331,7 @@ internal sealed partial class Stm32OfficialWindow : Window
 
     private async Task RedoAsync()
     {
+        if(!busy && guanliCaogao is not null){szzt("请先应用或撤回工程管理草稿。");return;}
         if (busy||bhdclmsjh("重做")||project is null || redo.Count == 0) return;
         undo.Push(Stm32OfficialProjectStore.Clone(project));
         project = redo.Pop();
@@ -402,7 +409,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     private async Task GenerateAsync()
     {
         if (busy||bhdclmsjh("生成工程")||project is null || device is null) return;
-        if (HoldForTrustZoneChoice()) return;
+        if (HoldForTrustZoneChoice()||!yxsc()) return;
         var dirs = await StorageProvider.OpenFolderPickerAsync(new() { Title = "选择 STM32 工程输出目录" });
         if (dirs.FirstOrDefault()?.TryGetLocalPath() is not string shuchu) return;
         await GenerateToDirectoryAsync(shuchu,true);
@@ -413,7 +420,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     // project-file identity must never be rebound to an arbitrary stmx in the output folder.
     private async Task<bool> GenerateToDirectoryAsync(string output,bool notify)
     {
-        if(busy||project is null||device is null||HoldForTrustZoneChoice()||bhdclmsjh("生成工程"))return false;
+        if(busy||project is null||device is null||HoldForTrustZoneChoice()||bhdclmsjh("生成工程")||!yxsc()||!yyszcg())return false;
         var laiyuan=project;
         var kuaizhao=Stm32OfficialProjectStore.Clone(laiyuan);
         var zhiwen=Stm32OfficialProjectStore.Fingerprint(kuaizhao);
@@ -434,6 +441,8 @@ internal sealed partial class Stm32OfficialWindow : Window
                 szzt("生成失败："+string.Join("；",run.Errors));return false;
             }
             generatedDirectory=run.GeneratedDirectory;
+            var kuaizhaoLujing=Path.Combine(generatedDirectory,Stm32ProjectGenerator.SafeName(kuaizhao.Name)+".stmx");
+            RecentProjectStore.Default.Remember(kuaizhaoLujing,ProjectHistoryKind.Stm32,kuaizhao.Name);
             if(ReferenceEquals(project,laiyuan)&&Stm32OfficialProjectStore.Fingerprint(laiyuan)==zhiwen)
             {
                 var yijieshouXiang=yiquerenXiang.Project!;
@@ -528,7 +537,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     private async Task<bool> ConfirmDiscardAsync()
     {
         if(busy||bhdclmsjh("切换工程"))return false;
-        if (!dirty) return true;
+        if (!dirty && guanliCaogao is null) return true;
         var xuanzeXiang = await AskCloseChoiceAsync();
         if (xuanzeXiang == Stm32SaveChoice.Save) return await ybbcgc();
         return xuanzeXiang == Stm32SaveChoice.Discard;
@@ -538,7 +547,7 @@ internal sealed partial class Stm32OfficialWindow : Window
     {
         if(bhdclmsjh("关闭窗口")){e.Cancel=true;return;}
         if(busy){e.Cancel=true;szzt("原生事务正在运行，请先等待或取消操作。");return;}
-        if (!dirty || closingApproved) return;
+        if ((!dirty && guanliCaogao is null) || closingApproved) return;
         e.Cancel = true;
         var xuanzeXiang = await AskCloseChoiceAsync();
         if (xuanzeXiang == Stm32SaveChoice.Save) { if (await ybbcgc()) { closingApproved = true; Close(); } }

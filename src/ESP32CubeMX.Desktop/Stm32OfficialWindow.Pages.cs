@@ -146,16 +146,18 @@ internal sealed partial class Stm32OfficialWindow
         mianban.Children.Add(Text("工程管理", true));
         mianban.Children.Add(Text($"系列：{device.Entry.Family} · 型号：{device.Entry.Line} · 封装：{device.Entry.Package}"));
 
-        var nameBox = new TextBox { Text = project.Name };
+        var yuanzhi=GongchengXuanxiang.Cong(project);
+        var xuanxiang=guanliCaogao??yuanzhi;
+        var nameBox = new TextBox { Text = xuanxiang.Mingcheng };
         mianban.Children.Add(Field("工程名", nameBox));
 
-        var toolchain = new ComboBox { ItemsSource = Toolchains.Append(project.Toolchain).Distinct().ToArray(), SelectedItem = project.Toolchain };
+        var toolchain = new ComboBox { ItemsSource = Toolchains.Append(project.Toolchain).Distinct().ToArray(), SelectedItem = xuanxiang.Gongjulian };
         mianban.Children.Add(Field("工具链", toolchain));
 
-        var compiler = new ComboBox { ItemsSource = Compilers.Append(project.Compiler).Distinct().ToArray(), SelectedItem = project.Compiler };
+        var compiler = new ComboBox { ItemsSource = Compilers.Append(project.Compiler).Distinct().ToArray(), SelectedItem = xuanxiang.Bianyiqi };
         mianban.Children.Add(Field("编译器", compiler));
 
-        var firmwareBox = new TextBox { Text = project.FirmwarePath };
+        var firmwareBox = new TextBox { Text = xuanxiang.GujianBao };
         var browse = cjan("浏览固件包", async () =>
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "选择固件包目录" });
@@ -163,10 +165,10 @@ internal sealed partial class Stm32OfficialWindow
         });
         mianban.Children.Add(Field("固件包路径", Stack(firmwareBox, browse)));
 
-        var split = new CheckBox { Content = "拆分外设文件", IsChecked = project.SplitPeripheralFiles };
+        var split = new CheckBox { Content = "拆分外设文件", IsChecked = xuanxiang.Chaifen };
         mianban.Children.Add(split);
 
-        var fuben = new ComboBox { ItemsSource = CopyModes.Append(project.LibraryCopyMode).Distinct().ToArray(), SelectedItem = project.LibraryCopyMode };
+        var fuben = new ComboBox { ItemsSource = CopyModes.Append(project.LibraryCopyMode).Distinct().ToArray(), SelectedItem = xuanxiang.Fuzhi };
         mianban.Children.Add(Field("库复制模式", fuben));
         Avalonia.Automation.AutomationProperties.SetAutomationId(nameBox,"Stm32ManagementName");
         Avalonia.Automation.AutomationProperties.SetAutomationId(toolchain,"Stm32ManagementToolchain");
@@ -174,20 +176,35 @@ internal sealed partial class Stm32OfficialWindow
         Avalonia.Automation.AutomationProperties.SetAutomationId(split,"Stm32ManagementSplit");
         Avalonia.Automation.AutomationProperties.SetAutomationId(fuben,"Stm32ManagementCopy");
 
+        Avalonia.Automation.AutomationProperties.SetAutomationId(firmwareBox,"Stm32ManagementFirmware");
         if(!IsVerified){ mianban.Children.Add(Text("当前为只读或尚未校验的工程：工程管理参数不可改写。")); nameBox.IsReadOnly=true; toolchain.IsEnabled=false; compiler.IsEnabled=false; firmwareBox.IsReadOnly=true; browse.IsEnabled=false; split.IsEnabled=false; fuben.IsEnabled=false; return Scroll(mianban); }
-        mianban.Children.Add(Text("复制全部库仅复制 STM32 固件包中的 HAL/CMSIS 库；生成器仅编译工程实际启用的模块。其他工具链和编译器尚未支持时会阻止生成。"));
-        mianban.Children.Add(cjan("应用", () =>
+        var zhaiyao=Text("");
+        Avalonia.Automation.AutomationProperties.SetAutomationId(zhaiyao,"Stm32ManagementDraftSummary");
+        var yingyong=cjan("应用",()=>{yyszcg();return Task.CompletedTask;});
+        var huanyuan=cjan("撤回草稿",()=>{guanliCaogao=null;RefreshWorkspace();return Task.CompletedTask;});
+        var shengcheng=cjan("应用并生成",GenerateAsync,true);
+        Avalonia.Automation.AutomationProperties.SetAutomationId(shengcheng,"Stm32ManagementApplyGenerate");
+        void sxzy()
         {
-            bjgc(p =>
-            {
-                Stm32OfficialProjectStore.ApplyProjectManagement(p,nameBox.Text??p.Name,
-                    toolchain.SelectedItem as string??p.Toolchain,compiler.SelectedItem as string??p.Compiler,
-                    firmwareBox.Text??p.FirmwarePath,split.IsChecked==true,fuben.SelectedItem as string??p.LibraryCopyMode);
-            });
-            return Task.CompletedTask;
-        }, true));
-
-        mianban.Children.Add(cjan("生成工程", async () => { await GenerateAsync(); RefreshWorkspace(); }));
+            if(project is null)return;
+            var houxuan=new GongchengXuanxiang(nameBox.Text??"",toolchain.SelectedItem as string??yuanzhi.Gongjulian,
+                compiler.SelectedItem as string??yuanzhi.Bianyiqi,firmwareBox.Text??"",split.IsChecked==true,fuben.SelectedItem as string??yuanzhi.Fuzhi);
+            var bianhua=houxuan.Bianhua(yuanzhi);
+            guanliCaogao=bianhua.Count==0?null:houxuan;
+            var xianzhi=houxuan.Scyy(device.Entry.ReferenceName);
+            zhaiyao.Text=(bianhua.Count==0?"没有待应用的更改。":"待应用 "+bianhua.Count+" 项："+string.Join("；",bianhua)+"。")
+                +"\n"+(xianzhi??houxuan.Scyl());
+            huanyuan.IsEnabled=bianhua.Count!=0;
+            yingyong.IsEnabled=bianhua.Count!=0&&!string.IsNullOrWhiteSpace(houxuan.Mingcheng);
+            shengcheng.IsEnabled=xianzhi is null;
+        }
+        nameBox.PropertyChanged+=(_,e)=>{if(e.Property==TextBox.TextProperty)sxzy();};
+        firmwareBox.PropertyChanged+=(_,e)=>{if(e.Property==TextBox.TextProperty)sxzy();};
+        toolchain.SelectionChanged+=(_,_)=>sxzy();compiler.SelectionChanged+=(_,_)=>sxzy();
+        split.IsCheckedChanged+=(_,_)=>sxzy();fuben.SelectionChanged+=(_,_)=>sxzy();
+        sxzy();
+        mianban.Children.Add(Card(Stack(Text("生成前预览",true),zhaiyao)));
+        mianban.Children.Add(new WrapPanel {Children={yingyong,huanyuan,shengcheng}});
         return Scroll(mianban);
     }
 

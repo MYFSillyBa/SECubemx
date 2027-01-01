@@ -89,7 +89,7 @@ public static class Stm32Hal2ProjectGenerator
             cmake=cmake.Replace("@ORDER@",t.Order).Replace("@FLAGS@",t.Flags).Replace("@DEVICE@",t.Device)
                 .Replace("@FAMILY@",t.Family).Replace("@DEFINE@",t.Define).Replace("@LINKER@",t.Linker);
             File.WriteAllText(Path.Combine(stage,"CMakeLists.txt"),cmake+"\n");
-            configuration.Save(Path.Combine(stage,t.Order+".stmx"));
+            configuration.WriteSnapshot(Path.Combine(stage,t.Order+".stmx"));
             File.WriteAllText(Path.Combine(stage,"README.md"),$"""
                 # {t.Order} · SECubemx STM32 工程
                 由当前 GPIO 设置生成，不是板卡示例。固件不改变安全域（NoTZ），使用官方 SystemInit 的默认时钟。

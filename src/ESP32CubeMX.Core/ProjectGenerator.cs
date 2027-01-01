@@ -313,6 +313,10 @@ public static class ProjectGenerator
         }
     }
 
+    // FreeRTOS API headers require FreeRTOS.h before declarations of queues, timers or event groups.
+    private static IEnumerable<string> OrderedIncludes(IEnumerable<string> headers)=>
+        headers.OrderBy(header=>header!="freertos/FreeRTOS.h");
+
     private static string sctwj(ProjectConfig project,IReadOnlyList<PeripheralConfig> peripherals)
     {
         var includes = new SortedSet<string>();
@@ -360,7 +364,7 @@ public static class ProjectGenerator
             if(xiangmuXiang.Kind=="Timer")shengmingJi.Add($"void esp32mx_timer_{xiangmuXiang.Name}(TimerHandle_t timer);");
         }
         if(project.Power.SleepMode!="None")shengmingJi.Add("void esp32mx_enter_sleep(void);");
-        return "#pragma once\n" + string.Join('\n', includes.Select(h => "#include \"" + h + "\"")) +
+        return "#pragma once\n" + string.Join('\n', OrderedIncludes(includes).Select(h => "#include \"" + h + "\"")) +
             "\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nvoid esp32mx_init(void);\nvoid esp32mx_gpio_interrupt(int gpio);\n" +
             string.Join('\n', shengmingJi) + "\n/* USER CODE BEGIN PublicDeclarations / 用户声明 */\n/* USER CODE END PublicDeclarations */\n#ifdef __cplusplus\n}\n#endif\n";
     }
@@ -657,7 +661,7 @@ public static class ProjectGenerator
             else shengmingJi.AppendLine($"__attribute__((weak)) void mx_task_{renwu.Name}(void *arg) {{ (void)arg; for (;;) vTaskDelay(pdMS_TO_TICKS(1000)); }}");
             Add($"ESP_ERROR_CHECK(xTaskCreatePinnedToCore(mx_task_{renwu.Name}, \"{renwu.Name}\", {renwu.StackSize}, NULL, {renwu.Priority}, NULL, {(renwu.Core < 0 ? "tskNO_AFFINITY" : renwu.Core.ToString())}) == pdPASS ? ESP_OK : ESP_FAIL);");
         }
-        return string.Join('\n', includes.Select(header => "#include \"" + header + "\"")) + "\n\n/* USER CODE BEGIN Includes / 用户头文件 */\n/* USER CODE END Includes */\n\n" +
+        return string.Join('\n', OrderedIncludes(includes).Select(header => "#include \"" + header + "\"")) + "\n\n/* USER CODE BEGIN Includes / 用户头文件 */\n/* USER CODE END Includes */\n\n" +
             shengmingJi + "\n/* USER CODE BEGIN Declarations / 用户变量及函数 */\n/* USER CODE END Declarations */\n\nvoid esp32mx_init(void)\n{\n    /* USER CODE BEGIN BeforeInit */\n    /* USER CODE END BeforeInit */\n" + initialization + "    /* USER CODE BEGIN AfterInit */\n    /* USER CODE END AfterInit */\n}\n";
     }
 

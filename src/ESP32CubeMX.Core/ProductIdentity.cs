@@ -11,6 +11,7 @@ public static class ProductIdentity
     public const string DataDirectoryName=ApplicationDataPaths.LegacyDirectoryName;
     public static string DataHome=>ApplicationDataPaths.DataHome;
     public static string UpdatesHome=>ApplicationDataPaths.UpdatesHome;
+    internal static string RecentProjectsFile=>ApplicationDataPaths.RecentProjectsFile;
     internal static string SettingsFile=>ApplicationDataPaths.SettingsFile;
     internal static string AiSettingsFile=>ApplicationDataPaths.AiSettingsFile;
     internal static string DatasheetCache=>ApplicationDataPaths.DatasheetCache;
