@@ -39,12 +39,30 @@ var home=Path.Combine(root,"state-safe");
 using(var u=new UpdateManager(new Version(1,5,0),home,new Fake([]))){
     u.Schedule(original);
     string state=Path.Combine(home,"state.json");var before=Sha(state);
-    try{u.Install(original,unsigned);throw new Exception("install must reject missing unsigned consent");}
-    catch(InvalidOperationException e){Check(e.Message.Contains("签名")&&e.Message.Contains("确认"),"unsigned without explicit confirmation rejected before launch");}
-    Check(Sha(state)==before&&u.Scheduled==original,"unsigned refusal preserves scheduled state");
+    void NoAuthorization(ReleaseUpdate r,string path,string kind){
+        try{u.Install(r,path);throw new Exception("install must reject missing click authorization");}
+        catch(InvalidOperationException e){Check(e.Message.Contains("确认")&&e.Message.Contains("重启"),kind+" requires explicit Restart and update confirmation before launch");}
+        Check(Sha(state)==before&&u.Scheduled==original,kind+" no-click refusal preserves scheduled state");
+    }
+    NoAuthorization(original,unsigned,"unsigned");
+    NoAuthorization(Release(signed),signed,"trusted");
     try{u.Install(badHash,unsigned);throw new Exception("install accepted mismatched hash");}
     catch(IOException){Check(Sha(state)==before,"mismatched hash refused without mutating state");}
-    // Never call an install path that can start a trusted or confirmed unsigned executable.
+    // Do not invoke a confirmed installer, even in an isolated runner.
+    // Actual WinVerifyTrust invalid-signature evidence is checked above and UI action requests separately.
+    Check(UpdateManager.InspectInstaller(Release(tamperedSigned),tamperedSigned).Signature==InstallerSignatureStatus.Invalid,"matching digest does not authorize a tampered publisher signature");
+    Check(UpdateManager.InspectInstaller(Release(malformed),malformed).Signature==InstallerSignatureStatus.Invalid,"matching digest does not authorize invalid executable");
+    // Explicit confirmation negative tests use only intentionally non-executable text / non-existent fixtures.
+    // No legitimate PE, trusted or unsigned installer is invoked with authorization.
+    void ConfirmedInvalid(ReleaseUpdate r,string file,string label){
+        if(File.Exists(file)&&!File.ReadAllText(file).StartsWith("not executable",StringComparison.Ordinal))
+            throw new InvalidOperationException("Unsafe authorized test fixture: expected plain text, not a PE");
+        try{u.Install(r,file,installationConfirmed:true);throw new Exception("invalid fixture accepted");}
+        catch(IOException){Check(Sha(state)==before,label+" still rejected with explicit authorization");}
+    }
+    ConfirmedInvalid(Release(malformed) with{Sha256=new string('0',64)},malformed,"plain text with wrong hash");
+    ConfirmedInvalid(Release(malformed),malformed,"matching hash but no valid PE/signature");
+    ConfirmedInvalid(original,Path.Combine(root,"nonexistent-authorized-fixture.exe"),"nonexistent file");
 }
 void WriteState(string home,ReleaseUpdate? scheduled,ReleaseUpdate? installing){
     Directory.CreateDirectory(home);

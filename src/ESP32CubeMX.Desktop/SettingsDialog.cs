@@ -7,7 +7,7 @@ using ESP32CubeMX.Core;
 
 namespace ESP32CubeMX.Desktop;
 
-internal sealed record SettingsInstallRequest(ReleaseUpdate Release,string InstallerPath,bool ConfirmUnsigned=false);
+internal sealed record SettingsInstallRequest(ReleaseUpdate Release,string InstallerPath,bool InstallAuthorized=false);
 
 internal sealed class SettingsDialog : Window
 {
@@ -217,7 +217,7 @@ internal sealed class SettingsDialog : Window
                 checkProgress.Foreground=Brush.Parse("#218467");checkMessage.Text=$"{release.Tag} 已下载并校验，将在下次打开时等待你的确认；不会自动安装。";
                 return;
             }
-            Close(new SettingsInstallRequest(release,result.InstallerPath,result.ConfirmUnsigned));
+            Close(new SettingsInstallRequest(release,result.InstallerPath,result.InstallAuthorized));
         }
         catch(Exception error){if(!closed)ShowCheckFailure("更新失败",error.Message);}
         finally{if(!closed){checkButton.IsEnabled=true;viewUpdateButton.IsEnabled=true;}}

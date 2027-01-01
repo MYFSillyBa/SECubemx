@@ -85,11 +85,11 @@ internal static class Program{
             Check(Contained(client,Relative(w,b))&&Contained(fb,Relative(w,b)),label+" action "+id+" visible in pinned footer");
         }
         if(unsigned){
-            var consent=Find<CheckBox>(w,"UpdateUnsignedConsent")!;
+            var ready=Find<TextBlock>(w,"UpdateReady");
             var restart=Find<Button>(w,"UpdateRestart")!;
-            Check(consent.IsChecked==false&&!restart.IsEffectivelyEnabled,label+" unsigned confirmation pinned and restart blocked before explicit consent");
-            var signature=Find<TextBlock>(w,"UpdateSignature");
-            Check(signature is not null&&(signature.Text??"").Contains("未签名"),label+" visible unsigned signature status retained in scroll body");
+            Check(ready is not null&&(ready.Text??"").Contains("更新包校验完成"),label+" normal ready headline is concise");
+            Check(Find<CheckBox>(w,"UpdateUnsignedConsent") is null&&Find<TextBlock>(w,"UpdateSignature") is null,label+" no duplicate checkbox or warning card on valid ready page");
+            Check(restart.IsEffectivelyEnabled,label+" actual Restart and update remains accessible and is explicit authorization");
         }
         if(summary)CheckSummary(w,label);
         var overflow=body.Extent.Height-body.Viewport.Height;
@@ -127,8 +127,7 @@ internal static class Program{
             // Do not invoke an external URL. Only the layout and fixed tooltip are checked.
         }
         if(ready){
-            Click(w,Find<CheckBox>(w,"UpdateUnsignedConsent")!);
-            Check(Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,label+" real checkbox click enables restart");
+            Check(Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,label+" actual restart ready for explicit click");
         }
         Click(w,Find<Button>(w,action)!);
         Wait(()=>!w.IsVisible,label+" real action click closes window");
@@ -138,7 +137,38 @@ internal static class Program{
             var task=(Task)tcs.GetType().GetProperty("Task")!.GetValue(tcs)!;
             Check(task.IsCompletedSuccessfully,label+" only update request returned");
             var r=task.GetType().GetProperty("Result")!.GetValue(task)!;
-            Check(r.GetType().GetProperty("Choice")!.GetValue(r)?.ToString()=="InstallNow"&&r.GetType().GetProperty("ConfirmUnsigned")!.GetValue(r) is true,label+" explicit consent returned, no installation invoked");
+            Check(r.GetType().GetProperty("Choice")!.GetValue(r)?.ToString()=="InstallNow"&&r.GetType().GetProperty("InstallAuthorized")!.GetValue(r) is true,label+" explicit restart click returned authorization, no installation invoked");
+        }
+    }
+    static object CompletedRequest(Window w){
+        var c=w.GetType().GetField("completion",members)!.GetValue(w)!;
+        var task=(Task)c.GetType().GetProperty("Task")!.GetValue(c)!;
+        if(!task.IsCompletedSuccessfully)throw new InvalidOperationException("No closed update request");
+        return task.GetType().GetProperty("Result")!.GetValue(task)!;
+    }
+    static void AssertNotAuthorized(Window w,string expected,string label){
+        var r=CompletedRequest(w);
+        Check(r.GetType().GetProperty("Choice")!.GetValue(r)?.ToString()==expected&&r.GetType().GetProperty("InstallAuthorized")!.GetValue(r) is false,label+" choice="+expected+" returns no install authorization");
+    }
+    static Button CancelButton(Window w)=>w.GetVisualDescendants().OfType<Button>().Single(x=>x.IsEffectivelyVisible&&x.Content as string=="取消");
+    static void ExtraReadyActions(UpdateManager u,ReleaseUpdate release,PixelSize screen,double scale){
+        // A checkbox-free ready screen is not authorization until Restart is actually clicked.
+        foreach(var mode in new[]{"cancel","later","window-close"}){
+            var w=Update(u,release,true);string label="960x640@2-ultra-prepared-"+mode;
+            try{
+                Limit(w,screen,scale);w.Show();Wait(()=>Find<TextBlock>(w,"UpdateReady")!=null,label);
+                Layout(w,label,screen,scale,["UpdateDeferPrepared","UpdateRestart"],false,false,true);
+                var tcs=w.GetType().GetField("completion",members)!.GetValue(w)!;
+                var task=(Task)tcs.GetType().GetProperty("Task")!.GetValue(tcs)!;
+                Check(!task.IsCompleted,label+" ready alone does not produce an install request");
+                if(mode=="cancel"){
+                    var cancel=CancelButton(w);Check(Contained(new Rect(w.ClientSize),Relative(w,cancel)),label+" Cancel remains visible");
+                    if(!native)Click(w,cancel);else w.Close();
+                }else if(mode=="later"&&!native)Click(w,Find<Button>(w,"UpdateDeferPrepared")!);
+                else w.Close();
+                Wait(()=>!w.IsVisible,label+" closes");
+                AssertNotAuthorized(w,mode=="later"&&!native?"InstallLater":"Cancel",label);
+            }finally{if(w.IsVisible)w.Close();Pump(50);}
         }
     }
     [STAThread] static int Main(string[] args){
@@ -169,10 +199,28 @@ internal static class Program{
                 try{
                     Limit(w,screen,scale);w.ShowActivated=false;w.Show();
                     Wait(()=>Find<TextBlock>(w,"UpdateReady")!=null,key+" ready from verified cache");
-                    Layout(w,key+"-prepared",screen,scale,["UpdateUnsignedConsent","UpdateDeferPrepared","UpdateRestart"],false,false,true);
+                    Layout(w,key+"-prepared",screen,scale,["UpdateDeferPrepared","UpdateRestart"],false,false,true);
                     ActualActions(w,key+"-prepared",false,"UpdateRestart",true);
                 }finally{if(w.IsVisible)w.Close();Pump(50);}
             }
+        }
+        var latest=new ReleaseUpdate("v9.9.9",new Version(9,9,9),Markdown(true),false,new FileInfo(fixture).Length,h,true);
+        ExtraReadyActions(u,latest,new PixelSize(960,640),2);
+        var invalidHome=Path.Combine(root,"invalid-ready-cache");
+        var invalidDir=Path.Combine(invalidHome,"9.9.10");Directory.CreateDirectory(invalidDir);
+        string bad=Path.Combine(invalidDir,UpdateManager.InstallerAsset);File.WriteAllText(bad,"not an executable");
+        var badRelease=new ReleaseUpdate("v9.9.10",new Version(9,9,10),Markdown(true),false,new FileInfo(bad).Length,Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(bad))),true);
+        using(var invalidManager=new UpdateManager(new Version(1,6,0),invalidHome,new NeverDownload())){
+            var w=Update(invalidManager,badRelease,true);
+            try{
+                Limit(w,new PixelSize(960,640),2);w.Show();Wait(()=>Find<TextBlock>(w,"UpdateReady")!=null,"invalid fixture view");
+                Layout(w,"960x640@2-ultra-invalid",new PixelSize(960,640),2,["UpdateDeferPrepared","UpdateRestart"],false,false,false);
+                var heading=Find<TextBlock>(w,"UpdateReady");var signature=Find<TextBlock>(w,"UpdateSignature");
+                Check(heading?.Text?.Contains("无法安装")==true&&signature is not null&&Find<CheckBox>(w,"UpdateUnsignedConsent") is null,"invalid matching digest remains specifically and visibly blocked");
+                Check(Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled==false&&Find<Button>(w,"UpdateDeferPrepared")!.IsEffectivelyEnabled==false,"invalid package cannot restart or be deferred for install");
+                if(!native)Click(w,CancelButton(w));else w.Close();Wait(()=>!w.IsVisible,"invalid cancelled");
+                AssertNotAuthorized(w,"Cancel","invalid ready");
+            }finally{if(w.IsVisible)w.Close();Pump(50);}
         }
         // Failure/info dialog keeps body scrollable even for an intentionally unbroken ultra-long error.
         var error=Completed(Markdown(true),null,false);

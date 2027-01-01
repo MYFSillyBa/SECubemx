@@ -31,7 +31,7 @@ internal static class AppIntegration
             {
                 var dialog=new SettingsDialog(updater,version,w,CheckManualUpdate,lifetimeToken,openAi);
                 var request=await dialog.ShowForResultAsync(w);
-                if(request is not null)await InstallDownloadedUpdate(w,request.Release,request.InstallerPath,request.ConfirmUnsigned);
+                if(request is not null)await InstallDownloadedUpdate(w,request.Release,request.InstallerPath,request.InstallAuthorized);
             }
             catch(Exception error)
             {
@@ -53,11 +53,11 @@ internal static class AppIntegration
             finally{updateGate.Release();}
         }
 
-        async Task InstallDownloadedUpdate(MainWindow w,ReleaseUpdate release,string installerPath,bool confirmUnsigned)
+        async Task InstallDownloadedUpdate(MainWindow w,ReleaseUpdate release,string installerPath,bool installAuthorized)
         {
 
-            if(!await w.PrepareForCloseAsync("更新软件"))return;
-            await Task.Run(()=>updater.Install(release,installerPath,confirmUnsigned),lifetimeToken);w.CloseAfterPreparation();
+            if(!installAuthorized||!await w.PrepareForCloseAsync("更新软件"))return;
+            await Task.Run(()=>updater.Install(release,installerPath,installAuthorized),lifetimeToken);w.CloseAfterPreparation();
         }
 
         async Task CheckAutomaticUpdate(MainWindow w,bool startup)
@@ -92,7 +92,7 @@ internal static class AppIntegration
                     updater.Schedule(release);
                     return;
                 }
-                await InstallDownloadedUpdate(w,release,result.InstallerPath,result.ConfirmUnsigned);
+                await InstallDownloadedUpdate(w,release,result.InstallerPath,result.InstallAuthorized);
             }
             catch(OperationCanceledException) when(lifetimeToken.IsCancellationRequested){}
             catch(Exception e){if(!lifetimeToken.IsCancellationRequested&&!settingsOpen&&(presented||startup&&updater.Scheduled is not null))await new UpdateNotesDialog("更新失败","更新未完成",e.Message,null,false).ShowForOwnerAsync(w);}

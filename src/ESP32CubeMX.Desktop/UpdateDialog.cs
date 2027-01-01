@@ -14,7 +14,7 @@ internal enum UpdateChoice
     InstallLater
 }
 
-internal sealed record UpdateDialogResult(UpdateChoice Choice, string? InstallerPath = null, string? Error = null, bool DownloadStarted = false, bool ConfirmUnsigned = false);
+internal sealed record UpdateDialogResult(UpdateChoice Choice, string? InstallerPath = null, string? Error = null, bool DownloadStarted = false, bool InstallAuthorized = false);
 
 internal sealed class UpdateDialog : Window
 {
@@ -194,58 +194,51 @@ internal sealed class UpdateDialog : Window
 
     private Control BuildReady(string path,InstallerInspection inspection)
     {
+        bool eligible=inspection.IntegrityVerified&&inspection.Signature is (InstallerSignatureStatus.Trusted or InstallerSignatureStatus.Unsigned);
         var panel=new StackPanel{Spacing=10};
-        var heading=new TextBlock{Text="更新已下载",FontSize=22,FontWeight=FontWeight.SemiBold,Foreground=Ink};
+        var heading=new TextBlock{Text=eligible?"更新包校验完成":"更新包无法安装",FontSize=21,FontWeight=FontWeight.SemiBold,Foreground=Ink};
         AutomationProperties.SetAutomationId(heading,"UpdateReady");
         panel.Children.Add(heading);
-        if(resumePrepared&&updater.RecoveredInterruptedInstall)panel.Children.Add(new TextBlock{Text=$"上次重启更新未完成，当前仍运行 {current.ToString(3)}。请重新确认后再安装。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
-        panel.Children.Add(new TextBlock{Text=$"当前 {current.ToString(3)}  →  待安装 {release.Version.ToString(3)}",Foreground=Muted,FontSize=12});
-        var trusted=inspection.Signature==InstallerSignatureStatus.Trusted;
-        var unsigned=inspection.Signature==InstallerSignatureStatus.Unsigned;
-        var status=new StackPanel{Spacing=8};
-        status.Children.Add(new TextBlock{Text="✓  SHA-256 完整性校验通过",Foreground=Brush.Parse("#176D55"),FontWeight=FontWeight.SemiBold});
-        string signature=inspection.Signature switch{
-            InstallerSignatureStatus.Trusted=>"数字签名已通过 Windows 验证",
-            InstallerSignatureStatus.Unsigned=>"未签名 · Windows 无法验证发布者",
-            InstallerSignatureStatus.Invalid=>"数字签名无效 · 已阻止安装",
-            _=>"数字签名无法验证 · 已阻止安装"};
-        var sig=new TextBlock{Text=signature,TextWrapping=TextWrapping.Wrap,Foreground=trusted?Brush.Parse("#176D55"):Brush.Parse("#9D4D20"),FontWeight=FontWeight.SemiBold};
-        AutomationProperties.SetAutomationId(sig,"UpdateSignature");status.Children.Add(sig);
-        if(!string.IsNullOrWhiteSpace(inspection.Publisher))status.Children.Add(new TextBlock{Text="发布者："+inspection.Publisher,TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
-        status.Children.Add(new TextBlock{Text="SHA-256 只确认文件与发布信息一致，不能证明发布者可信。安装时仍由 Windows 执行正常的安全检查。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
-        if(!trusted&&!unsigned&&!string.IsNullOrWhiteSpace(inspection.Detail))
-            status.Children.Add(new TextBlock{Text=inspection.Detail,TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=11});
-        panel.Children.Add(new Border{Child=status,Background=Subtle,BorderBrush=Edge,BorderThickness=new Thickness(1),Padding=new Thickness(15),CornerRadius=new CornerRadius(8)});
-        panel.Children.Add(new TextBlock{Text=trusted||unsigned?"确认后将先请求保存当前工程并启动 Windows 安装程序；完成后重新打开 SECubemx。选择稍后将保留已校验的更新包，软件可继续使用；下次打开时仍需确认。":"请从项目发布渠道获取可验证的有效安装包。软件不会运行此文件。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
-        var safety=new StackPanel{Spacing=5};
-        safety.Children.Add(new TextBlock{Text=unsigned?"未签名：发布者无法验证。SHA-256 通过不代表签名可信，Windows 安全提示仍可能出现。":trusted?"数字签名已验证；Windows 仍将执行正常安全检查。":"数字签名不可用或无效；即使 SHA-256 一致也阻止安装。",TextWrapping=TextWrapping.Wrap,
-            Foreground=trusted?Muted:Brush.Parse("#9D4D20"),FontSize=12,FontWeight=FontWeight.SemiBold});
-        var footerSafety=(Control)safety;
+        if(resumePrepared&&updater.RecoveredInterruptedInstall)panel.Children.Add(new TextBlock{Text=$"上次安装未完成，当前仍运行 {current.ToString(3)}。",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
+        panel.Children.Add(new TextBlock{Text=$"当前版本 {current.ToString(3)}  →  最新版本 {release.Version.ToString(3)}",TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12.5});
+        if(eligible)
+        {
+            panel.Children.Add(new TextBlock{Text="更新包已下载并通过文件校验。选择稍后可以继续使用软件。",TextWrapping=TextWrapping.Wrap,Foreground=Ink,FontSize=13});
+        }
+        else
+        {
+            // The normal prepared page need not display a duplicate trust card.
+            // A bad or unverified signature is an actual blocker and must remain
+            // specific, visible, and impossible to acknowledge into an install.
+            string reason=!inspection.IntegrityVerified?"更新包完整性校验失败 · 已阻止安装":
+                inspection.Signature==InstallerSignatureStatus.Invalid?"数字签名无效 · 已阻止安装":
+                "数字签名无法验证 · 已阻止安装";
+            var sig=new TextBlock{Text=reason,TextWrapping=TextWrapping.Wrap,Foreground=Brush.Parse("#A43B2F"),FontWeight=FontWeight.SemiBold};
+            AutomationProperties.SetAutomationId(sig,"UpdateSignature");panel.Children.Add(sig);
+            if(!string.IsNullOrWhiteSpace(inspection.Detail))
+                panel.Children.Add(new TextBlock{Text=inspection.Detail,TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12});
+        }
+        var safety=new TextBlock{Text=eligible?"重启前将确认保存工程，随后由 Windows 安装程序处理；系统可能显示安装确认。":"无法继续安装。请获取新的有效安装包。",
+            TextWrapping=TextWrapping.Wrap,Foreground=Muted,FontSize=12};
+        AutomationProperties.SetAutomationId(safety,"UpdateSystemInstallNote");
         var cancel=SecondaryButton("取消");cancel.IsCancel=true;
         cancel.Click+=(_,_)=>Finish(new UpdateDialogResult(UpdateChoice.Cancel,null,null,downloadStarted));
 
         var later=SecondaryButton("稍后");
         AutomationProperties.SetAutomationId(later,"UpdateDeferPrepared");
-        later.IsEnabled=trusted||unsigned;
-        later.Click+=(_,_)=>Finish(new UpdateDialogResult(UpdateChoice.InstallLater,path,null,downloadStarted));
+        later.IsEnabled=eligible;
+        later.Click+=(_,_)=>{if(eligible)Finish(new UpdateDialogResult(UpdateChoice.InstallLater,path,null,downloadStarted));};
 
         var install=PrimaryButton("重启并更新");
         AutomationProperties.SetAutomationId(install,"UpdateRestart");
-        install.IsEnabled=trusted;
-        CheckBox? consent=null;
-        if(unsigned)
-        {
-            consent=new CheckBox{Content=new TextBlock{Text="我已了解未签名文件的发布者无法验证，仍要继续。",TextWrapping=TextWrapping.Wrap,FontSize=12},IsChecked=false,Padding=new Thickness(1,0)};
-            AutomationProperties.SetAutomationId(consent,"UpdateUnsignedConsent");
-            consent.IsCheckedChanged+=(_,_)=>install.IsEnabled=consent.IsChecked==true;
-            safety.Children.Add(consent);
-        }
+        install.IsEnabled=eligible;
         install.Click+=(_,_)=>{
-            bool confirmUnsigned=unsigned&&consent?.IsChecked==true;
-            if(!trusted&&!confirmUnsigned)return;
-            Finish(new UpdateDialogResult(UpdateChoice.InstallNow,path,null,downloadStarted,confirmUnsigned));
+            if(!eligible)return;
+            // Only this explicit button action authorizes one installation.
+            // Closing, Later, and recovering a cached file never pass authorization.
+            Finish(new UpdateDialogResult(UpdateChoice.InstallNow,path,null,downloadStarted,InstallAuthorized:true));
         };
-        return UpdateWindowLayout.Compose(panel,UpdateWindowLayout.Actions(cancel,later,install),footerSafety);
+        return UpdateWindowLayout.Compose(panel,UpdateWindowLayout.Actions(cancel,later,install),safety);
     }
 
     private void UpdateProgress(long bytes)

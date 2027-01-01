@@ -228,14 +228,17 @@ public sealed class UpdateManager : IDisposable
         throw new IOException("更新下载失败，两个平台均不可用。",last);
     }
 
-    public void Install(ReleaseUpdate release,string installerPath,bool confirmUnsigned=false)
+    public void Install(ReleaseUpdate release,string installerPath,bool installationConfirmed=false)
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("当前更新安装包适用于 Windows。");
         if(release.Version<=installed||!Verify(release,installerPath))throw new IOException("安装前校验失败。");
+        // The actual Restart and update button is the explicit authorization,
+        // for every package. Neither deferred updates nor startup/download
+        // completion grant authorization. Preserve Windows' own shell checks.
+        if(!installationConfirmed)
+            throw new InvalidOperationException("需要用户点击“重启并更新”确认本次安装。");
         var inspection=InspectInstaller(release,installerPath);
         if(!inspection.IntegrityVerified)throw new IOException("安装前校验失败。");
-        if(inspection.Signature==InstallerSignatureStatus.Unsigned&&!confirmUnsigned)
-            throw new InvalidOperationException("安装包没有数字签名，需要用户明确确认后交给 Windows 安装。");
         if(inspection.Signature is not (InstallerSignatureStatus.Trusted or InstallerSignatureStatus.Unsigned))
             throw new IOException(inspection.Detail??"Windows 未能验证安装包签名。");
         EnsureInternetMark(installerPath);

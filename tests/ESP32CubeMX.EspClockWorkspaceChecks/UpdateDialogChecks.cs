@@ -100,31 +100,34 @@ internal static class UpdateDialogChecks
         using var fake=new TestHttp(bytes);using var updater=new UpdateManager(new Version(1,5,0),Path.Combine(output,"prepared-"+Guid.NewGuid().ToString("N")),fake);
         var (w,t)=Open(owner,updater,release,false);Click(w,Find<Button>(w,"UpdateDeferBeforeDownload")!);
         Wait(()=>t.IsCompleted,"later before download");
-        Check(Get(Result(t),"Choice")?.ToString()=="Cancel"&&fake.Requests==0&&updater.Scheduled==null,"later before download neither fetches nor schedules");
+        Check(Get(Result(t),"Choice")?.ToString()=="Cancel"&&Get(Result(t),"InstallAuthorized") is false&&fake.Requests==0&&updater.Scheduled==null,"later before download neither fetches nor authorizes or schedules");
         (w,t)=Open(owner,updater,release,false);Click(w,Find<Button>(w,"UpdateDownload")!);
         Wait(()=>Find<TextBlock>(w,"UpdateReady")!=null||t.IsCompleted,"download/inspection");
         Check(fake.Requests==1&&Find<TextBlock>(w,"UpdateReady")!=null&&!t.IsCompleted,"download verified then waits for a separate user decision");
-        var signature=Find<TextBlock>(w,"UpdateSignature")!.Text;
-        Console.WriteLine("Actual signature="+signature);
-        Check(signature!.Contains("未签名")&&!Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,"unsigned PE explicit consent required; install disabled");
-        Check(w.GetVisualDescendants().OfType<TextBlock>().Any(x=>(x.Text??"").Contains("不能证明发布者可信")),"SHA and genuine publisher trust distinguished");
+        Check(Find<TextBlock>(w,"UpdateReady")!.Text=="更新包校验完成"&&Find<TextBlock>(w,"UpdateSignature")==null&&Find<CheckBox>(w,"UpdateUnsignedConsent")==null&&
+            Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,"valid prepared package has one explicit install action and no duplicate warning card or checkbox");
+        Check((Find<TextBlock>(w,"UpdateSystemInstallNote")?.Text??"").Contains("Windows 安装程序")&&
+            w.GetVisualDescendants().OfType<TextBlock>().Where(x=>x.IsEffectivelyVisible).All(x=>!(x.Text??"").Contains("可信")&&!(x.Text??"").Contains("已签名")),
+            "neutral notice preserves Windows checks without implying signed publisher");
         using(var image=w.CaptureRenderedFrame()!)image.Save(Path.Combine(output,"unsigned-ready.png"));
         Constrain(w,960,640,2);Pump();
         var footerSmall=Find<StackPanel>(w,"UpdateFooter")!;
-        Check(Fits(w,footerSmall)&&Fits(w,Find<Button>(w,"UpdateRestart")!)&&Fits(w,Find<CheckBox>(w,"UpdateUnsignedConsent")!),"small 200% unsigned stage retains visible warning/consent/actions");
+        Check(Fits(w,footerSmall)&&Fits(w,Find<Button>(w,"UpdateRestart")!)&&Fits(w,Find<TextBlock>(w,"UpdateSystemInstallNote")!),"small 200% prepared stage keeps neutral OS notice and actions visible");
         using(var image=w.CaptureRenderedFrame()!)image.Save(Path.Combine(output,"unsigned-ready-200pct.png"));
         Click(w,Find<Button>(w,"UpdateDeferPrepared")!);Wait(()=>t.IsCompleted,"defer prepared");
         var prepared=Result(t);var path=(string)Get(prepared,"InstallerPath")!;
-        Check(Get(prepared,"Choice")?.ToString()=="InstallLater"&&UpdateManager.Verify(release,path),"later retains verified package only");
+        Check(Get(prepared,"Choice")?.ToString()=="InstallLater"&&Get(prepared,"InstallAuthorized") is false&&UpdateManager.Verify(release,path),"later retains verified package without authorizing installation");
         updater.Schedule(release);
         int requests=fake.Requests;(w,t)=Open(owner,updater,release,true);
         Wait(()=>Find<TextBlock>(w,"UpdateReady")!=null||t.IsCompleted,"cached recovery");
-        Check(fake.Requests==requests&&!t.IsCompleted&&Find<CheckBox>(w,"UpdateUnsignedConsent")!.IsChecked==false&&
-            !Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,"startup recovery checks cached file without downloading or reconfirming prior consent");
-        Click(w,Find<CheckBox>(w,"UpdateUnsignedConsent")!);
-        Check(Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,"explicit acknowledgement enables final button");
+        Check(fake.Requests==requests&&!t.IsCompleted&&Find<CheckBox>(w,"UpdateUnsignedConsent")==null&&Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,
+            "startup recovery inspects local cache but waits for explicit current decision");
+        var cachedCancel=w.GetVisualDescendants().OfType<Button>().Single(x=>x.IsEffectivelyVisible&&x.Content as string=="取消");
+        Click(w,cachedCancel);Wait(()=>t.IsCompleted,"cancel recovered update");
+        Check(Get(Result(t),"Choice")?.ToString()=="Cancel"&&Get(Result(t),"InstallAuthorized") is false,"cancel from cached ready never authorizes");
+        (w,t)=Open(owner,updater,release,true);Wait(()=>Find<TextBlock>(w,"UpdateReady")!=null,"cached explicit decision");
         Click(w,Find<Button>(w,"UpdateRestart")!);Wait(()=>t.IsCompleted,"return confirmed result only");
-        Check(Get(Result(t),"Choice")?.ToString()=="InstallNow"&&Get(Result(t),"ConfirmUnsigned") is true,"explicit click passes unsigned consent without invoking installer");
+        Check(Get(Result(t),"Choice")?.ToString()=="InstallNow"&&Get(Result(t),"InstallAuthorized") is true,"one explicit click authorizes this installation without invoking installer");
         // Non-PE bytes with perfectly matching SHA must never be treated as unsigned.
         byte[] invalid=System.Text.Encoding.UTF8.GetBytes("not an executable - isolated QA");
         var bad=release with {Tag="v9.9.10",Version=new Version(9,9,10),Size=invalid.Length,Sha256=Convert.ToHexString(SHA256.HashData(invalid))};
@@ -138,7 +141,33 @@ internal static class UpdateDialogChecks
         using(var image=w.CaptureRenderedFrame()!)image.Save(Path.Combine(output,"invalid-ready.png"));
         var cancel=w.GetVisualDescendants().OfType<Button>().Single(x=>x.IsEffectivelyVisible&&x.Content as string=="取消");
         Click(w,cancel);Wait(()=>t.IsCompleted,"cancel invalid ready");
-        Check(Get(Result(t),"Choice")?.ToString()=="Cancel","invalid confirmation cancellation launches nothing");
+        Check(Get(Result(t),"Choice")?.ToString()=="Cancel"&&Get(Result(t),"InstallAuthorized") is false,"invalid confirmation cancellation launches nothing");
+        // Trusted PE fixture: Microsoft-signed local .NET host. Read bytes only;
+        // transport is fake, and no product installer or system prompt is started.
+        string signedPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"dotnet","dotnet.exe");
+        if(File.Exists(signedPath))
+        {
+            byte[] signed=File.ReadAllBytes(signedPath);
+            var signedRelease=release with {Tag="v9.9.11",Version=new Version(9,9,11),Size=signed.LongLength,Sha256=Convert.ToHexString(SHA256.HashData(signed))};
+            using var goodFake=new TestHttp(signed);using var goodUpdater=new UpdateManager(new Version(1,5,0),Path.Combine(output,"signed-"+Guid.NewGuid().ToString("N")),goodFake);
+            (w,t)=Open(owner,goodUpdater,signedRelease,false);Click(w,Find<Button>(w,"UpdateDownload")!);
+            Wait(()=>Find<TextBlock>(w,"UpdateReady")!=null||t.IsCompleted,"signed PE preparation");
+            string signedLocal=goodUpdater.CachedInstaller(signedRelease)??throw new Exception("Signed fixture cache absent");
+            var signedInspection=UpdateManager.InspectInstaller(signedRelease,signedLocal);
+            Console.WriteLine("Actual Microsoft .NET signature: "+signedInspection.Signature);
+            if(signedInspection.Signature==InstallerSignatureStatus.Trusted)
+            {
+                Check(Find<TextBlock>(w,"UpdateSignature")==null&&Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,"trusted package uses same concise ready control, no duplicate trust card");
+                Click(w,Find<Button>(w,"UpdateRestart")!);Wait(()=>t.IsCompleted,"trusted explicit action");
+                Check(Get(Result(t),"InstallAuthorized") is true,"trusted package also requires explicit one-time click");
+            }
+            else
+            {
+                Check(!Find<Button>(w,"UpdateRestart")!.IsEffectivelyEnabled,"if machine cannot verify signed fixture it fails closed");
+                w.Close();Wait(()=>t.IsCompleted,"blocked trusted fixture");
+                Check(Get(Result(t),"InstallAuthorized") is false,"blocked signed fixture cannot authorize");
+            }
+        }
         owner.Close();Pump();Console.WriteLine(count+" update UX checks passed; no installer started.");return 0;
     }
 }
