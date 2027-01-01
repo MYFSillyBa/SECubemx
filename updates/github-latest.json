@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "tag": "v1.6.5",
-  "size": 44005846,
-  "sha256": "8f53a87b574f859e1cc98962e5abe7c8bb219162644dbf10bb4d7d9b711082a0",
-  "notes": "SECubemx 1.6.5：统一 ESP-IDF 版本/路径识别、工程打开保存路由及应用数据位置；内部安全拼音命名，保留旧工程与公开接口。真实 ESP 和 HAL2 编译验证通过；下载校验及重启确认保留。源码：3eb05cd0024677278fd5e5434aacbc77cd0566b1",
+  "tag": "v1.6.6",
+  "size": 44027572,
+  "sha256": "b095c63247713ee73fcb6f762e228fcd718966517cd2bd79c8a8077b4f9bd2f9",
+  "notes": "SECubemx 1.6.6：工程中心与外部修改保护、ESP时钟及FreeRTOS/组件改进、EDA离线快照增量、STM32工程草稿与保存生成、AI工作台真实结果。真实ESP和55个HAL2完整型号编译验证通过，下载校验及重启确认保留。源码：01e75bee9ebbe6a364c0508fb73aa79e8def0fa9",
   "force_update": false
 }
